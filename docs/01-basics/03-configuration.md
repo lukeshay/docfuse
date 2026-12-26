@@ -55,6 +55,7 @@ Accounts under `[social]` are linked below the page list, and in the menu on sma
 | `linkedin`  | `example` or `company/example`      |
 | `facebook`  | `example`                           |
 | `instagram` | `example`                           |
+| `threads`   | `@example`                          |
 
 You can use a full address instead, such as `https://git.example.com/me` for your own GitLab server.
 

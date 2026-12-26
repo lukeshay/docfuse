@@ -38,7 +38,7 @@ priv fn text(v: toml.Value, key: str, missing: str) -> str fails { Error } {
 priv fn account_url(home: str, account: str) -> str {
     if account.starts_with("https://") || account.starts_with("http://") { return account.clone() }
     // An address without its https://, such as github.com/lukeshay.
-    if account.contains(".com/") || account.contains(".org/") { return "https://$account" }
+    if account.contains(".com/") || account.contains(".org/") || account.contains(".net/") { return "https://$account" }
     let name: str = if account.starts_with("@") { account[1..].clone() } else { account.clone() }
     // LinkedIn has people under in/, and others under company/ or school/.
     let out: str = if home == "https://www.linkedin.com/" && !name.contains("/") { "${home}in/" } else { home.clone() }
@@ -55,6 +55,7 @@ priv fn social_links(social: toml.Value) -> Vec<Social> fails { Error } {
         ("linkedin", "LinkedIn", "https://www.linkedin.com/"),
         ("facebook", "Facebook", "https://www.facebook.com/"),
         ("instagram", "Instagram", "https://www.instagram.com/"),
+        ("threads", "Threads", "https://www.threads.com/@"),
     ]
     let out: Vec<Social> = []
     for site in sites {
@@ -123,6 +124,7 @@ url = ''
 twitter = ''
 facebook = ''
 instagram = ''
+threads = ''
 linkedin = ''
 github = ''
 gitlab = ''
