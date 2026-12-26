@@ -50,20 +50,20 @@ jobs:
       - run: blood pkg fetch
       - run: blood run scripts/release.blood -- stamp "$VERSION"
       - run: blood test
-      - run: blood build gocden.main --target ${{ matrix.target }} -o ./gocden
+      - run: blood build docfuse.main --target ${{ matrix.target }} -o ./docfuse
       - name: Test the binary
         timeout-minutes: 5
         run: |
-          test "$(./gocden version)" = "gocden $VERSION"
-          python3 -u test/e2e.py ./gocden
-          ./gocden build
+          test "$(./docfuse version)" = "docfuse $VERSION"
+          python3 -u test/e2e.py ./docfuse
+          ./docfuse build
       - if: inputs.version
-        run: tar -czf gocden-${{ matrix.name }}.tar.gz gocden LICENSE README.md
+        run: tar -czf docfuse-${{ matrix.name }}.tar.gz docfuse LICENSE README.md
       - if: inputs.version
         uses: actions/upload-artifact@v7
         with:
-          name: gocden-${{ matrix.name }}
-          path: gocden-${{ matrix.name }}.tar.gz
+          name: docfuse-${{ matrix.name }}
+          path: docfuse-${{ matrix.name }}.tar.gz
           if-no-files-found: error
 
   # Blood's compiler doesn't run on Windows, so this is compiled on Linux, then linked and tested on
@@ -82,7 +82,7 @@ jobs:
       - uses: ./.github/actions/setup-blood
       - run: blood pkg fetch
       - run: blood run scripts/release.blood -- stamp "$VERSION"
-      - run: blood build gocden.main --target windows-x64 --emit ir -o ./out
+      - run: blood build docfuse.main --target windows-x64 --emit ir -o ./out
       - uses: actions/upload-artifact@v7
         with:
           name: compiled-windows-x64
@@ -115,18 +115,18 @@ jobs:
         shell: pwsh
         run: |
           ./out/bootstrap.ps1
-          Copy-Item out/blood0.exe gocden.exe
+          Copy-Item out/blood0.exe docfuse.exe
       - name: Test the binary
         timeout-minutes: 5
         run: |
-          test "$(./gocden version | tr -d '\r')" = "gocden $VERSION"
-          python -u test/e2e.py ./gocden
-          ./gocden build
+          test "$(./docfuse version | tr -d '\r')" = "docfuse $VERSION"
+          python -u test/e2e.py ./docfuse
+          ./docfuse build
       - if: inputs.version
-        run: 7z a gocden-windows-x64.zip gocden.exe LICENSE README.md
+        run: 7z a docfuse-windows-x64.zip docfuse.exe LICENSE README.md
       - if: inputs.version
         uses: actions/upload-artifact@v7
         with:
-          name: gocden-windows-x64
-          path: gocden-windows-x64.zip
+          name: docfuse-windows-x64
+          path: docfuse-windows-x64.zip
           if-no-files-found: error

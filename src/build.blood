@@ -1,4 +1,4 @@
-namespace gocden
+namespace docfuse
 
 pub struct Folders {
     pub src: str

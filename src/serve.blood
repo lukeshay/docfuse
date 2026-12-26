@@ -1,4 +1,4 @@
-namespace gocden
+namespace docfuse
 
 /// The file for a request path, from the root of the site, or `.None` if it's outside `base`.
 pub fn file_for(base: str, path: str) -> Option<str> {
@@ -52,6 +52,18 @@ pub fn serve(cwd: str, conf: Config, verbose: bool) needs { std.sys.Fs, std.sys.
     serve_with(cwd, conf, verbose, { => () })?
 }
 
+/// Every file in `src` with its size and modified time. Two equal ones mean nothing changed.
+priv fn snapshot(at: Folders) -> str needs { std.sys.Fs } {
+    let out = ""
+    let entries = std.fs_ops.walk_dir(at.src) ?? return ""
+    for entry in entries {
+        if entry.is_dir || within(at.out, entry.path) { continue }
+        let found: Option<std.sys.Stat> = try std.sys.Fs.stat(entry.path)
+        if found is .Some(s) { out.push("${entry.path}\0${s.len}\0${s.modified.ns}\n") }
+    }
+    out
+}
+
 /// Builds, serves, and builds again whenever something in `src` changes.
 pub fn dev(cwd: str, conf: Config, verbose: bool) needs { std.os.Libc, std.sys.Fs, std.sys.Stdio, std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error } {
     let at = folders(cwd, conf)?
@@ -59,15 +71,18 @@ pub fn dev(cwd: str, conf: Config, verbose: bool) needs { std.os.Libc, std.sys.F
     defer watch.Watch.close(move watcher)
     // Watched before the first build, so a change during it isn't missed.
     if watcher.attach(at.src).is_none() { fail err("cannot watch ${at.src}") }
+    let last = snapshot(at)
     build(cwd, conf, verbose)?
     serve_with(cwd, conf, verbose, { =>
         let events: Vec<watch.Event> = []
         let lost: Vec<watch.Overflow> = []
         watcher.next_batch(mut events, 0) ?? 0
-        let changed = watcher.take_overflow(mut lost) > 0
-        for e in events { if !within(at.out, e.path) { changed = true } }
-        if changed {
-            try { build(cwd, conf, verbose)?; std.sys.Stdio.eprintln("Rebuilt") } catch { Error { msg } => std.sys.Stdio.eprintln("gocden: $msg") }
+        if events.is_empty() && watcher.take_overflow(mut lost) == 0 { return }
+        // Not every event is a change: on macOS, copying a file out of `src` can count as one.
+        let now = snapshot(at)
+        if now != last {
+            last = now
+            try { build(cwd, conf, verbose)?; std.sys.Stdio.eprintln("Rebuilt") } catch { Error { msg } => std.sys.Stdio.eprintln("docfuse: $msg") }
         }
     })?
 }

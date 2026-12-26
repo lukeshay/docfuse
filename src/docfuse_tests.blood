@@ -1,4 +1,4 @@
-namespace gocden
+namespace docfuse
 
 test "base path comes from the url" {
     let cases: Vec<(str, str)> = [

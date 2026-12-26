@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """End-to-end tests: run the binary on real folders, and request pages from its server.
 
-    blood build gocden.main -o ./gocden && python3 test/e2e.py
+    blood build docfuse.main -o ./docfuse && python3 test/e2e.py
 """
 import datetime, os, re, shutil, socket, subprocess, sys, tempfile, time, urllib.error, urllib.request
 
 EXE = ".exe" if sys.platform == "win32" else ""
-BIN = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "gocden").removesuffix(EXE) + EXE
+BIN = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "docfuse").removesuffix(EXE) + EXE
 failed = 0
 
 
@@ -62,7 +62,7 @@ def site(tmp, name, url="https://example.com/base"):
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
-    write(root, "gocden.toml", f"name = 'Fish & Chips'\nurl = '{url}'\ndescription = 'About'\n[build]\nsrc = 'docs'\nout = 'site'\n[serve]\nport = {port}\n")
+    write(root, "docfuse.toml", f"name = 'Fish & Chips'\nurl = '{url}'\ndescription = 'About'\n[build]\nsrc = 'docs'\nout = 'site'\n[serve]\nport = {port}\n")
     write(root, "docs/01-index.md", "---\ntitle: Home\n---\n\n# Welcome\n")
     write(root, "docs/02-guide/01-start.md", "---\ntitle: Start <here>\nsection: Guide\ndescription: Own\n---\n\n## Go\n")
     write(root, "docs/02-guide/10-end.md", "+++\ntitle = 'End'\nsection = 'Guide'\npath = 'the/end.html'\n+++\n")
@@ -105,7 +105,7 @@ def test_mistakes(tmp):
     write(root, "docs/bad.md", "---\ntitle: x\npath: index.html\n---\n")
     code, _, err = run(root, "build")
     check("two pages can't share a path", code == 1 and "/01-index.md and /bad.md" in err, err)
-    write(root, "gocden.toml", "name = 'x'\n[build]\nout = '.'\n")
+    write(root, "docfuse.toml", "name = 'x'\n[build]\nout = '.'\n")
     code, _, err = run(root, "build")
     check("out can't be the project", code == 1 and os.path.exists(os.path.join(root, "docs/01-index.md")), err)
     code, _, err = run(root, "biuld")
@@ -117,9 +117,9 @@ def test_init(tmp):
     os.makedirs(root)
     check("version creates nothing", run(root, "version")[0] == 0 and os.listdir(root) == [])
     code, out, _ = run(root, "init")
-    check("init writes a config", code == 0 and 'name = "my-docs"' in read(root, "gocden.toml"), out)
-    write(root, "gocden.toml", "name = 'mine'\n")
-    check("init keeps an existing config", run(root, "init")[0] == 0 and read(root, "gocden.toml") == "name = 'mine'\n")
+    check("init writes a config", code == 0 and 'name = "my-docs"' in read(root, "docfuse.toml"), out)
+    write(root, "docfuse.toml", "name = 'mine'\n")
+    check("init keeps an existing config", run(root, "init")[0] == 0 and read(root, "docfuse.toml") == "name = 'mine'\n")
     code, _, err = run(root, "build")
     check("a missing docs folder is an error", code == 1 and "docs" in err, err)
 

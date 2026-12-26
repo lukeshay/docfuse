@@ -1,5 +1,5 @@
 /// The HTML around each page. `assets/` builds the CSS for the classes used here: see the README.
-namespace gocden
+namespace docfuse
 
 pub struct Page {
     pub title: str
@@ -14,7 +14,7 @@ pub struct Page {
 pub struct Site {
     pub name: str
     pub url: str
-    /// The path the site is under, such as `/gocden`, or nothing.
+    /// The path the site is under, such as `/docfuse`, or nothing.
     pub base: str
     pub twitter: str
 }

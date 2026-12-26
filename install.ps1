@@ -1,14 +1,14 @@
 <#
-Installs gocden on Windows from its GitHub releases.
+Installs docfuse on Windows from its GitHub releases.
 
-    irm https://github.com/lukeshay/gocden/releases/latest/download/install.ps1 | iex
+    irm https://github.com/lukeshay/docfuse/releases/latest/download/install.ps1 | iex
 
-To choose the version or folder, set GOCDEN_VERSION or GOCDEN_DIR first, or save the script and
-pass -Version and -Dir. The default folder is %LOCALAPPDATA%\Programs\gocden.
+To choose the version or folder, set DOCFUSE_VERSION or DOCFUSE_DIR first, or save the script and
+pass -Version and -Dir. The default folder is %LOCALAPPDATA%\Programs\docfuse.
 #>
 param(
-    [string]$Version = $env:GOCDEN_VERSION,
-    [string]$Dir = $env:GOCDEN_DIR
+    [string]$Version = $env:DOCFUSE_VERSION,
+    [string]$Dir = $env:DOCFUSE_DIR
 )
 
 & {
@@ -17,13 +17,13 @@ param(
     $ProgressPreference = 'SilentlyContinue'
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
-    if (-not $Dir) { $Dir = Join-Path $env:LOCALAPPDATA 'Programs\gocden' }
+    if (-not $Dir) { $Dir = Join-Path $env:LOCALAPPDATA 'Programs\docfuse' }
     $Version = $Version -replace '^v', ''
     if ($Version -and $Version -notmatch '^[0-9.]+$') { throw "bad version $Version" }
-    $site = if ($env:GOCDEN_HOST) { $env:GOCDEN_HOST } else { 'https://github.com' }
+    $site = if ($env:DOCFUSE_HOST) { $env:DOCFUSE_HOST } else { 'https://github.com' }
     $from = if ($Version) { "download/v$Version" } else { 'latest/download' }
-    $base = "$site/lukeshay/gocden/releases/$from"
-    $archive = 'gocden-windows-x64.zip'
+    $base = "$site/lukeshay/docfuse/releases/$from"
+    $archive = 'docfuse-windows-x64.zip'
 
     $tmp = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid())
     New-Item -ItemType Directory -Path $tmp | Out-Null
@@ -37,13 +37,13 @@ param(
         Expand-Archive -Path (Join-Path $tmp $archive) -DestinationPath (Join-Path $tmp 'out')
 
         New-Item -ItemType Directory -Force -Path $Dir | Out-Null
-        $exe = Join-Path $Dir 'gocden.exe'
+        $exe = Join-Path $Dir 'docfuse.exe'
         $old = "$exe.old"
         # Windows can't overwrite a running program, but can rename it. A later install removes it.
         Remove-Item -Force -ErrorAction SilentlyContinue $old
         if (Test-Path $exe) { Move-Item -Force $exe $old }
         try {
-            Copy-Item (Join-Path $tmp 'out\gocden.exe') $exe
+            Copy-Item (Join-Path $tmp 'out\docfuse.exe') $exe
         } catch {
             if (Test-Path $old) { Move-Item -Force $old $exe }
             throw
@@ -53,7 +53,7 @@ param(
         Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $tmp
     }
 
-    Write-Host "Installed gocden to $exe"
+    Write-Host "Installed docfuse to $exe"
     $path = [Environment]::GetEnvironmentVariable('Path', 'User')
     if (-not $env:GITHUB_ACTIONS -and ($env:Path -split ';') -notcontains $Dir -and ($path -split ';') -notcontains $Dir) {
         [Environment]::SetEnvironmentVariable('Path', (@($path, $Dir) -ne '' -join ';'), 'User')

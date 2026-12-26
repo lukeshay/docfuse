@@ -13,7 +13,7 @@
 /// is a patch, including commits that don't follow the format. Run it from the repo root.
 namespace release
 
-const REPO_URL: str = "https://github.com/lukeshay/gocden"
+const REPO_URL: str = "https://github.com/lukeshay/docfuse"
 
 struct Error { msg: str }
 
@@ -232,8 +232,8 @@ fn formula(path: str) -> str needs { std.sys.Fs } fails { Error } {
     let sums = read(path)?
     let base = "$REPO_URL/releases/download/v$v"
     """
-# Written by gocden's Release workflow. Changes here are overwritten.
-class Gocden < Formula
+# Written by docfuse's Release workflow. Changes here are overwritten.
+class Docfuse < Formula
   desc "Simple Markdown documentation generator"
   homepage "$REPO_URL"
   version "$v"
@@ -241,27 +241,27 @@ class Gocden < Formula
 
   on_macos do
     depends_on arch: :arm64
-    url "$base/gocden-macos-arm64.tar.gz"
-    sha256 "${checksum(sums, "gocden-macos-arm64.tar.gz")?}"
+    url "$base/docfuse-macos-arm64.tar.gz"
+    sha256 "${checksum(sums, "docfuse-macos-arm64.tar.gz")?}"
   end
 
   on_linux do
     on_arm do
-      url "$base/gocden-linux-arm64.tar.gz"
-      sha256 "${checksum(sums, "gocden-linux-arm64.tar.gz")?}"
+      url "$base/docfuse-linux-arm64.tar.gz"
+      sha256 "${checksum(sums, "docfuse-linux-arm64.tar.gz")?}"
     end
     on_intel do
-      url "$base/gocden-linux-x64.tar.gz"
-      sha256 "${checksum(sums, "gocden-linux-x64.tar.gz")?}"
+      url "$base/docfuse-linux-x64.tar.gz"
+      sha256 "${checksum(sums, "docfuse-linux-x64.tar.gz")?}"
     end
   end
 
   def install
-    bin.install "gocden"
+    bin.install "docfuse"
   end
 
   test do
-    assert_match version.to_s, shell_output("#{bin}/gocden version")
+    assert_match version.to_s, shell_output("#{bin}/docfuse version")
   end
 end
 """

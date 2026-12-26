@@ -1,4 +1,4 @@
-namespace gocden
+namespace docfuse
 
 /// GitHub-flavored Markdown as HTML. Raw HTML passes through, as the docs folder is trusted: anything
 /// else in it is published as it is.

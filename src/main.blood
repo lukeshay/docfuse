@@ -1,13 +1,13 @@
-/// gocden: a simple Markdown documentation generator.
-namespace gocden
+/// docfuse: a simple Markdown documentation generator.
+namespace docfuse
 
 const USAGE: str = """
-Usage: gocden [options] <command>
+Usage: docfuse [options] <command>
 
 Turns a folder of Markdown into a documentation site.
 
 Commands:
-  init           Create gocden.toml, unless there already is one
+  init           Create docfuse.toml, unless there already is one
   build          Build the site
   serve          Serve the built site
   dev            Build and serve the site, and rebuild it when a page changes
@@ -51,7 +51,7 @@ pub fn parse_args(argv: Vec<str>) -> Args fails { Error } {
             "dev" => .Dev,
             "version" | "--version" | "-v" => .Version,
             "help" | "--help" | "-h" => .Help,
-            _ => fail err("unknown ${if word.starts_with("-") { "option" } else { "command" }} $word; see gocden help"),
+            _ => fail err("unknown ${if word.starts_with("-") { "option" } else { "command" }} $word; see docfuse help"),
         }
         if command.is_some() { fail err("only one command at a time") }
         command = .Some(found)
@@ -66,7 +66,7 @@ priv fn say(text: str) needs { std.sys.Stdio } { std.sys.Stdio.write_out("$text\
 priv fn run() needs { Needs } fails { Error } {
     let a = parse_args(std.os.args())?
     if a.command == .Help { say(USAGE.trim()); return }
-    if a.command == .Version { say("gocden $VERSION"); return }
+    if a.command == .Version { say("docfuse $VERSION"); return }
     let cwd = std.sys.Fs.resolve(a.cwd) ?? fail err("cannot read the folder ${a.cwd}")
     let created = create_config(cwd)?
     if a.command == .Init {
@@ -87,6 +87,6 @@ priv fn run() needs { Needs } fails { Error } {
 
 pub fn main() -> u8 {
     provide { std.sys.Host, std.os.Libc } {
-        try { run()?; 0 } catch { Error { msg } => { std.sys.Stdio.eprintln("gocden: $msg"); 1 } }
+        try { run()?; 0 } catch { Error { msg } => { std.sys.Stdio.eprintln("docfuse: $msg"); 1 } }
     }
 }

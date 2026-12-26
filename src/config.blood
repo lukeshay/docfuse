@@ -1,7 +1,7 @@
-/// `gocden.toml`: parsing, defaults and validation.
-namespace gocden
+/// `docfuse.toml`: parsing, defaults and validation.
+namespace docfuse
 
-pub const CONFIG_NAME: str = "gocden.toml"
+pub const CONFIG_NAME: str = "docfuse.toml"
 
 pub struct Config {
     pub name: str
@@ -51,7 +51,7 @@ pub fn Config.parse(source: str) -> Config fails { Error } {
     conf
 }
 
-/// The path part of `url`, such as `/gocden`, with no slash at the end.
+/// The path part of `url`, such as `/docfuse`, with no slash at the end.
 pub fn Config.base_path(conf: Config) -> str {
     let url = conf.url
     let start: u64 = 0
@@ -68,7 +68,7 @@ priv fn starter(name: str) -> str {
     let quoted = std.json.Value.Str { value: name.clone() }.encode()
     """
 name = $quoted
-description = 'A new gocden site'
+description = 'A new docfuse site'
 url = ''
 
 [social]

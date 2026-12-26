@@ -1,4 +1,4 @@
-namespace gocden
+namespace docfuse
 
 /// A failure to show the user.
 @derive(Eq, Show)

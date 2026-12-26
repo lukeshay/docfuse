@@ -2,7 +2,7 @@
   "name": "assets",
   "type": "module",
   "scripts": {
-    "build": "tailwindcss -i globals.css -o out.css --minify && { printf '/// Built by `bun run build` in assets/. Do not edit.\\nnamespace gocden\\n\\npub const STYLES: str = r#\"'; cat out.css; printf '\"#\\n'; } > ../src/styles.blood && rm out.css"
+    "build": "tailwindcss -i globals.css -o out.css --minify && { printf '/// Built by `bun run build` in assets/. Do not edit.\\nnamespace docfuse\\n\\npub const STYLES: str = r#\"'; cat out.css; printf '\"#\\n'; } > ../src/styles.blood && rm out.css"
   },
   "devDependencies": {
     "@tailwindcss/typography": "^0.5.10",

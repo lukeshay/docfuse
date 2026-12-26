@@ -1,5 +1,5 @@
 /// `std.path.join` and friends only know `/`; these follow the platform.
-namespace gocden
+namespace docfuse
 
 pub fn join_path(base: str, child: str) -> str {
     let flavor = std.path.host_flavor()

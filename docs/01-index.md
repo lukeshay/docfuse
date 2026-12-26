@@ -1,8 +1,8 @@
 ---
-title: Gocden
+title: Docfuse
 ---
 
-# Gocden
+# Docfuse
 
 A simple markdown documentation generator written in Blood. Get started by reading the [Basics](basics/getting-started.html).
 

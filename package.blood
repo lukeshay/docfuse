@@ -1,7 +1,7 @@
 Package {
-    name: "gocden"
+    name: "docfuse"
     version: "0.0.9"
-    entry: "gocden.main"
+    entry: "docfuse.main"
     toolchain: "0.0.20"
     src: "src"
     // For the file watcher.

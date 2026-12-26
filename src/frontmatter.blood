@@ -1,5 +1,5 @@
 /// The settings at the top of a page: YAML between `---` lines, TOML between `+++` or JSON between `;;;`.
-namespace gocden
+namespace docfuse
 
 pub struct Matter {
     pub title: str

@@ -1,15 +1,15 @@
-# gocden
+# docfuse
 
-[![release](https://github.com/lukeshay/gocden/actions/workflows/release.yml/badge.svg)](https://github.com/lukeshay/gocden/actions/workflows/release.yml)
+[![release](https://github.com/lukeshay/docfuse/actions/workflows/release.yml/badge.svg)](https://github.com/lukeshay/docfuse/actions/workflows/release.yml)
 
-A simple Markdown documentation generator, written in [Blood](https://blood-lang.org). Read the [documentation](https://lukeshay.github.io/gocden) for more information.
+A simple Markdown documentation generator, written in [Blood](https://blood-lang.org). Read the [documentation](https://lukeshay.github.io/docfuse) for more information.
 
 ## Install
 
 On Linux or macOS:
 
 ```sh
-curl -fsSL https://github.com/lukeshay/gocden/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/lukeshay/docfuse/releases/latest/download/install.sh | sh
 ```
 
 This installs to `~/.local/bin`. To choose the version or folder, end it with `| sh -s -- --version 0.1.0 --dir /usr/local/bin`.
@@ -17,16 +17,16 @@ This installs to `~/.local/bin`. To choose the version or folder, end it with `|
 With Homebrew, on Linux or an Apple silicon Mac:
 
 ```sh
-brew install lukeshay/tap/gocden
+brew install lukeshay/tap/docfuse
 ```
 
 On Windows, in PowerShell:
 
 ```powershell
-irm https://github.com/lukeshay/gocden/releases/latest/download/install.ps1 | iex
+irm https://github.com/lukeshay/docfuse/releases/latest/download/install.ps1 | iex
 ```
 
-This installs to `%LOCALAPPDATA%\Programs\gocden` and adds it to your `PATH`.
+This installs to `%LOCALAPPDATA%\Programs\docfuse` and adds it to your `PATH`.
 
 There are builds for Linux (x64, arm64), macOS on Apple silicon, and Windows (x64).
 
@@ -35,19 +35,19 @@ In GitHub Actions:
 ```yaml
 steps:
   - uses: actions/checkout@v7
-  - uses: lukeshay/gocden@v0.1.0
-  - run: gocden build
+  - uses: lukeshay/docfuse@v0.1.0
+  - run: docfuse build
 ```
 
 ## Use
 
 | Command | What it does |
 |---|---|
-| `gocden init` | Creates `gocden.toml` |
-| `gocden build` | Builds the site |
-| `gocden serve` | Serves the built site |
-| `gocden dev` | Builds and serves the site, and rebuilds it when a page changes |
-| `gocden version` | Prints the version |
+| `docfuse init` | Creates `docfuse.toml` |
+| `docfuse build` | Builds the site |
+| `docfuse serve` | Serves the built site |
+| `docfuse dev` | Builds and serves the site, and rebuilds it when a page changes |
+| `docfuse version` | Prints the version |
 
 `--cwd <path>` picks the project folder, and `--verbose` shows each file that's built and served.
 
@@ -60,7 +60,7 @@ You need Blood 0.0.20 and Clang 16 or newer.
 ```sh
 blood pkg fetch
 blood test
-blood build gocden.main -o ./gocden
+blood build docfuse.main -o ./docfuse
 python3 test/e2e.py
 ```
 

@@ -1,5 +1,5 @@
-name: Setup gocden
-description: Install the gocden CLI and add it to PATH
+name: Setup docfuse
+description: Install the docfuse CLI and add it to PATH
 inputs:
   version:
     description: Version to install. Defaults to the version this action is pinned to.
@@ -22,10 +22,10 @@ runs:
         version=$INPUT_VERSION
         if [ -z "$version" ]; then version=$(sed -n 's/^    version: "\(.*\)"$/\1/p' "$ACTION_PATH/package.blood"); fi
         [ "$version" != latest ] || version=
-        dir=$RUNNER_TEMP/gocden/bin
-        GOCDEN_VERSION=$version GOCDEN_DIR=$dir sh "$ACTION_PATH/install.sh"
+        dir=$RUNNER_TEMP/docfuse/bin
+        DOCFUSE_VERSION=$version DOCFUSE_DIR=$dir sh "$ACTION_PATH/install.sh"
         echo "$dir" >> "$GITHUB_PATH"
-        echo "version=$("$dir/gocden" version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+        echo "version=$("$dir/docfuse" version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
     - id: windows
       if: runner.os == 'Windows'
       shell: pwsh
@@ -37,7 +37,7 @@ runs:
         $version = $env:INPUT_VERSION
         if (-not $version) { $version = [regex]::Match((Get-Content -Raw "$env:ACTION_PATH/package.blood"), '(?m)^    version: "(.*)"').Groups[1].Value }
         if ($version -eq 'latest') { $version = '' }
-        $dir = Join-Path $env:RUNNER_TEMP 'gocden\bin'
+        $dir = Join-Path $env:RUNNER_TEMP 'docfuse\bin'
         & "$env:ACTION_PATH/install.ps1" -Version $version -Dir $dir
         $dir >> $env:GITHUB_PATH
-        "version=$((& "$dir\gocden.exe" version).Split(' ')[1])" >> $env:GITHUB_OUTPUT
+        "version=$((& "$dir\docfuse.exe" version).Split(' ')[1])" >> $env:GITHUB_OUTPUT

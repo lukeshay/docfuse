@@ -61,7 +61,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           path: dist
-          pattern: gocden-*
+          pattern: docfuse-*
           merge-multiple: true
       - name: Add the scripts and checksums
         run: |
@@ -91,12 +91,12 @@ jobs:
       - name: Update the formula
         run: |
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/checksums.txt" "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/checksums.txt"
-          blood run scripts/release.blood -- formula "$RUNNER_TEMP/checksums.txt" > tap/gocden.rb
+          blood run scripts/release.blood -- formula "$RUNNER_TEMP/checksums.txt" > tap/docfuse.rb
           cd tap
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add gocden.rb
-          git diff --cached --quiet || { git commit -m "gocden $TAG" && git push; }
+          git add docfuse.rb
+          git diff --cached --quiet || { git commit -m "docfuse $TAG" && git push; }
 
   # Publishes docs/ to GitHub Pages with the build that was just released.
   docs:
@@ -115,11 +115,11 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
-          name: gocden-linux-x64
+          name: docfuse-linux-x64
           path: ${{ runner.temp }}
       - run: |
-          tar -xzf "$RUNNER_TEMP/gocden-linux-x64.tar.gz" -C "$RUNNER_TEMP" gocden
-          "$RUNNER_TEMP/gocden" build
+          tar -xzf "$RUNNER_TEMP/docfuse-linux-x64.tar.gz" -C "$RUNNER_TEMP" docfuse
+          "$RUNNER_TEMP/docfuse" build
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
