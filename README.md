@@ -76,6 +76,8 @@ The page's HTML is in `src/page.blood`, and its CSS in `src/styles.blood`.
 
 Updating the tap needs a `HOMEBREW_TAP_KEY` secret: the private half of a deploy key with write access to [`lukeshay/homebrew-tap`](https://github.com/lukeshay/homebrew-tap).
 
+The action is listed on the [GitHub Marketplace](https://github.com/marketplace?type=actions). GitHub only allows the first listing by hand: edit the latest release, tick **Publish this Action to the GitHub Marketplace** and save. Later releases should be added on their own. If one is missing, do the same for it.
+
 If any build fails, nothing is published. Run **Release** by hand to try again.
 
 The version comes from the [conventional commits](https://www.conventionalcommits.org) since the last release, which are the PR titles:
