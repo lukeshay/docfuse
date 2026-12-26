@@ -93,6 +93,8 @@ test "accounts can be usernames or addresses" {
     assert d.twitter == "@docfuse" && d.social[1].url == "https://www.linkedin.com/company/docfuse"
     let threads: Vec<(str, str)> = [("me", "https://www.threads.com/@me"), ("threads.net/@me", "https://threads.net/@me"), ("https://www.threads.com/@me", "https://www.threads.com/@me")]
     for t in threads { assert Config.parse("name='x'\n[social]\nthreads='${t.0}'")?.social[0].url == t.1 }
+    let invites: Vec<(str, str)> = [("abc123", "https://discord.gg/abc123"), ("discord.gg/abc123", "https://discord.gg/abc123"), ("https://discord.com/invite/abc123", "https://discord.com/invite/abc123")]
+    for t in invites { assert Config.parse("name='x'\n[social]\ndiscord='${t.0}'")?.social[0].url == t.1 }
     assert Config.parse("name='x'")?.social.len() == 0
     assert (try Config.parse("name='x'\n[social]\ngithub=1")).is_err()
 }

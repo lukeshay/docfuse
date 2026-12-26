@@ -46,7 +46,7 @@ If you change `docfuse.toml` while `docfuse dev` is running, restart it.
 
 Accounts under `[social]` are linked below the page list, and in the menu on small screens. Leave out the ones you don't want.
 
-| Setting     | Example username                    |
+| Setting     | Example                             |
 | ----------- | ----------------------------------- |
 | `github`    | `example` or `example/my-project`   |
 | `gitlab`    | `example` or `example/my-project`   |
@@ -56,6 +56,9 @@ Accounts under `[social]` are linked below the page list, and in the menu on sma
 | `facebook`  | `example`                           |
 | `instagram` | `example`                           |
 | `threads`   | `@example`                          |
+| `discord`   | `abc123`, the code from an invite   |
+
+For Discord, use an invite that never expires.
 
 You can use a full address instead, such as `https://git.example.com/me` for your own GitLab server.
 
