@@ -1,0 +1,9 @@
+name: macOS check
+on:
+  push:
+    branches: [tmp-macos-check]
+permissions:
+  contents: read
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
