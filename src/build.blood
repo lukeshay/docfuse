@@ -34,7 +34,15 @@ pub fn drop_order(path: str) -> str {
 
 priv fn local_time(t: std.time.Timestamp) -> std.time.DateTime needs { std.sys.Clock } { std.time.local(t) ?? std.time.utc(t) }
 
-priv fn read_page(conf: Config, path: str, rel: str) -> Page needs { std.sys.Fs, std.sys.Clock } fails { Error } {
+/// A card image as a full address or a path from the root of the site, once it's known to be in `src`.
+priv fn find_image(src: str, image: str) -> str needs { std.sys.Fs } fails { Error } {
+    if image.is_empty() || image.contains("://") { return image.clone() }
+    let path = std.path.normalize("/$image")
+    if !(std.sys.Fs.exists(file_in(src, path)) ?? false) { fail err("there's no image at $image in the docs folder") }
+    path
+}
+
+priv fn read_page(conf: Config, src: str, path: str, rel: str) -> Page needs { std.sys.Fs, std.sys.Clock } fails { Error } {
     let source = try { std.sys.Fs.read_text(path)? } catch {
         std.sys.IoError { kind, .. } => fail err("cannot read $path: ${why(kind)}"),
         std.Malformed { .. } => fail err("$path is not UTF-8"),
@@ -47,12 +55,14 @@ priv fn read_page(conf: Config, path: str, rel: str) -> Page needs { std.sys.Fs,
     } else {
         std.path.normalize("/${doc.matter.path}")
     }
+    let image = try { find_image(src, if doc.matter.image.is_empty() { conf.image } else { doc.matter.image })? } catch { Error { msg } => fail err("$path: $msg") }
     Page {
         title: doc.matter.title.clone(),
         description: if doc.matter.description.is_empty() { conf.description.clone() } else { doc.matter.description.clone() },
         section: doc.matter.section.clone(),
         href,
         html: markdown(doc.body),
+        image,
         modified: local_time(stat.modified),
     }
 }
@@ -68,7 +78,7 @@ priv fn read_site(conf: Config, at: Folders) -> Built needs { std.sys.Fs, std.sy
         if entry.is_dir || within(at.out, entry.path) { continue }
         let rel = below(at.src, entry.path)
         if !rel.ends_with(".md") { built.files.push(rel); continue }
-        let page = read_page(conf, entry.path, rel)?
+        let page = read_page(conf, at.src, entry.path, rel)?
         if seen.get_view(page.href) is .Some(other) { fail err("$other and $rel both make ${page.href}") }
         seen.insert(page.href.clone(), rel)
         built.pages.push(page)
@@ -112,6 +122,13 @@ pub fn build(cwd: str, conf: Config, verbose: bool) needs { std.sys.Fs, std.sys.
         } catch { std.sys.IoError { kind, .. } => fail err("cannot copy $rel: ${why(kind)}") }
     }
     let site = Site { name: conf.name.clone(), url: conf.url.clone(), base: conf.base_path(), twitter: conf.twitter.clone(), social: conf.social.clone(), custom_css: built.files.contains(CUSTOM_CSS) }
+    if !conf.url.contains("://") {
+        for p in built.pages {
+            if p.image.is_empty() || p.image.contains("://") { continue }
+            std.sys.Stdio.eprintln("docfuse: images won't show in link cards until you set url in $CONFIG_NAME")
+            break
+        }
+    }
     for i in 0..built.pages.len() {
         let href: str = built.pages[i].href.clone()
         if verbose { std.sys.Stdio.eprintln("page $href") }

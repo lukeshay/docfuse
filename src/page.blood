@@ -12,6 +12,8 @@ pub struct Page {
     /// From the root of the site, such as `/basics/getting-started.html`.
     pub href: str
     pub html: str
+    /// For link cards: a full address, a path from the root of the site, or nothing.
+    pub image: str = ""
     pub modified: std.time.DateTime
 }
 
@@ -34,6 +36,35 @@ pub fn Site.link(site: Site, href: str) -> str {
     let out = site.base.clone()
     std.enc.push_percent(mut out, href, .Path)
     escape(out)
+}
+
+/// The full address of `href`, or nothing if the site has no `url`.
+pub fn Site.address(site: Site, href: str) -> str {
+    if !site.url.contains("://") { return "" }
+    let out: str = if site.url.ends_with("/") { site.url[0..site.url.len() - 1].clone() } else { site.url.clone() }
+    std.enc.push_percent(mut out, href, .Path)
+    out
+}
+
+/// The tags that chat apps and social sites make a link's card from. They need full addresses.
+priv fn card(site: Site, page: Page) -> str {
+    let image: str = if page.image.contains("://") || page.image.is_empty() { page.image.clone() } else { site.address(page.image) }
+    let tags: Vec<(str, str, str)> = [
+        ("property", "og:type", "website"),
+        ("property", "og:site_name", site.name.clone()),
+        ("property", "og:title", page.title.clone()),
+        ("property", "og:description", page.description.clone()),
+        ("property", "og:url", site.address(page.href)),
+        ("property", "og:image", image.clone()),
+        ("name", "twitter:card", if image.is_empty() { "summary" } else { "summary_large_image" }),
+        ("name", "twitter:site", site.twitter.clone()),
+        ("name", "twitter:title", page.title.clone()),
+        ("name", "twitter:description", page.description.clone()),
+        ("name", "twitter:image", image),
+    ]
+    let out = ""
+    for tag in tags { if !tag.2.is_empty() { out.push("    <meta ${tag.0}=\"${tag.1}\" content=\"${escape(tag.2)}\" />\n") } }
+    out
 }
 
 /// Puts the pages in the order they're read and listed: the ones without a section, then each section
@@ -90,7 +121,7 @@ pub fn render(site: Site, pages: Vec<Page>, i: u64) -> str {
     let name = escape(site.name)
     let title = escape(page.title)
     let description = escape(page.description)
-    let twitter = if site.twitter.is_empty() { "" } else { "    <meta name=\"twitter:site\" content=\"${escape(site.twitter)}\" />\n" }
+    let card = card(site, page)
     let custom = if site.custom_css { "    <link rel=\"stylesheet\" href=\"${site.link(CUSTOM_CSS)}\" />\n" } else { "" }
     let modified = std.time.format_civil(page.modified, "%e %B %Y").trim()
     let html = """
@@ -103,15 +134,7 @@ pub fn render(site: Site, pages: Vec<Page>, i: u64) -> str {
     <title>$title</title>
     <meta name="description" content="$description" />
 
-    <meta name="twitter:card" content="summary" />
-$twitter    <meta name="twitter:title" content="$title" />
-    <meta name="twitter:description" content="$description" />
-
-    <meta property="og:site_name" content="$name" />
-    <meta property="og:title" content="$title" />
-    <meta property="og:url" content="${escape(site.url)}" />
-    <meta property="og:description" content="$description" />
-
+$card
     <link rel="stylesheet" href="${site.link(DEFAULT_CSS)}" />
 $custom  </head>
   <body>

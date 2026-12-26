@@ -55,6 +55,12 @@ test "links have the base path and are escaped" {
     assert site.link("/a b/c&d.html") == "/b/a%20b/c&amp;d.html"
 }
 
+test "full addresses need a url" {
+    let site = Site { name: "n", url: "https://a.com/b/", base: "/b", twitter: "" }
+    assert site.address("/c d.png") == "https://a.com/b/c%20d.png"
+    assert Site { name: "n", url: "", base: "", twitter: "" }.address("/c") == ""
+}
+
 test "request paths map to files" {
     let cases: Vec<(str, str)> = [
         ("/b", "/index.html"), ("/b/", "/index.html"), ("/b/x", "/x.html"), ("/b/v1.2/x", "/v1.2/x.html"), ("/b/x/", "/x/index.html"), ("/b/a%20b.png", "/a b.png"),

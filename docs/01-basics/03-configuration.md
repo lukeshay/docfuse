@@ -35,6 +35,7 @@ Only `name` is required.
 | `name`             |          | Site name, shown in the sidebar                                            |
 | `description`      |          | Summary for search engines and link previews, for pages without their own  |
 | `url`              |          | Where the site will be. See below                                          |
+| `image`            |          | Picture for the [link cards](pages.html#link-cards) of pages without their own |
 | `build.src`        | `"docs"` | Folder your pages are in                                                   |
 | `build.out`        | `"dist"` | Folder to build the site in. Each build empties it first                   |
 | `options.ordering` | `true`   | Leaves the numbers at the start of file and folder names out of addresses  |
@@ -66,6 +67,6 @@ You can use a full address instead, such as `https://git.example.com/me` for you
 
 ## The site's address
 
-Set `url` to the full address of your site before you publish it. Docfuse uses it for links and for `sitemap.xml`.
+Set `url` to the full address of your site before you publish it. Docfuse uses it for links, link cards and `sitemap.xml`.
 
 If the address has a path, such as `/my-docs`, the site only works under that path. `docfuse dev` uses it too, so you'd open `localhost:7153/my-docs/`.

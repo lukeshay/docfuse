@@ -14,6 +14,8 @@ pub struct Config {
     pub name: str
     pub description: str = ""
     pub url: str = ""
+    /// For the link cards of pages without their own.
+    pub image: str = ""
     /// The account to credit in link previews, such as `@docfuse`.
     pub twitter: str = ""
     pub social: Vec<Social> = []
@@ -88,6 +90,7 @@ pub fn Config.parse(source: str) -> Config fails { Error } {
         name: text(root, "name", "")?,
         description: text(root, "description", "")?,
         url: text(root, "url", "")?,
+        image: text(root, "image", "")?,
         twitter: twitter_name(text(social, "twitter", "")?),
         social: social_links(social)?,
         src: text(build, "src", "docs")?,
@@ -120,6 +123,7 @@ priv fn starter(name: str) -> str {
 name = $quoted
 description = 'A new docfuse site'
 url = ''
+image = ''
 
 [social]
 twitter = ''

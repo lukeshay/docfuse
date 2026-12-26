@@ -6,6 +6,7 @@ pub struct Matter {
     pub description: str = ""
     pub path: str = ""
     pub section: str = ""
+    pub image: str = ""
 }
 
 pub struct Doc {
@@ -45,13 +46,13 @@ pub fn parse_doc(source: str) -> Doc fails { Error } {
 
 priv fn from_toml(head: str) -> Matter fails { Error } {
     let v = try { toml.parse(head)? } catch { toml.Error { line, msg, .. } => fail err("front matter line $line: $msg") }
-    Matter { title: text(v, "title", "")?, description: text(v, "description", "")?, path: text(v, "path", "")?, section: text(v, "section", "")? }
+    Matter { title: text(v, "title", "")?, description: text(v, "description", "")?, path: text(v, "path", "")?, section: text(v, "section", "")?, image: text(v, "image", "")? }
 }
 
 /// JSON is also YAML.
 priv fn from_yaml(head: str) -> Matter fails { Error } {
     let doc = try { yaml.parse(head)? } catch { yaml.Error { line, msg, .. } => fail err("front matter line $line: $msg") }
-    Matter { title: field(doc, "title")?, description: field(doc, "description")?, path: field(doc, "path")?, section: field(doc, "section")? }
+    Matter { title: field(doc, "title")?, description: field(doc, "description")?, path: field(doc, "path")?, section: field(doc, "section")?, image: field(doc, "image")? }
 }
 
 priv fn field(doc: yaml.Doc, key: str) -> str fails { Error } {

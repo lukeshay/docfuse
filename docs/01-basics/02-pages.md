@@ -34,6 +34,7 @@ description: Get everything ready.
 | `title`       | Name in the sidebar and the browser tab. Required                                  |
 | `section`     | Sidebar heading to list the page under. Pages without one come first               |
 | `description` | Summary for search engines and link previews. Defaults to the one in `docfuse.toml` |
+| `image`       | Picture for the page's link card. See [Link cards](#link-cards)                     |
 | `path`        | Address to use instead of the one from the file name, such as `help/faq.html`      |
 
 The settings are YAML. You can also use TOML between two `+++` lines, or JSON between two `;;;` lines.
@@ -65,3 +66,21 @@ Anything in your docs folder that isn't Markdown is copied to the site as it is.
 ```markdown
 ![Our logo](images/logo.png)
 ```
+
+## Link cards
+
+When someone shares a page in a chat app or on social media, the app shows a card with the page's title and description. To add a picture, put it in your docs folder and set `image` to its path from there:
+
+```markdown
+---
+title: Setup
+description: Get everything ready.
+image: images/setup-card.png
+---
+```
+
+You can also use a full address, such as `https://example.com/card.png`. Use a PNG or JPEG, as many apps don't show SVGs. 1200 by 630 pixels suits most of them.
+
+To use one picture for every page without its own, set `image` in `docfuse.toml`.
+
+Pictures from your docs folder need `url` to be set in [`docfuse.toml`](configuration.html), because apps only load them from a full address.

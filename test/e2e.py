@@ -87,6 +87,28 @@ def test_build(tmp):
     check("the nav marks the current page", active == ["/base/guide/start.html"], active)
     check("it links the pages before and after", re.findall(r'rel="(prev|next)" href="([^"]+)"', page) == [("prev", "/base/index.html"), ("next", "/base/the/end.html")], page)
     check("the first page has nothing before it", re.findall(r'rel="(prev|next)"', read(root, "site/index.html")) == ["next"])
+    def cards(root, path="site/guide/start.html"):
+        return dict(re.findall(r'<meta (?:name|property)="((?:og|twitter):[^"]+)" content="([^"]*)" />', read(root, path)))
+    card = cards(root)
+    check("link cards describe the page", card == {
+        "og:type": "website", "og:site_name": "Fish &amp; Chips", "og:title": "Start &lt;here&gt;", "og:description": "Own", "og:url": "https://example.com/base/guide/start.html",
+        "twitter:card": "summary", "twitter:title": "Start &lt;here&gt;", "twitter:description": "Own",
+    }, card)
+    start = read(root, "docs/02-guide/01-start.md")
+    write(root, "docs/02-guide/01-start.md", start.replace("title:", "image: img/a b.png\ntitle:"))
+    run(root, "build")
+    card = cards(root)
+    check("a page can have a card image", card["og:image"] == card["twitter:image"] == "https://example.com/base/img/a%20b.png" and card["twitter:card"] == "summary_large_image", card)
+    check("only that page has it", "og:image" not in cards(root, "site/index.html"))
+    conf = read(root, "docfuse.toml")
+    write(root, "docfuse.toml", "image = 'https://cdn.example.com/x.png'\n" + conf)
+    run(root, "build")
+    check("the config sets it for the rest", cards(root, "site/index.html")["og:image"] == "https://cdn.example.com/x.png" and cards(root) == card)
+    write(root, "docfuse.toml", conf)
+    write(root, "docs/02-guide/01-start.md", start.replace("title:", "image: nope.png\ntitle:"))
+    code, _, err = run(root, "build")
+    check("a missing image is an error", code == 1 and "01-start.md" in err and "nope.png" in err, err)
+    write(root, "docs/02-guide/01-start.md", start)
     check("no accounts, no links", "social-links" not in page)
     with open(os.path.join(root, "docfuse.toml"), "a") as f:
         f.write("[social]\ngithub = 'lukeshay/docfuse'\ntwitter = 'docfuse'\n")
@@ -105,7 +127,9 @@ def test_build(tmp):
     check("--cwd and --verbose", code == 0 and "page /guide/start.html" in err, out + err)
 
     root, _ = site(tmp, "nourl", "")
-    run(root, "build")
+    write(root, "docs/01-index.md", "---\ntitle: Home\nimage: img/a b.png\n---\n")
+    code, _, err = run(root, "build")
+    check("a card image without a url is a warning", code == 0 and "url" in err and "og:image" not in read(root, "site/index.html"), err)
     check("links work without a url", 'href="/docfuse.css"' in read(root, "site/guide/start.html"))
 
 
