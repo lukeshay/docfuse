@@ -13,6 +13,12 @@ On Linux or macOS:
 curl -fsSL https://github.com/lukeshay/gocden/releases/latest/download/install.sh | sh
 ```
 
+With Homebrew, on Linux or an Apple silicon Mac:
+
+```bash
+brew install lukeshay/tap/gocden
+```
+
 On Windows, in PowerShell:
 
 ```powershell

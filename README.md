@@ -14,6 +14,12 @@ curl -fsSL https://github.com/lukeshay/gocden/releases/latest/download/install.s
 
 This installs to `~/.local/bin`. To choose the version or folder, end it with `| sh -s -- --version 0.1.0 --dir /usr/local/bin`.
 
+With Homebrew, on Linux or an Apple silicon Mac:
+
+```sh
+brew install lukeshay/tap/gocden
+```
+
 On Windows, in PowerShell:
 
 ```powershell
@@ -68,7 +74,9 @@ cd assets && bun install && bun run build
 
 1. Run the **Prepare release** workflow from the Actions tab. It works out the next version and opens a PR that updates `package.blood` and `CHANGELOG.md`. Run it again to add anything merged since.
 2. On the PR, choose **Approve workflows to run**, as GitHub doesn't start checks on its own for PRs that a workflow opens.
-3. Merge it. The **Release** workflow builds and tests every platform, then tags, publishes, and updates the documentation site.
+3. Merge it. The **Release** workflow builds and tests every platform, then tags, publishes, and updates the Homebrew tap and the documentation site.
+
+Updating the tap needs a `HOMEBREW_TAP_KEY` secret: the private half of a deploy key with write access to [`lukeshay/homebrew-tap`](https://github.com/lukeshay/homebrew-tap).
 
 If any build fails, nothing is published. Run **Release** by hand to try again.
 
