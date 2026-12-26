@@ -2,7 +2,7 @@
 
 [![release](https://github.com/lukeshay/docfuse/actions/workflows/release.yml/badge.svg)](https://github.com/lukeshay/docfuse/actions/workflows/release.yml)
 
-A simple Markdown documentation generator, written in [Blood](https://blood-lang.org). Read the [documentation](https://lukeshay.github.io/docfuse) for more information.
+A simple Markdown documentation generator. Read the [documentation](https://lukeshay.github.io/docfuse) for more information.
 
 ## Install
 
@@ -57,7 +57,7 @@ Raw HTML in a page is published as it is, so only build docs you trust.
 
 ## Development
 
-You need Blood 0.0.20 and Clang 16 or newer.
+You need [Blood](https://blood-lang.org) 0.0.20 and Clang 16 or newer.
 
 ```sh
 blood pkg fetch
