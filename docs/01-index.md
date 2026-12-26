@@ -12,4 +12,3 @@ A simple markdown documentation generator written in Blood. Get started by readi
 | ----------------- | ------- |
 | Social links      | Planned |
 | Table of Contents | Planned |
-| Custom CSS        | Planned |

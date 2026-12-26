@@ -75,16 +75,23 @@ def test_build(tmp):
     write(root, "site/old.html", "old")
     code, out, err = run(root, "build")
     check("build succeeds", code == 0 and err == "", err)
-    check("build writes each page and file, and removes old ones", tree(os.path.join(root, "site")) == ["globals.css", "guide/start.html", "img/a b.png", "index.html", "sitemap.xml", "the/end.html"], tree(root))
+    check("build writes each page and file, and removes old ones", tree(os.path.join(root, "site")) == ["docfuse.css", "guide/start.html", "img/a b.png", "index.html", "sitemap.xml", "the/end.html"], tree(root))
     page = read(root, "site/guide/start.html")
     today = datetime.datetime.fromtimestamp(os.path.getmtime(os.path.join(root, "docs/02-guide/01-start.md")))
     for want in [
-        "<title>Start &lt;here&gt;</title>", 'content="Own"', 'content="Fish &amp; Chips"', 'href="/base/globals.css"', '<h2 id="go">Go</h2>',
-        'href="/base/the/end.html"', '<h2 class="font-bold">Guide</h2>', f"{today:%A}, {today.day} {today:%B %Y}",
+        "<title>Start &lt;here&gt;</title>", 'content="Own"', 'content="Fish &amp; Chips"', 'href="/base/docfuse.css"', '<h2 id="go">Go</h2>',
+        'href="/base/the/end.html"', '<h2>Guide</h2>', f"Last modified {today.day} {today:%B %Y}",
     ]:
         check(f"page has {want}", want in page, page)
-    active = re.findall(r'href="([^"]+)"\s+class="text-blue-700', page)
-    check("the nav marks the current page", active == ["/base/guide/start.html"] * 2, active)
+    active = re.findall(r'href="([^"]+)" aria-current="page"', page)
+    check("the nav marks the current page", active == ["/base/guide/start.html"], active)
+    check("it links the pages before and after", re.findall(r'rel="(prev|next)" href="([^"]+)"', page) == [("prev", "/base/index.html"), ("next", "/base/the/end.html")], page)
+    check("the first page has nothing before it", re.findall(r'rel="(prev|next)"', read(root, "site/index.html")) == ["next"])
+    check("no custom.css, no link", "custom.css" not in page)
+    write(root, "docs/custom.css", ":root { --accent: teal; }")
+    run(root, "build")
+    page = read(root, "site/guide/start.html")
+    check("custom.css comes after the default", 0 < page.find('href="/base/docfuse.css"') < page.find('href="/base/custom.css"'), page)
     check("files are copied exactly", open(os.path.join(root, "site/img/a b.png"), "rb").read() == b"\x89PNG\x00\xff")
     check("the sitemap has every page", re.findall("<loc>(.*)</loc>", read(root, "site/sitemap.xml")) == [f"https://example.com/base/{p}" for p in ["index.html", "guide/start.html", "the/end.html"]])
     code, out, err = run(tmp, "--cwd", root, "--verbose", "build")
@@ -92,7 +99,7 @@ def test_build(tmp):
 
     root, _ = site(tmp, "nourl", "")
     run(root, "build")
-    check("links work without a url", 'href="/globals.css"' in read(root, "site/guide/start.html"))
+    check("links work without a url", 'href="/docfuse.css"' in read(root, "site/guide/start.html"))
 
 
 def test_mistakes(tmp):
@@ -133,7 +140,7 @@ def test_server(tmp):
         check("dev builds and serves", until(lambda: get(port, "/base/")[0] == 200), open(log.name).read())
         for path, want in {
             "/base": (200, "text/html; charset=utf-8"), "/base/index.html": (200, "text/html; charset=utf-8"), "/base/guide/start": (200, "text/html; charset=utf-8"),
-            "/base/globals.css": (200, "text/css; charset=utf-8"), "/base/img/a%20b.png": (200, "image/png"), "/base/nope": (404, None), "/": (404, None), "/base/../secret.txt": (404, None), "/base/%2e%2e/secret.txt": (404, None),
+            "/base/docfuse.css": (200, "text/css; charset=utf-8"), "/base/img/a%20b.png": (200, "image/png"), "/base/nope": (404, None), "/": (404, None), "/base/../secret.txt": (404, None), "/base/%2e%2e/secret.txt": (404, None),
         }.items():
             got = get(port, path)[:2]
             check(f"GET {path} gives {want[0]}", got == want, got)

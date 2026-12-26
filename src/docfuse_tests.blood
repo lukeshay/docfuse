@@ -72,3 +72,13 @@ test "arguments" {
     let bad: Vec<Vec<str>> = [["nope"], ["--nope"], ["build", "serve"], ["build", "--cwd"]]
     for b in bad { assert (try parse_args(b)).is_err() }
 }
+
+priv fn page(title: str, section: str) -> Page {
+    Page { title: title.clone(), description: "", section: section.clone(), href: "/$title.html", html: "", modified: std.time.utc(std.time.Timestamp { ns: 0 }) }
+}
+
+test "pages are in the order they're listed" {
+    let titles = ""
+    for p in by_section([page("a", "X"), page("b", ""), page("c", "Y"), page("d", "X")]) { titles.push(p.title) }
+    assert titles == "badc"
+}

@@ -1,0 +1,81 @@
+---
+title: Styling
+section: Basics
+---
+
+# Styling
+
+To change how your site looks, add a file called `custom.css` to your docs folder. Every page uses it, and `docfuse dev` picks up changes as you save.
+
+Anything you write there wins over the default styles, so you never need `!important` or longer selectors.
+
+## Colors, fonts and sizes
+
+Set any of these variables on `:root`. This changes the accent color and the heading font:
+
+```css
+:root {
+  --accent: teal;
+  --font-heading: Georgia, serif;
+}
+```
+
+| Variable          | What it sets                                             |
+| ----------------- | -------------------------------------------------------- |
+| `--accent`        | Links and the current page                               |
+| `--background`    | Page background                                          |
+| `--surface`       | Code background                                          |
+| `--text`          | Text                                                     |
+| `--muted`         | Quieter text, such as the other pages in the sidebar     |
+| `--line`          | Borders and dividers                                     |
+| `--font`          | Text font                                                |
+| `--font-heading`  | Heading font, the same as `--font` unless you set it     |
+| `--font-mono`     | Code font                                                |
+| `--content-width` | Widest that text gets                                    |
+| `--sidebar-width` | Sidebar width                                            |
+| `--radius`        | Corner rounding                                          |
+
+## Light and dark
+
+Sites follow the reader's light or dark setting. To give a color for each, use `light-dark()`:
+
+```css
+:root {
+  --accent: light-dark(teal, aquamarine);
+}
+```
+
+To always use one, set `color-scheme`:
+
+```css
+:root {
+  color-scheme: light;
+}
+```
+
+## Your own rules
+
+These classes are on every page:
+
+| Class            | What it is                          |
+| ---------------- | ----------------------------------- |
+| `.sidebar`       | Site name and page list             |
+| `.site-name`     | Site name                           |
+| `.site-nav`      | Page list                           |
+| `.menu-button`   | Button for the list on small screens |
+| `.content`       | Your Markdown                       |
+| `.page-links`    | Previous and next links             |
+| `.page-footer`   | Everything below the content        |
+| `.last-modified` | Date the page last changed          |
+
+For example, to hide the date:
+
+```css
+.last-modified {
+  display: none;
+}
+```
+
+Other files in your docs folder are copied too, so `custom.css` can use fonts and images from there.
+
+To start from nothing, add a file called `docfuse.css` instead. It replaces the default styles.

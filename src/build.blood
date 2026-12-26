@@ -73,6 +73,7 @@ priv fn read_site(conf: Config, at: Folders) -> Built needs { std.sys.Fs, std.sy
         seen.insert(page.href.clone(), rel)
         built.pages.push(page)
     }
+    built.pages = by_section(built.pages)
     built
 }
 
@@ -101,7 +102,7 @@ pub fn build(cwd: str, conf: Config, verbose: bool) needs { std.sys.Fs, std.sys.
     if std.sys.Fs.exists(at.out) ?? false {
         std.sys.Fs.remove_tree(at.out) ?? fail err("cannot empty ${at.out}")
     }
-    save(join_path(at.out, "globals.css"), STYLES)?
+    save(file_in(at.out, DEFAULT_CSS), STYLES)?
     for rel in built.files {
         let to = file_in(at.out, rel)
         if verbose { std.sys.Stdio.eprintln("copy $rel") }
@@ -110,7 +111,7 @@ pub fn build(cwd: str, conf: Config, verbose: bool) needs { std.sys.Fs, std.sys.
             std.sys.Fs.copy_file_with(file_in(at.src, rel), to, std.sys.CopyOptions {})?
         } catch { std.sys.IoError { kind, .. } => fail err("cannot copy $rel: ${why(kind)}") }
     }
-    let site = Site { name: conf.name.clone(), url: conf.url.clone(), base: conf.base_path(), twitter: conf.twitter.clone() }
+    let site = Site { name: conf.name.clone(), url: conf.url.clone(), base: conf.base_path(), twitter: conf.twitter.clone(), custom_css: built.files.contains(CUSTOM_CSS) }
     for i in 0..built.pages.len() {
         let href: str = built.pages[i].href.clone()
         if verbose { std.sys.Stdio.eprintln("page $href") }

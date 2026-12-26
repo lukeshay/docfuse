@@ -2,5 +2,4 @@
 _site/
 /docfuse
 /docfuse.exe
-node_modules/
 .DS_Store
