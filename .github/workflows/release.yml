@@ -107,7 +107,7 @@ jobs:
       pages: write
       id-token: write
     environment:
-      name: Release
+      name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
