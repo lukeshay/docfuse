@@ -87,6 +87,13 @@ def test_build(tmp):
     check("the nav marks the current page", active == ["/base/guide/start.html"], active)
     check("it links the pages before and after", re.findall(r'rel="(prev|next)" href="([^"]+)"', page) == [("prev", "/base/index.html"), ("next", "/base/the/end.html")], page)
     check("the first page has nothing before it", re.findall(r'rel="(prev|next)"', read(root, "site/index.html")) == ["next"])
+    check("no accounts, no links", "social-links" not in page)
+    with open(os.path.join(root, "docfuse.toml"), "a") as f:
+        f.write("[social]\ngithub = 'lukeshay/docfuse'\ntwitter = 'docfuse'\n")
+    run(root, "build")
+    page = read(root, "site/guide/start.html")
+    check("accounts are linked", re.findall(r'<a rel="me" href="([^"]+)">([^<]+)</a>', page) == [("https://github.com/lukeshay/docfuse", "GitHub"), ("https://x.com/docfuse", "X")], page)
+    check("X is credited in previews", 'name="twitter:site" content="@docfuse"' in page)
     check("no custom.css, no link", "custom.css" not in page)
     write(root, "docs/custom.css", ":root { --accent: teal; }")
     run(root, "build")

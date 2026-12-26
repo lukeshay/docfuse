@@ -23,5 +23,4 @@ To make your first site, read [Getting Started](basics/getting-started.html).
 
 | Feature           | Status  |
 | ----------------- | ------- |
-| Social links      | Planned |
 | Table of contents | Planned |

@@ -62,6 +62,7 @@ These classes are on every page:
 | `.sidebar`       | Site name and page list             |
 | `.site-name`     | Site name                           |
 | `.site-nav`      | Page list                           |
+| `.social-links`  | Links to your accounts              |
 | `.menu-button`   | Button for the list on small screens |
 | `.content`       | Your Markdown                       |
 | `.page-links`    | Previous and next links             |

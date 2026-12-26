@@ -21,6 +21,7 @@ pub struct Site {
     /// The path the site is under, such as `/docfuse`, or nothing.
     pub base: str
     pub twitter: str
+    pub social: Vec<Social> = []
     pub custom_css: bool = false
 }
 
@@ -66,6 +67,14 @@ priv fn nav(site: Site, pages: Vec<Page>, current: str) -> str {
     out
 }
 
+priv fn social(links: Vec<Social>) -> str {
+    if links.is_empty() { return "" }
+    let out = "          <ul class=\"social-links\">\n"
+    for link in links { out.push("            <li><a rel=\"me\" href=\"${escape(link.url)}\">${link.label}</a></li>\n") }
+    out.push("          </ul>\n")
+    out
+}
+
 priv fn page_link(site: Site, pages: Vec<Page>, i: u64, kind: str, label: str) -> str {
     "            <a class=\"$kind\" rel=\"$kind\" href=\"${site.link(pages[i].href)}\"><span>$label</span>${escape(pages[i].title)}</a>\n"
 }
@@ -74,6 +83,7 @@ priv fn page_link(site: Site, pages: Vec<Page>, i: u64, kind: str, label: str) -
 pub fn render(site: Site, pages: Vec<Page>, i: u64) -> str {
     let page = pages[i].clone()
     let nav = nav(site, pages, page.href)
+    let social = social(site.social)
     let prev = if i > 0 { page_link(site, pages, i - 1, "prev", "Previous") } else { "" }
     let next = if i + 1 < pages.len() { page_link(site, pages, i + 1, "next", "Next") } else { "" }
     let home = if site.base.is_empty() { "/" } else { escape(site.base) }
@@ -110,8 +120,10 @@ $custom  </head>
       <header class="sidebar">
         <a class="site-name" href="$home">$name</a>
         <button class="menu-button" popovertarget="menu">Menu</button>
-        <nav class="site-nav" id="menu" aria-label="Pages" popover>
-$nav        </nav>
+        <div class="menu" id="menu" popover>
+          <nav class="site-nav" aria-label="Pages">
+$nav          </nav>
+$social        </div>
       </header>
       <div class="page">
         <main class="content" id="content">

@@ -3,11 +3,20 @@ namespace docfuse
 
 pub const CONFIG_NAME: str = "docfuse.toml"
 
+/// A link to one of the site's accounts.
+@derive(Eq, Show)
+pub struct Social {
+    pub label: str
+    pub url: str
+}
+
 pub struct Config {
     pub name: str
     pub description: str = ""
     pub url: str = ""
+    /// The account to credit in link previews, such as `@docfuse`.
     pub twitter: str = ""
+    pub social: Vec<Social> = []
     pub src: str = "docs"
     pub out: str = "dist"
     pub ordering: bool = true
@@ -25,11 +34,49 @@ priv fn text(v: toml.Value, key: str, missing: str) -> str fails { Error } {
     v.get_str(key) ?? fail err("$key must be a string")
 }
 
+/// The address of an account, given as a username or as an address.
+priv fn account_url(home: str, account: str) -> str {
+    if account.starts_with("https://") || account.starts_with("http://") { return account.clone() }
+    // An address without its https://, such as github.com/lukeshay.
+    if account.contains(".com/") || account.contains(".org/") { return "https://$account" }
+    let name: str = if account.starts_with("@") { account[1..].clone() } else { account.clone() }
+    // LinkedIn has people under in/, and others under company/ or school/.
+    let out: str = if home == "https://www.linkedin.com/" && !name.contains("/") { "${home}in/" } else { home.clone() }
+    std.enc.push_percent(mut out, name, .Path)
+    out
+}
+
+priv fn social_links(social: toml.Value) -> Vec<Social> fails { Error } {
+    let sites: Vec<(str, str, str)> = [
+        ("github", "GitHub", "https://github.com/"),
+        ("gitlab", "GitLab", "https://gitlab.com/"),
+        ("bitbucket", "Bitbucket", "https://bitbucket.org/"),
+        ("twitter", "X", "https://x.com/"),
+        ("linkedin", "LinkedIn", "https://www.linkedin.com/"),
+        ("facebook", "Facebook", "https://www.facebook.com/"),
+        ("instagram", "Instagram", "https://www.instagram.com/"),
+    ]
+    let out: Vec<Social> = []
+    for site in sites {
+        let account: str = text(social, site.0, "")?.trim()
+        if !account.is_empty() { out.push(Social { label: site.1.clone(), url: account_url(site.2, account) }) }
+    }
+    out
+}
+
+/// `@name` from a username or the address of a profile.
+priv fn twitter_name(account: str) -> str {
+    let name = ""
+    for part in account.trim().split("/") { if !part.is_empty() { name = part.clone() } }
+    if name.is_empty() || name.starts_with("@") { name } else { "@$name" }
+}
+
 pub fn Config.parse(source: str) -> Config fails { Error } {
     let root = try { toml.parse(source)? } catch { toml.Error { line, msg, .. } => fail err("line $line: $msg") }
     let build = table(root, "build")?
     let options = table(root, "options")?
     let serve = table(root, "serve")?
+    let social = table(root, "social")?
     let ordering = true
     if options.get("ordering").is_some() { ordering = options.get_bool("ordering") ?? fail err("ordering must be true or false") }
     let port: i64 = 7153
@@ -39,7 +86,8 @@ pub fn Config.parse(source: str) -> Config fails { Error } {
         name: text(root, "name", "")?,
         description: text(root, "description", "")?,
         url: text(root, "url", "")?,
-        twitter: text(table(root, "social")?, "twitter", "")?,
+        twitter: twitter_name(text(social, "twitter", "")?),
+        social: social_links(social)?,
         src: text(build, "src", "docs")?,
         out: text(build, "out", "dist")?,
         ordering,

@@ -82,3 +82,15 @@ test "pages are in the order they're listed" {
     for p in by_section([page("a", "X"), page("b", ""), page("c", "Y"), page("d", "X")]) { titles.push(p.title) }
     assert titles == "badc"
 }
+
+test "accounts can be usernames or addresses" {
+    let c = Config.parse("name='x'\n[social]\ntwitter='docfuse'\ngithub='lukeshay/docfuse'\nlinkedin='luke'\nfacebook=''\ngitlab='https://git.example.com/me'\nbitbucket='bitbucket.org/me'\ninstagram='@a b'")?
+    let out = ""
+    for s in c.social { out.push("${s.label} ${s.url}\n") }
+    assert out == "GitHub https://github.com/lukeshay/docfuse\nGitLab https://git.example.com/me\nBitbucket https://bitbucket.org/me\nX https://x.com/docfuse\nLinkedIn https://www.linkedin.com/in/luke\nInstagram https://www.instagram.com/a%20b\n"
+    assert c.twitter == "@docfuse"
+    let d = Config.parse("name='x'\n[social]\ntwitter='https://x.com/docfuse/'\nlinkedin='company/docfuse'")?
+    assert d.twitter == "@docfuse" && d.social[1].url == "https://www.linkedin.com/company/docfuse"
+    assert Config.parse("name='x'")?.social.len() == 0
+    assert (try Config.parse("name='x'\n[social]\ngithub=1")).is_err()
+}

@@ -14,6 +14,7 @@ description = "How to use my project"
 url = "https://example.com/my-docs"
 
 [social]
+github = "example/my-project"
 twitter = "@example"
 
 [build]
@@ -34,13 +35,30 @@ Only `name` is required.
 | `name`             |          | Site name, shown in the sidebar                                            |
 | `description`      |          | Summary for search engines and link previews, for pages without their own  |
 | `url`              |          | Where the site will be. See below                                          |
-| `social.twitter`   |          | Account to credit in link previews on X                                    |
 | `build.src`        | `"docs"` | Folder your pages are in                                                   |
 | `build.out`        | `"dist"` | Folder to build the site in. Each build empties it first                   |
 | `options.ordering` | `true`   | Leaves the numbers at the start of file and folder names out of addresses  |
 | `serve.port`       | `7153`   | Port for `docfuse dev` and `docfuse serve`                                 |
 
 If you change `docfuse.toml` while `docfuse dev` is running, restart it.
+
+## Social links
+
+Accounts under `[social]` are linked below the page list, and in the menu on small screens. Leave out the ones you don't want.
+
+| Setting     | Example username                    |
+| ----------- | ----------------------------------- |
+| `github`    | `example` or `example/my-project`   |
+| `gitlab`    | `example` or `example/my-project`   |
+| `bitbucket` | `example` or `example/my-project`   |
+| `twitter`   | `@example`                          |
+| `linkedin`  | `example` or `company/example`      |
+| `facebook`  | `example`                           |
+| `instagram` | `example`                           |
+
+You can use a full address instead, such as `https://git.example.com/me` for your own GitLab server.
+
+`twitter` also credits the account in link previews on X.
 
 ## The site's address
 
