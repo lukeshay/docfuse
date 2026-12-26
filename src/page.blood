@@ -1,25 +1,96 @@
+/// The HTML around each page. `assets/` builds the CSS for the classes used here: see the README.
+namespace gocden
+
+pub struct Page {
+    pub title: str
+    pub description: str
+    pub section: str
+    /// From the root of the site, such as `/basics/getting-started.html`.
+    pub href: str
+    pub html: str
+    pub modified: std.time.DateTime
+}
+
+pub struct Site {
+    pub name: str
+    pub url: str
+    /// The path the site is under, such as `/gocden`, or nothing.
+    pub base: str
+    pub twitter: str
+}
+
+pub fn escape(s: str) -> str {
+    s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&#39;")
+}
+
+/// `href` with the base path, ready for an attribute.
+pub fn Site.link(site: Site, href: str) -> str {
+    let out = site.base.clone()
+    std.enc.push_percent(mut out, href, .Path)
+    escape(out)
+}
+
+/// The pages by section, in the order that each section first appears. Pages without one come first.
+priv fn nav(site: Site, pages: Vec<Page>, current: str) -> str {
+    let sections: Vec<str> = [""]
+    for p in pages { if !sections.contains(p.section) { sections.push(p.section.clone()) } }
+    let out = ""
+    for section in sections {
+        out.push("""
+<section class="space-y-1.5">
+  <h2 class="font-bold">${escape(section)}</h2>
+  <ul class="space-y-1">
+
+""")
+        for p in pages {
+            if p.section != section { continue }
+            let color = if p.href == current { "text-blue-700" } else { "text-black/70" }
+            out.push("""
+    <li>
+      <a
+        href="${site.link(p.href)}"
+        class="$color hover:underline underline-offset-2 transition-all ease-in-out duration-300"
+        >${escape(p.title)}</a
+      >
+    </li>
+
+""")
+        }
+        out.push("  </ul>\n</section>\n")
+    }
+    out
+}
+
+/// The whole HTML of `pages[i]`.
+pub fn render(site: Site, pages: Vec<Page>, i: u64) -> str {
+    let page = pages[i].clone()
+    let prev = pages[if i > 0 { i - 1 } else { i }].clone()
+    let next = pages[if i + 1 < pages.len() { i + 1 } else { i }].clone()
+    let nav = nav(site, pages, page.href)
+    let home = if site.base.is_empty() { "/" } else { escape(site.base) }
+    let name = escape(site.name)
+    let title = escape(page.title)
+    let description = escape(page.description)
+    let twitter = if site.twitter.is_empty() { "" } else { "    <meta name=\"twitter:site\" content=\"${escape(site.twitter)}\" />\n" }
+    """
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
     <meta name="generator" content="custom" />
-    <title>{{.Title}}</title>
-    <meta name="description" content="{{.Description}}" />
+    <title>$title</title>
+    <meta name="description" content="$description" />
 
     <meta name="twitter:card" content="summary" />
-    {{if ne .Twitter ""}}
-    <meta name="twitter:site" content="{{.Twitter}}" />
-    {{end}}
-    <meta name="twitter:title" content="{{.Title}}" />
-    <meta name="twitter:description" content="{{.Description}}" />
-    <!-- <meta property="og:image" content="" /> -->
+$twitter    <meta name="twitter:title" content="$title" />
+    <meta name="twitter:description" content="$description" />
 
-    <meta property="og:site_name" content="{{.Name}}" />
-    <meta property="og:title" content="{{.Title}}" />
-    <meta property="og:url" content="{{.Url}}" />
-    <meta property="og:description" content="{{.Description}}" />
+    <meta property="og:site_name" content="$name" />
+    <meta property="og:title" content="$title" />
+    <meta property="og:url" content="${escape(site.url)}" />
+    <meta property="og:description" content="$description" />
 
-    <link rel="stylesheet" href="{{.JoinPath "globals.css"}}" />
+    <link rel="stylesheet" href="${site.link("/globals.css")}" />
   </head>
   <body>
     <div class="block fixed top-0 w-full md:hidden">
@@ -27,7 +98,7 @@
         <header
           class="flex justify-between p-2 bg-white bg-opacity-70 backdrop-blur-md border-b"
         >
-          <a href="{{.BasePath}}" class="text-xl font-bold">{{.Name}}</a>
+          <a href="$home" class="text-xl font-bold">$name</a>
           <button
             id="toggle-mobile-menu-button"
             class=""
@@ -71,31 +142,7 @@
           class="hidden bg-white border-b shadow-md px-4 py-8 -mt-2 space-y-6"
           id="mobile-menu-nav"
         >
-          {{range $section := .NavSections}}
-          <section class="space-y-1.5">
-            <h2 class="font-bold">{{$section.Title}}</h2>
-            <ul class="space-y-1">
-              {{range $page := $section.Pages}}
-              <li class="">
-                {{if eq $.Path $page.Href}}
-                <a
-                  href="{{$.JoinPath $page.Href}}"
-                  class="text-blue-700 hover:underline underline-offset-2 transition-all ease-in-out duration-300"
-                  >{{$page.Title}}</a
-                >
-                {{else}}
-                <a
-                  href="{{$.JoinPath $page.Href}}"
-                  class="text-black/70 hover:underline underline-offset-2 transition-all ease-in-out duration-300"
-                  >{{$page.Title}}</a
-                >
-                {{end}}
-              </li>
-              {{end}}
-            </ul>
-          </section>
-          {{end}}
-        </nav>
+$nav        </nav>
       </div>
     </div>
     <div class="flex w-full pt-8 md:pt-0">
@@ -103,43 +150,19 @@
         <aside
           class="space-y-8 hidden md:block pr-4 py-8 border-r h-screen self-start sticky top-0 col-span-1 overflow-y-auto flex-1 pl-2 overflow-y-auto no-scrollbar"
         >
-          <a href="{{.BasePath}}" class="font-bold text-2xl h-24">{{.Name}}</a>
+          <a href="$home" class="font-bold text-2xl h-24">$name</a>
           <nav class="space-y-6">
-            {{range $section := .NavSections}}
-            <section class="space-y-1.5">
-              <h2 class="font-bold">{{$section.Title}}</h2>
-              <ul class="space-y-1">
-                {{range $page := $section.Pages}}
-                <li class="">
-                  {{if eq $.Path $page.Href}}
-                  <a
-                    href="{{$.JoinPath $page.Href}}"
-                    class="text-blue-700 hover:underline underline-offset-2 transition-all ease-in-out duration-300"
-                    >{{$page.Title}}</a
-                  >
-                  {{else}}
-                  <a
-                    href="{{$.JoinPath $page.Href}}"
-                    class="text-black/70 hover:underline underline-offset-2 transition-all ease-in-out duration-300"
-                    >{{$page.Title}}</a
-                  >
-                  {{end}}
-                </li>
-                {{end}}
-              </ul>
-            </section>
-            {{end}}
-          </nav>
+$nav          </nav>
         </aside>
         <div
           class="w-full pl-0 md:pl-12 col-start-2 col-span-full pt-8 h-screen overflow-y-auto flex-1 pr-0 md:pr-6 mr-0 md:-mr-6 space-y-8 pb-32"
         >
           <main class="prose w-full max-w-none prose-pre:my-0">
-            {{.Markdown}}
+            ${page.html}
           </main>
           <div class="flex justify-between items-center">
             <a
-              href="{{.JoinPath .Prev.Href}}"
+              href="${site.link(prev.href)}"
               class="font-bold hover:underline flex space-x-1 items-center p-1"
             >
               <svg
@@ -156,17 +179,17 @@
                   d="M15.75 19.5 8.25 12l7.5-7.5"
                 />
               </svg>
-              <span>{{.Prev.Title}}</span>
+              <span>${escape(prev.title)}</span>
             </a>
             <p class="text-sm italic">
               This page was last modified
-              <span class="font-medium">{{.FormattedUpdatedAt}}</span>
+              <span class="font-medium">${std.time.format_civil(page.modified, "%A, %e %B %Y").replace(",  ", ", ")}</span>
             </p>
             <a
-              href="{{.JoinPath .Next.Href}}"
+              href="${site.link(next.href)}"
               class="font-bold hover:underline flex space-x-1 items-center p-1"
             >
-              <span>{{.Next.Title}}</span>
+              <span>${escape(next.title)}</span>
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"
@@ -213,3 +236,5 @@
       }
     });
 </script>
+"""
+}

@@ -1,0 +1,92 @@
+/// gocden: a simple Markdown documentation generator.
+namespace gocden
+
+const USAGE: str = """
+Usage: gocden [options] <command>
+
+Turns a folder of Markdown into a documentation site.
+
+Commands:
+  init           Create gocden.toml, unless there already is one
+  build          Build the site
+  serve          Serve the built site
+  dev            Build and serve the site, and rebuild it when a page changes
+  version        Print the version
+  help           Show this help
+
+Options:
+      --cwd <path>   Project folder (default: the current folder)
+      --verbose      Show each file that's built and served
+"""
+
+@derive(Copy, Eq)
+pub enum Command { Init, Build, Serve, Dev, Version, Help }
+
+pub struct Args {
+    pub command: Command
+    pub cwd: str = "."
+    pub verbose: bool = false
+}
+
+pub fn parse_args(argv: Vec<str>) -> Args fails { Error } {
+    let command: Option<Command> = .None
+    let cwd = "."
+    let verbose = false
+    let i: u64 = 0
+    while i < argv.len() {
+        let word: str = argv[i].clone()
+        i += 1
+        if word == "--verbose" { verbose = true; continue }
+        if word.starts_with("--cwd=") { cwd = word[6..].clone(); continue }
+        if word == "--cwd" {
+            if i >= argv.len() { fail err("--cwd needs a value") }
+            cwd = argv[i].clone()
+            i += 1
+            continue
+        }
+        let found: Command = match word {
+            "init" => .Init,
+            "build" => .Build,
+            "serve" => .Serve,
+            "dev" => .Dev,
+            "version" | "--version" | "-v" => .Version,
+            "help" | "--help" | "-h" => .Help,
+            _ => fail err("unknown ${if word.starts_with("-") { "option" } else { "command" }} $word; see gocden help"),
+        }
+        if command.is_some() { fail err("only one command at a time") }
+        command = .Some(found)
+    }
+    Args { command: command ?? .Help, cwd, verbose }
+}
+
+bundle Needs = { std.os.Libc, std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Net, std.sys.Poll, std.sys.Clock }
+
+priv fn say(text: str) needs { std.sys.Stdio } { std.sys.Stdio.write_out("$text\n") ?? () }
+
+priv fn run() needs { Needs } fails { Error } {
+    let a = parse_args(std.os.args())?
+    if a.command == .Help { say(USAGE.trim()); return }
+    if a.command == .Version { say("gocden $VERSION"); return }
+    let cwd = std.sys.Fs.resolve(a.cwd) ?? fail err("cannot read the folder ${a.cwd}")
+    let created = create_config(cwd)?
+    if a.command == .Init {
+        if !created { say("There already is a $CONFIG_NAME."); return }
+        say("A configuration has been generated.\n\nYou are now ready to build your documentation! Get started by creating a markdown file in `./docs/`.")
+        return
+    }
+    let conf = read_config(cwd)?
+    match a.command {
+        .Serve => serve(cwd, conf, a.verbose)?,
+        .Dev => dev(cwd, conf, a.verbose)?,
+        _ => {
+            build(cwd, conf, a.verbose)?
+            say("Built the docs in ${conf.src} to ${conf.out}")
+        },
+    }
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, std.os.Libc } {
+        try { run()?; 0 } catch { Error { msg } => { std.sys.Stdio.eprintln("gocden: $msg"); 1 } }
+    }
+}

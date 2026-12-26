@@ -1,0 +1,73 @@
+namespace gocden
+
+/// The file for a request path, from the root of the site, or `.None` if it's outside `base`.
+pub fn file_for(base: str, path: str) -> Option<str> {
+    if !path.starts_with(base) { return .None }
+    let rel = ""
+    std.enc.push_percent_decode_lossy(mut rel, path[base.len()..])
+    if rel.is_empty() { return .Some("/index.html") }
+    if !rel.starts_with("/") || rel.contains("\\") || rel.contains("\0") { return .None }
+    for part in rel.split("/") { if part == ".." { return .None } }
+    if rel.ends_with("/") { return .Some("${rel}index.html") }
+    if file_name(rel).contains(".") { .Some(rel) } else { .Some("$rel.html") }
+}
+
+priv layer Files(out: str, base: str, verbose: bool): http.App needs { std.sys.Fs, std.sys.Stdio } {
+    fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } { b.add(http.Method.Get, "/", 0)? }
+
+    /// Every request comes here, whether or not it matches a route.
+    fn handle(mut req: http.Request) -> http.Response {
+        if !(req.method() is .Get | .Head) { return http.Response.wrong_method("GET, HEAD") }
+        let path = std.bytes.to_str(req.path()) ?? return http.Response.status(400)
+        let rel = file_for(base, path) ?? return http.Response.status(404)
+        let data = std.sys.Fs.read(file_in(out, rel)) ?? {
+            if verbose { std.sys.Stdio.eprintln("404 $path") }
+            return http.Response.status(404)
+        }
+        if verbose { std.sys.Stdio.eprintln("200 $path") }
+        let kind: str = std.mime.from_path(rel) ?? "application/octet-stream"
+        if kind.starts_with("text/") { kind = "$kind; charset=utf-8" }
+        http.Response.bytes(200, move data).with_content_type(kind)
+    }
+}
+
+/// Serves the built site until the process is stopped, calling `on_tick` four times a second.
+priv fn serve_with(cwd: str, conf: Config, verbose: bool, on_tick: () -> ()) needs { std.sys.Fs, std.sys.Stdio, std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error } {
+    let at = folders(cwd, conf)?
+    let base = conf.base_path()
+    let listener = http.listen_on(http.ANY_ADDR, conf.port) ?? fail err("cannot listen on port ${conf.port}; is something else using it?")
+    defer { std.sys.Net.close(move listener) ?? () }
+    std.sys.Stdio.write_out("Listening on http://localhost:${conf.port}$base/ ...\n") ?? ()
+    try {
+        provide { Files(at.out, base, verbose) } {
+            http.serve_on(listener, http.ServeOptions { tick_ms: .Some(250) }, |_ms: u64| -> http.TickAction { on_tick(); .Continue })?
+        }
+    } catch {
+        std.sys.IoError { kind, .. } => fail err("the server stopped: ${why(kind)}"),
+        _ => fail err("the server could not start"),
+    }
+}
+
+pub fn serve(cwd: str, conf: Config, verbose: bool) needs { std.sys.Fs, std.sys.Stdio, std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error } {
+    serve_with(cwd, conf, verbose, { => () })?
+}
+
+/// Builds, serves, and builds again whenever something in `src` changes.
+pub fn dev(cwd: str, conf: Config, verbose: bool) needs { std.os.Libc, std.sys.Fs, std.sys.Stdio, std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error } {
+    let at = folders(cwd, conf)?
+    let watcher = watch.Watch.open(watch.Config.new()) ?? fail err("cannot watch for changes")
+    defer watch.Watch.close(move watcher)
+    // Watched before the first build, so a change during it isn't missed.
+    if watcher.attach(at.src).is_none() { fail err("cannot watch ${at.src}") }
+    build(cwd, conf, verbose)?
+    serve_with(cwd, conf, verbose, { =>
+        let events: Vec<watch.Event> = []
+        let lost: Vec<watch.Overflow> = []
+        watcher.next_batch(mut events, 0) ?? 0
+        let changed = watcher.take_overflow(mut lost) > 0
+        for e in events { if !within(at.out, e.path) { changed = true } }
+        if changed {
+            try { build(cwd, conf, verbose)?; std.sys.Stdio.eprintln("Rebuilt") } catch { Error { msg } => std.sys.Stdio.eprintln("gocden: $msg") }
+        }
+    })?
+}

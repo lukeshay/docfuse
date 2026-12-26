@@ -1,6 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ["./css/**/*.css", "./templates/**/*"],
+  content: ["../src/page.blood"],
   theme: {
     extend: {},
   },

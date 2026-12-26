@@ -1,0 +1,22 @@
+Package {
+    name: "gocden"
+    version: "0.0.9"
+    entry: "gocden.main"
+    toolchain: "0.0.20"
+    src: "src"
+    // For the file watcher.
+    ffi: Ffi {}
+    deps: [
+        Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+        Dep { name: "md", source: .Blood }
+        Dep { name: "toml", source: .Blood }
+        Dep { name: "watch", source: .Blood, caps: [.Clock, .Env, .Fs], allow_ffi: true }
+        Dep { name: "yaml", source: .Blood }
+    ]
+    grants: [
+        Grant { via: ["http", "schedule"], caps: [.Clock] }
+        Grant { via: ["http", "tls"], caps: [.Fs] }
+        Grant { via: ["http", "tls.io"], caps: [.Fs, .Net] }
+        Grant { via: ["watch", "walk"], caps: [.Env, .Fs], allow_ffi: true }
+    ]
+}

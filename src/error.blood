@@ -1,0 +1,16 @@
+namespace gocden
+
+/// A failure to show the user.
+@derive(Eq, Show)
+pub struct Error { pub msg: str }
+
+pub fn err(msg: str) -> Error { Error { msg: msg.clone() } }
+
+/// What went wrong with a file, for the end of a message.
+pub fn why(kind: std.sys.IoKind) -> str {
+    match kind {
+        .NotFound => "it doesn't exist",
+        .Denied => "permission denied",
+        _ => "$kind",
+    }
+}

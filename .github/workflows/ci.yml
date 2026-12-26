@@ -1,38 +1,17 @@
-name: ci
+name: CI
 
 on:
   pull_request:
   push:
-    branches:
-      - "main"
-
-concurrency: ${{ github.workflow }}-${{ github.ref }}
+    branches: [main]
 
 permissions:
-  contents: write
-  packages: write
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v3
-        with:
-          fetch-depth: 0
-      - uses: oven-sh/setup-bun@v1
-        with:
-          bun-version: latest
-      - uses: actions/setup-go@v4
-        with:
-          go-version: ">=1.22.0"
-      - name: Go Mod
-        run: go mod download
-      - name: Install node_modules
-        run: cd pkg/assets && bun install && bun run build
-      - uses: goreleaser/goreleaser-action@v4
-        with:
-          distribution: goreleaser
-          version: latest
-          args: release --clean --snapshot --skip sign
-      - name: Build docs
-        run: ./dist/gocden_linux_amd64_v1/gocden --verbose build
+    uses: ./.github/workflows/build.yml

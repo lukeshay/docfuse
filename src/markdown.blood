@@ -1,0 +1,41 @@
+namespace gocden
+
+/// GitHub-flavored Markdown as HTML. Raw HTML passes through, as the docs folder is trusted: anything
+/// else in it is published as it is.
+pub fn markdown(source: str) -> str {
+    let html = md.to_html_with(source, md.Options { flavor: .Gfm, unsafe_html: true, heading_ids: true })
+    let out = ""
+    let at: u64 = 0
+    loop {
+        let start = html.find_from("<pre><code", at) ?? break
+        let open = html.find_from(">", start + 5) ?? break
+        let end = html.find_from("</code></pre>", open) ?? break
+        out.push(html[at..start])
+        out.push("<pre class=\"codeblock\">")
+        out.push(html[start + 5..open + 1])
+        out.push(link_names(html[open + 1..end].clone()))
+        at = end
+    }
+    out.push(html[at..])
+    out
+}
+
+/// Code can start with `//$Name=https://...` lines. They're removed, and each `$$Name` below links there.
+priv fn link_names(code: str) -> str {
+    let links: Vec<(str, str)> = []
+    let at: u64 = 0
+    while code[at..].starts_with("//$$") {
+        let end = code.find_from("\n", at) ?? code.len()
+        let line: str = code[at + 3..end].trim()
+        let eq = line.find("=") ?? 0
+        if eq > 0 {
+            let name: str = line[0..eq].clone()
+            let url: str = line[eq + 1..].clone()
+            links.push((name, url))
+        }
+        at = if end < code.len() { end + 1 } else { end }
+    }
+    let out: str = code[at..].clone()
+    for link in links { out = out.replace("$$$$${link.0}", "<a href=\"${link.1}\">${link.0}</a>") }
+    out
+}

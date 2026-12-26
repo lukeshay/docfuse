@@ -1,0 +1,63 @@
+/// The settings at the top of a page: YAML between `---` lines, TOML between `+++` or JSON between `;;;`.
+namespace gocden
+
+pub struct Matter {
+    pub title: str
+    pub description: str = ""
+    pub path: str = ""
+    pub section: str = ""
+}
+
+pub struct Doc {
+    pub matter: Matter
+    pub body: str
+}
+
+pub fn parse_doc(source: str) -> Doc fails { Error } {
+    let text: str = if source.starts_with("\u{feff}") { source[3..].clone() } else { source.clone() }
+    let at: u64 = 0
+    let open = ""
+    while open.is_empty() && at < text.len() {
+        let end = text.find_from("\n", at) ?? text.len()
+        open = text[at..end].trim()
+        at = if end < text.len() { end + 1 } else { end }
+    }
+    let close = match open {
+        "---" | "---yaml" | "---toml" | "---json" => "---",
+        "+++" => "+++",
+        ";;;" => ";;;",
+        _ => fail err("it must start with front matter that has a title, between two --- lines"),
+    }
+    let start = at
+    loop {
+        if at >= text.len() { fail err("the front matter has no closing $close") }
+        let end = text.find_from("\n", at) ?? text.len()
+        if text[at..end].trim() == close {
+            let head: str = text[start..at].clone()
+            let body: str = if end < text.len() { text[end + 1..].clone() } else { "" }
+            let matter = if open == "+++" || open == "---toml" { from_toml(head)? } else { from_yaml(head)? }
+            if matter.title.is_empty() { fail err("the front matter needs a title") }
+            return Doc { matter, body }
+        }
+        at = end + 1
+    }
+}
+
+priv fn from_toml(head: str) -> Matter fails { Error } {
+    let v = try { toml.parse(head)? } catch { toml.Error { line, msg, .. } => fail err("front matter line $line: $msg") }
+    Matter { title: text(v, "title", "")?, description: text(v, "description", "")?, path: text(v, "path", "")?, section: text(v, "section", "")? }
+}
+
+/// JSON is also YAML.
+priv fn from_yaml(head: str) -> Matter fails { Error } {
+    let doc = try { yaml.parse(head)? } catch { yaml.Error { line, msg, .. } => fail err("front matter line $line: $msg") }
+    Matter { title: field(doc, "title")?, description: field(doc, "description")?, path: field(doc, "path")?, section: field(doc, "section")? }
+}
+
+priv fn field(doc: yaml.Doc, key: str) -> str fails { Error } {
+    let map = doc.root_id() ?? return ""
+    let found = doc.get(map, key) ?? return ""
+    let node = doc.resolve(found) ?? fail err("front matter: bad alias for $key")
+    if doc.is_null(node) { return "" }
+    doc.as_str(node) ?? fail err("front matter: $key must be text")
+}

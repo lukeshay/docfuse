@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""End-to-end tests: run the binary on real folders, and request pages from its server.
+
+    blood build gocden.main -o ./gocden && python3 test/e2e.py
+"""
+import datetime, os, re, shutil, socket, subprocess, sys, tempfile, time, urllib.error, urllib.request
+
+EXE = ".exe" if sys.platform == "win32" else ""
+BIN = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "gocden").removesuffix(EXE) + EXE
+failed = 0
+
+
+def check(name, ok, detail=""):
+    global failed
+    failed += not ok
+    print("ok  " if ok else "FAIL", name, "" if ok else f"\n     {detail}")
+
+
+def write(root, path, text):
+    path = os.path.join(root, path)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as f:
+        f.write(text if isinstance(text, bytes) else text.encode())
+
+
+def read(root, path):
+    with open(os.path.join(root, path), encoding="utf-8", newline="") as f:
+        return f.read()
+
+
+def run(cwd, *args):
+    r = subprocess.run([BIN, *args], cwd=cwd, capture_output=True, text=True, encoding="utf-8", timeout=60)
+    return r.returncode, r.stdout, r.stderr
+
+
+def tree(root):
+    return sorted(os.path.relpath(os.path.join(d, f), root).replace(os.sep, "/") for d, _, files in os.walk(root) for f in files)
+
+
+def get(port, path, method="GET"):
+    try:
+        with urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{port}{path}", method=method), timeout=5) as r:
+            return r.status, r.headers.get("Content-Type"), r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, None, b""
+
+
+def until(test, seconds=20):
+    end = time.time() + seconds
+    while time.time() < end:
+        try:
+            if test():
+                return True
+        except OSError:
+            pass
+        time.sleep(0.1)
+    return False
+
+
+def site(tmp, name, url="https://example.com/base"):
+    root = os.path.join(tmp, name)
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    write(root, "gocden.toml", f"name = 'Fish & Chips'\nurl = '{url}'\ndescription = 'About'\n[build]\nsrc = 'docs'\nout = 'site'\n[serve]\nport = {port}\n")
+    write(root, "docs/01-index.md", "---\ntitle: Home\n---\n\n# Welcome\n")
+    write(root, "docs/02-guide/01-start.md", "---\ntitle: Start <here>\nsection: Guide\ndescription: Own\n---\n\n## Go\n")
+    write(root, "docs/02-guide/10-end.md", "+++\ntitle = 'End'\nsection = 'Guide'\npath = 'the/end.html'\n+++\n")
+    write(root, "docs/img/a b.png", b"\x89PNG\x00\xff")
+    return root, port
+
+
+def test_build(tmp):
+    root, _ = site(tmp, "build")
+    write(root, "site/old.html", "old")
+    code, out, err = run(root, "build")
+    check("build succeeds", code == 0 and err == "", err)
+    check("build writes each page and file, and removes old ones", tree(os.path.join(root, "site")) == ["globals.css", "guide/start.html", "img/a b.png", "index.html", "sitemap.xml", "the/end.html"], tree(root))
+    page = read(root, "site/guide/start.html")
+    today = datetime.datetime.fromtimestamp(os.path.getmtime(os.path.join(root, "docs/02-guide/01-start.md")))
+    for want in [
+        "<title>Start &lt;here&gt;</title>", 'content="Own"', 'content="Fish &amp; Chips"', 'href="/base/globals.css"', '<h2 id="go">Go</h2>',
+        'href="/base/the/end.html"', '<h2 class="font-bold">Guide</h2>', f"{today:%A}, {today.day} {today:%B %Y}",
+    ]:
+        check(f"page has {want}", want in page, page)
+    active = re.findall(r'href="([^"]+)"\s+class="text-blue-700', page)
+    check("the nav marks the current page", active == ["/base/guide/start.html"] * 2, active)
+    check("files are copied exactly", open(os.path.join(root, "site/img/a b.png"), "rb").read() == b"\x89PNG\x00\xff")
+    check("the sitemap has every page", re.findall("<loc>(.*)</loc>", read(root, "site/sitemap.xml")) == [f"https://example.com/base/{p}" for p in ["index.html", "guide/start.html", "the/end.html"]])
+    code, out, err = run(tmp, "--cwd", root, "--verbose", "build")
+    check("--cwd and --verbose", code == 0 and "page /guide/start.html" in err, out + err)
+
+    root, _ = site(tmp, "nourl", "")
+    run(root, "build")
+    check("links work without a url", 'href="/globals.css"' in read(root, "site/guide/start.html"))
+
+
+def test_mistakes(tmp):
+    root, _ = site(tmp, "bad")
+    run(root, "build")
+    write(root, "docs/bad.md", "no front matter")
+    code, _, err = run(root, "build")
+    check("a bad page is named", code == 1 and "bad.md" in err, err)
+    check("a failed build keeps the last one", "index.html" in tree(os.path.join(root, "site")))
+    write(root, "docs/bad.md", "---\ntitle: x\npath: index.html\n---\n")
+    code, _, err = run(root, "build")
+    check("two pages can't share a path", code == 1 and "/01-index.md and /bad.md" in err, err)
+    write(root, "gocden.toml", "name = 'x'\n[build]\nout = '.'\n")
+    code, _, err = run(root, "build")
+    check("out can't be the project", code == 1 and os.path.exists(os.path.join(root, "docs/01-index.md")), err)
+    code, _, err = run(root, "biuld")
+    check("unknown commands fail", code == 1 and "biuld" in err, err)
+
+
+def test_init(tmp):
+    root = os.path.join(tmp, "my-docs")
+    os.makedirs(root)
+    check("version creates nothing", run(root, "version")[0] == 0 and os.listdir(root) == [])
+    code, out, _ = run(root, "init")
+    check("init writes a config", code == 0 and 'name = "my-docs"' in read(root, "gocden.toml"), out)
+    write(root, "gocden.toml", "name = 'mine'\n")
+    check("init keeps an existing config", run(root, "init")[0] == 0 and read(root, "gocden.toml") == "name = 'mine'\n")
+    code, _, err = run(root, "build")
+    check("a missing docs folder is an error", code == 1 and "docs" in err, err)
+
+
+def test_server(tmp):
+    root, port = site(tmp, "dev")
+    write(root, "secret.txt", "secret")
+    log = open(os.path.join(tmp, "dev.log"), "w+")
+    p = subprocess.Popen([BIN, "dev"], cwd=root, stdout=log, stderr=log)
+    try:
+        check("dev builds and serves", until(lambda: get(port, "/base/")[0] == 200), open(log.name).read())
+        for path, want in {
+            "/base": (200, "text/html; charset=utf-8"), "/base/index.html": (200, "text/html; charset=utf-8"), "/base/guide/start": (200, "text/html; charset=utf-8"),
+            "/base/globals.css": (200, "text/css; charset=utf-8"), "/base/img/a%20b.png": (200, "image/png"), "/base/nope": (404, None), "/": (404, None), "/base/../secret.txt": (404, None), "/base/%2e%2e/secret.txt": (404, None),
+        }.items():
+            got = get(port, path)[:2]
+            check(f"GET {path} gives {want[0]}", got == want, got)
+        check("HEAD has no body", get(port, "/base/", "HEAD")[::2] == (200, b""))
+        check("POST is refused", get(port, "/base/", "POST")[0] == 405)
+        code, _, err = run(root, "serve")
+        check("a port in use is an error", code == 1 and str(port) in err, err)
+
+        write(root, "docs/02-guide/01-start.md", "---\ntitle: Start\n---\n\nEdited\n")
+        check("a change in a subfolder rebuilds", until(lambda: b"Edited" in get(port, "/base/guide/start")[2]))
+        write(root, "docs/03-new/a.md", "---\ntitle: New\n---\n")
+        check("a new folder rebuilds", until(lambda: get(port, "/base/new/a")[0] == 200))
+        write(root, "docs/01-index.md", "broken")
+        check("a mistake is reported", until(lambda: "01-index.md" in open(log.name).read()), open(log.name).read())
+        check("and the last build is still served", get(port, "/base/")[0] == 200)
+        write(root, "docs/01-index.md", "---\ntitle: Home\n---\n\nFixed\n")
+        check("until it's fixed", until(lambda: b"Fixed" in get(port, "/base/")[2]))
+        os.remove(os.path.join(root, "docs/03-new/a.md"))
+        check("a deleted page goes away", until(lambda: get(port, "/base/new/a")[0] == 404))
+        count = open(log.name).read().count("Rebuilt")
+        time.sleep(1.5)
+        check("it settles", open(log.name).read().count("Rebuilt") == count)
+    finally:
+        p.kill()
+        p.wait()
+        log.close()
+
+
+if __name__ == "__main__":
+    tmp = os.path.realpath(tempfile.mkdtemp())
+    try:
+        for test in [test_build, test_mistakes, test_init, test_server]:
+            test(tmp)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    print(f"{failed} failed" if failed else "all passed")
+    sys.exit(bool(failed))

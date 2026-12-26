@@ -1,0 +1,108 @@
+/// `gocden.toml`: parsing, defaults and validation.
+namespace gocden
+
+pub const CONFIG_NAME: str = "gocden.toml"
+
+pub struct Config {
+    pub name: str
+    pub description: str = ""
+    pub url: str = ""
+    pub twitter: str = ""
+    pub src: str = "docs"
+    pub out: str = "dist"
+    pub ordering: bool = true
+    pub port: u16 = 7153
+}
+
+priv fn table(v: toml.Value, key: str) -> toml.Value fails { Error } {
+    let x = v.get(key) ?? return toml.Value.Table { entries: [] }
+    if !(x is .Table { .. }) { fail err("[$key] must be a table") }
+    x
+}
+
+priv fn text(v: toml.Value, key: str, missing: str) -> str fails { Error } {
+    if v.get(key).is_none() { return missing.clone() }
+    v.get_str(key) ?? fail err("$key must be a string")
+}
+
+pub fn Config.parse(source: str) -> Config fails { Error } {
+    let root = try { toml.parse(source)? } catch { toml.Error { line, msg, .. } => fail err("line $line: $msg") }
+    let build = table(root, "build")?
+    let options = table(root, "options")?
+    let serve = table(root, "serve")?
+    let ordering = true
+    if options.get("ordering").is_some() { ordering = options.get_bool("ordering") ?? fail err("ordering must be true or false") }
+    let port: i64 = 7153
+    if serve.get("port").is_some() { port = serve.get_int("port") ?? 0 }
+    if port < 1 || port > 65535 { fail err("port must be a number from 1 to 65535") }
+    let conf = Config {
+        name: text(root, "name", "")?,
+        description: text(root, "description", "")?,
+        url: text(root, "url", "")?,
+        twitter: text(table(root, "social")?, "twitter", "")?,
+        src: text(build, "src", "docs")?,
+        out: text(build, "out", "dist")?,
+        ordering,
+        port: port.to_u16(),
+    }
+    if conf.name.is_empty() { fail err("name is required") }
+    if conf.src.is_empty() { fail err("src can't be empty") }
+    if conf.out.is_empty() { fail err("out can't be empty") }
+    conf
+}
+
+/// The path part of `url`, such as `/gocden`, with no slash at the end.
+pub fn Config.base_path(conf: Config) -> str {
+    let url = conf.url
+    let start: u64 = 0
+    if (try url.find("://")).ok() is .Some(at) { start = url.find_from("/", at + 3) ?? return "" }
+    if start >= url.len() || url.byte(start) != '/' { return "" }
+    let end = start
+    while end < url.len() && url.byte(end) != '?' && url.byte(end) != '#' { end += 1 }
+    while end > start && url.byte(end - 1) == '/' { end -= 1 }
+    url[start..end].clone()
+}
+
+priv fn starter(name: str) -> str {
+    // A JSON string is also a TOML one.
+    let quoted = std.json.Value.Str { value: name.clone() }.encode()
+    """
+name = $quoted
+description = 'A new gocden site'
+url = ''
+
+[social]
+twitter = ''
+facebook = ''
+instagram = ''
+linkedin = ''
+github = ''
+gitlab = ''
+bitbucket = ''
+
+[build]
+src = 'docs'
+out = 'dist'
+
+[options]
+ordering = true
+
+[serve]
+port = 7153
+"""
+}
+
+/// Writes a starter config unless there already is one. Gives whether it did.
+pub fn create_config(dir: str) -> bool needs { std.sys.Fs } fails { Error } {
+    let path = join_path(dir, CONFIG_NAME)
+    if std.sys.Fs.exists(path) ?? false { return false }
+    let text = starter(file_name(dir)).trim()
+    std.sys.write_text(path, "$text\n") ?? fail err("cannot write $path")
+    true
+}
+
+pub fn read_config(dir: str) -> Config needs { std.sys.Fs } fails { Error } {
+    let path = join_path(dir, CONFIG_NAME)
+    let source = std.sys.Fs.read_text(path) ?? fail err("cannot read $path")
+    try { Config.parse(source)? } catch { Error { msg } => fail err("$path: $msg") }
+}

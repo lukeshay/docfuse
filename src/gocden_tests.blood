@@ -1,0 +1,74 @@
+namespace gocden
+
+test "base path comes from the url" {
+    let cases: Vec<(str, str)> = [
+        ("", ""), ("https://a.com", ""), ("https://a.com/", ""), ("https://a.com/x", "/x"), ("https://a.com/x/y/?q#f", "/x/y"), ("/docs/", "/docs"), ("a.com/x", ""),
+    ]
+    for c in cases { assert Config { name: "n", url: c.0.clone() }.base_path() == c.1 }
+}
+
+test "config defaults and mistakes" {
+    let c = Config.parse("name = 'x'")?
+    assert c.src == "docs" && c.out == "dist" && c.ordering && c.port == 7153
+    let d = Config.parse("name='x'\n[build]\nsrc='a'\nout='b'\n[options]\nordering=false\n[serve]\nport=80\n[social]\ntwitter='@t'")?
+    assert d.src == "a" && d.out == "b" && !d.ordering && d.port == 80 && d.twitter == "@t"
+    for bad in ["", "name = ''", "name = 1", "name =", "name='x'\nbuild=1", "name='x'\n[serve]\nport=0", "name='x'\n[serve]\nport=70000", "name='x'\n[build]\nout=''", "name='x'\n[options]\nordering='no'"] {
+        assert (try Config.parse(bad)).is_err()
+    }
+}
+
+test "the starter config is valid for any folder name" {
+    assert Config.parse(starter("a \"b\" \\ c'"))?.name == "a \"b\" \\ c'"
+}
+
+test "a build can't empty the project" {
+    let ok = folders("/p", Config { name: "n" })?
+    assert ok.src == "/p/docs" && ok.out == "/p/dist"
+    for out in [".", "..", "/", "docs", "./docs/", "docs/..", "/p"] { assert (try folders("/p", Config { name: "n", out: out.clone() })).is_err() }
+    for out in ["../site", "docs/out", "docs2", "/p2"] { assert (try folders("/p", Config { name: "n", out: out.clone() })).is_ok() }
+}
+
+test "order numbers are dropped" {
+    assert drop_order("/01-basics/02-start.md") == "/basics/start.md"
+    assert drop_order("/a-01-b/2024/1x-c/3-.md") == "/a-01-b/2024/1x-c/.md"
+}
+
+test "front matter formats" {
+    for source in [
+        "---\ntitle: T\nsection: S\n---\nbody", "\n---yaml\ntitle: 'T'\nsection: S\n---\nbody", "+++\ntitle = 'T'\nsection = 'S'\n+++\nbody",
+        "---toml\r\ntitle = 'T'\r\nsection = 'S'\r\n---\r\nbody", ";;;\n{\"title\": \"T\", \"section\": \"S\"}\n;;;\nbody", "\u{feff}---\ntitle: T\nsection: S\npath:\n---\nbody",
+    ] {
+        let d = parse_doc(source)?
+        assert d.matter.title == "T" && d.matter.section == "S" && d.matter.path == "" && d.body == "body"
+    }
+    assert parse_doc("---\ntitle: 2024\n---")?.matter.title == "2024"
+    for bad in ["", "# Hi", "---\ntitle: T", "---\nsection: S\n---\n", "---\n---\n", "---\ntitle: [a]\n---\n", "---\ntitle: \"a\n---\n"] { assert (try parse_doc(bad)).is_err() }
+}
+
+test "code is escaped, and can link names" {
+    assert markdown("```go\n//$$F=https://x.y/?a=1&b=2\nf($$$$F, \"<\")\n```") == "<pre class=\"codeblock\"><code class=\"language-go\">f(<a href=\"https://x.y/?a=1&amp;b=2\">F</a>, &quot;&lt;&quot;)\n</code></pre>\n"
+    assert markdown("# Hi `x`\n\n```\n<b>\n```") == "<h1 id=\"hi-x\">Hi <code>x</code></h1>\n<pre class=\"codeblock\"><code>&lt;b&gt;\n</code></pre>\n"
+}
+
+test "links have the base path and are escaped" {
+    let site = Site { name: "n", url: "", base: "/b", twitter: "" }
+    assert site.link("/a b/c&d.html") == "/b/a%20b/c&amp;d.html"
+}
+
+test "request paths map to files" {
+    let cases: Vec<(str, str)> = [
+        ("/b", "/index.html"), ("/b/", "/index.html"), ("/b/x", "/x.html"), ("/b/v1.2/x", "/v1.2/x.html"), ("/b/x/", "/x/index.html"), ("/b/a%20b.png", "/a b.png"),
+    ]
+    for c in cases { assert (file_for("/b", c.0) ?? "none") == c.1 }
+    for bad in ["/", "/bx", "/c/x", "/b/../x", "/b/%2e%2e/x", "/b/..%2fx", "/b/a%5c..%5cx"] { assert file_for("/b", bad).is_none() }
+    assert (file_for("", "/x") ?? "none") == "/x.html"
+}
+
+test "arguments" {
+    let a = parse_args(["--verbose", "build", "--cwd", "x"])?
+    assert a.command == .Build && a.verbose && a.cwd == "x"
+    assert parse_args(["--cwd=y", "dev"])?.cwd == "y"
+    assert parse_args([])?.command == .Help
+    let bad: Vec<Vec<str>> = [["nope"], ["--nope"], ["build", "serve"], ["build", "--cwd"]]
+    for b in bad { assert (try parse_args(b)).is_err() }
+}

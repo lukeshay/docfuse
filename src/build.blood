@@ -1,0 +1,121 @@
+namespace gocden
+
+pub struct Folders {
+    pub src: str
+    pub out: str
+}
+
+/// Where to read and write. A build deletes `out` first, so this refuses one that holds anything else.
+pub fn folders(cwd: str, conf: Config) -> Folders fails { Error } {
+    let src = join_path(cwd, conf.src)
+    let out = join_path(cwd, conf.out)
+    if within(out, cwd) || within(out, src) { fail err("$CONFIG_NAME: out can't contain the project or src, because each build empties it") }
+    Folders { src, out }
+}
+
+pub struct Built {
+    pub pages: Vec<Page>
+    /// Everything that isn't Markdown, copied as it is. From the root of the site.
+    pub files: Vec<str>
+}
+
+priv fn is_digit(c: u8) -> bool { c >= '0' && c <= '9' }
+
+/// Drops each `01-` that starts a file or folder name.
+pub fn drop_order(path: str) -> str {
+    let out: Vec<str> = []
+    for part in path.split("/") {
+        let at: u64 = 0
+        while at < part.len() && is_digit(part.byte(at)) { at += 1 }
+        out.push(if at > 0 && at < part.len() && part.byte(at) == '-' { part[at + 1..].clone() } else { part.clone() })
+    }
+    std.text.join(out, "/")
+}
+
+priv fn local_time(t: std.time.Timestamp) -> std.time.DateTime needs { std.sys.Clock } { std.time.local(t) ?? std.time.utc(t) }
+
+priv fn read_page(conf: Config, path: str, rel: str) -> Page needs { std.sys.Fs, std.sys.Clock } fails { Error } {
+    let source = try { std.sys.Fs.read_text(path)? } catch {
+        std.sys.IoError { kind, .. } => fail err("cannot read $path: ${why(kind)}"),
+        std.Malformed { .. } => fail err("$path is not UTF-8"),
+    }
+    let stat = std.sys.Fs.stat(path) ?? fail err("cannot read $path")
+    let doc = try { parse_doc(source)? } catch { Error { msg } => fail err("$path: $msg") }
+    let href = if doc.matter.path.is_empty() {
+        let plain = if conf.ordering { drop_order(rel) } else { rel.clone() }
+        "${plain[0..plain.len() - 3]}.html"
+    } else {
+        std.path.normalize("/${doc.matter.path}")
+    }
+    Page {
+        title: doc.matter.title.clone(),
+        description: if doc.matter.description.is_empty() { conf.description.clone() } else { doc.matter.description.clone() },
+        section: doc.matter.section.clone(),
+        href,
+        html: markdown(doc.body),
+        modified: local_time(stat.modified),
+    }
+}
+
+/// Reads all of `src` before anything is deleted, so a mistake in a page leaves the last build alone.
+priv fn read_site(conf: Config, at: Folders) -> Built needs { std.sys.Fs, std.sys.Clock } fails { Error } {
+    let built = Built { pages: [], files: [] }
+    let seen: Map<str, str> = Map.new()
+    let entries = try { std.fs_ops.walk_dir(at.src)? } catch {
+        std.sys.IoError { kind, .. } => fail err("cannot read ${at.src}: ${why(kind)}"),
+    }
+    for entry in entries {
+        if entry.is_dir || within(at.out, entry.path) { continue }
+        let rel = below(at.src, entry.path)
+        if !rel.ends_with(".md") { built.files.push(rel); continue }
+        let page = read_page(conf, entry.path, rel)?
+        if seen.get_view(page.href) is .Some(other) { fail err("$other and $rel both make ${page.href}") }
+        seen.insert(page.href.clone(), rel)
+        built.pages.push(page)
+    }
+    built
+}
+
+priv fn save(path: str, text: str) needs { std.sys.Fs } fails { Error } {
+    try {
+        std.sys.Fs.make_dir_all(parent_folder(path))?
+        std.sys.write_text(path, text)?
+    } catch { std.sys.IoError { kind, .. } => fail err("cannot write $path: ${why(kind)}") }
+}
+
+priv fn sitemap(conf: Config, pages: Vec<Page>, today: str) -> str {
+    let root: str = if conf.url.ends_with("/") { conf.url[0..conf.url.len() - 1].clone() } else { conf.url.clone() }
+    let out = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n"
+    for p in pages {
+        let url = root.clone()
+        std.enc.push_percent(mut url, p.href, .Path)
+        out.push("  <url>\n    <loc>${escape(url)}</loc>\n    <lastmod>$today</lastmod>\n  </url>\n")
+    }
+    out.push("</urlset>\n")
+    out
+}
+
+pub fn build(cwd: str, conf: Config, verbose: bool) needs { std.sys.Fs, std.sys.Clock, std.sys.Stdio } fails { Error } {
+    let at = folders(cwd, conf)?
+    let built = read_site(conf, at)?
+    if std.sys.Fs.exists(at.out) ?? false {
+        std.sys.Fs.remove_tree(at.out) ?? fail err("cannot empty ${at.out}")
+    }
+    save(join_path(at.out, "globals.css"), STYLES)?
+    for rel in built.files {
+        let to = file_in(at.out, rel)
+        if verbose { std.sys.Stdio.eprintln("copy $rel") }
+        try {
+            std.sys.Fs.make_dir_all(parent_folder(to))?
+            std.sys.Fs.copy_file_with(file_in(at.src, rel), to, std.sys.CopyOptions {})?
+        } catch { std.sys.IoError { kind, .. } => fail err("cannot copy $rel: ${why(kind)}") }
+    }
+    let site = Site { name: conf.name.clone(), url: conf.url.clone(), base: conf.base_path(), twitter: conf.twitter.clone() }
+    for i in 0..built.pages.len() {
+        let href: str = built.pages[i].href.clone()
+        if verbose { std.sys.Stdio.eprintln("page $href") }
+        save(file_in(at.out, href), render(site, built.pages, i))?
+    }
+    let today = std.time.format_date(local_time(std.sys.Clock.wall()).date)
+    save(join_path(at.out, "sitemap.xml"), sitemap(conf, built.pages, today))?
+}

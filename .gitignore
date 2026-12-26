@@ -1,5 +1,6 @@
-.env*
-dist/
+.blood/
 _site/
+/gocden
+/gocden.exe
+node_modules/
 .DS_Store
-*.log*
