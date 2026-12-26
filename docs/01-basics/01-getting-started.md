@@ -1,17 +1,20 @@
 ---
 title: Getting Started
 section: Basics
+description: Install docfuse and make your first site.
 ---
 
 # Getting Started
 
-## Installation
+## Install docfuse
 
 On Linux or macOS:
 
 ```bash
 curl -fsSL https://github.com/lukeshay/docfuse/releases/latest/download/install.sh | sh
 ```
+
+This installs to `~/.local/bin`.
 
 With Homebrew, on Linux or an Apple silicon Mac:
 
@@ -25,45 +28,47 @@ On Windows, in PowerShell:
 irm https://github.com/lukeshay/docfuse/releases/latest/download/install.ps1 | iex
 ```
 
-## Setting Up a New Site
+There are builds for Linux (x64 and arm64), macOS on Apple silicon, and Windows (x64).
 
-You can get started with a new site by running the following command:
+## Make a site
 
-```bash
-docfuse init
-```
+1. In your project's folder, create the config file, `docfuse.toml`:
 
-This command will create a new file called `docfuse.toml` in the current directory. This file is used to configure your site.
+   ```bash
+   docfuse init
+   ```
 
-## Creating a New Page
+2. Create a folder called `docs`, and in it a file called `01-index.md`. This is your home page:
 
-The default directory for a new site is `docs` but this can be changed in the `docfuse.toml` file. To create a page, simply create a new markdown file in the `docs` directory.
+   ```markdown
+   ---
+   title: My Docs
+   ---
 
-```bash
-mkdir docs
-touch docs/01-index.md
-```
+   # My Docs
 
-### Adding Content
+   This is where I put my documentation.
+   ```
 
-`docfuse` requires that all pages have a title. This can be set in the front matter of the markdown file.
+3. Start the site:
 
-`docs/01-index.md`:
+   ```bash
+   docfuse dev
+   ```
 
-```markdown
----
-title: My Docs
----
+4. Open [localhost:7153](http://localhost:7153). When you change a file in `docs`, the site is rebuilt. Reload the page to see it.
 
-# My Docs
-
-This is where I put my documentation.
-```
-
-## Building the Site
-
-Running the following command will walk the source directory, transpile all the markdown files into HTML, and write the output to the output directory. The source and output directories can be configured in `docfuse.toml`.
+## Build it
 
 ```bash
 docfuse build
 ```
+
+This writes the finished site to `dist`. Add that folder to your `.gitignore`, and don't keep anything else in it, because each build empties it first.
+
+## Next steps
+
+- [Write more pages](pages.html)
+- [Change the config](configuration.html)
+- [Change how it looks](styling.html)
+- [Publish it on GitHub Pages](../recipes/github-pages.html)

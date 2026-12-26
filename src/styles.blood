@@ -1,5 +1,5 @@
 /// The default look, written to every site as docfuse.css. It's in a cascade layer, so any rule in a
-/// site's own custom.css wins over it, whatever the selectors. docs/01-basics/03-styling.md lists the
+/// site's own custom.css wins over it, whatever the selectors. docs/01-basics/04-styling.md lists the
 /// variables and classes that sites can rely on.
 namespace docfuse
 

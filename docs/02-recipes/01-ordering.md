@@ -1,6 +1,42 @@
 ---
 title: Ordering
 section: Recipes
+description: Put pages and sections in the order you want.
 ---
 
 # Ordering
+
+Pages are listed by file name. To choose the order, start each file and folder name with a number and a dash:
+
+```text
+docs/
+  01-index.md
+  02-guides/
+    01-setup.md
+    02-first-steps.md
+  03-reference/
+    01-settings.md
+```
+
+The numbers aren't part of the address, so you can renumber pages without breaking links. `02-guides/01-setup.md` is always `/guides/setup.html`.
+
+If you have more than nine, use the same number of digits in each, such as `01` to `12`. Otherwise `10` comes before `2`.
+
+## Sections
+
+The sidebar groups pages by the `section` in their front matter, not by folder. Pages without a section come first. Then each section appears in the order of its first page.
+
+It's simplest to give all the pages in a folder the same section.
+
+The Previous and Next links follow the same order as the sidebar.
+
+## Keep the numbers
+
+To keep the numbers in addresses, turn ordering off in `docfuse.toml`:
+
+```toml
+[options]
+ordering = false
+```
+
+Pages are still listed by file name.

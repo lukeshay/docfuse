@@ -51,7 +51,7 @@ steps:
 
 `--cwd <path>` picks the project folder, and `--verbose` shows each file that's built and served.
 
-To change how a site looks, add a `custom.css` to your docs folder: see [Styling](docs/01-basics/03-styling.md).
+To change how a site looks, add a `custom.css` to your docs folder: see [Styling](docs/01-basics/04-styling.md).
 
 Raw HTML in a page is published as it is, so only build docs you trust.
 
