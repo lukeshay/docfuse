@@ -4,6 +4,8 @@ namespace docfuse
 pub const DEFAULT_CSS: str = "/docfuse.css"
 /// A site's own styles: used on every page if it's in `src`.
 pub const CUSTOM_CSS: str = "/custom.css"
+/// Web hosts show this page for an address that doesn't exist. It isn't listed with the others.
+pub const NOT_FOUND: str = "/404.html"
 
 pub struct Page {
     pub title: str
@@ -144,14 +146,18 @@ priv fn without_tags(html: str) -> str {
     out
 }
 
-/// The whole HTML of `pages[i]`.
-pub fn render(site: Site, pages: Vec<Page>, i: u64) -> str {
-    let page = pages[i].clone()
+/// The whole HTML of `page`. `pages` has the ones to list, which it may not be in.
+pub fn render(site: Site, pages: Vec<Page>, page: Page) -> str {
     let nav = nav(site, pages, page.href)
     let social = social(site.social)
     let toc = toc(page.html)
-    let prev = if i > 0 { page_link(site, pages, i - 1, "prev", "Previous") } else { "" }
-    let next = if i + 1 < pages.len() { page_link(site, pages, i + 1, "next", "Next") } else { "" }
+    let prev = ""
+    let next = ""
+    for i in 0..pages.len() {
+        if pages[i].href != page.href { continue }
+        if i > 0 { prev = page_link(site, pages, i - 1, "prev", "Previous") }
+        if i + 1 < pages.len() { next = page_link(site, pages, i + 1, "next", "Next") }
+    }
     let home = if site.base.is_empty() { "/" } else { escape(site.base) }
     let name = escape(site.name)
     let title = escape(page.title)

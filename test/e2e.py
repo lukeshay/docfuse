@@ -42,7 +42,7 @@ def get(port, path, method="GET"):
         with urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{port}{path}", method=method), timeout=5) as r:
             return r.status, r.headers.get("Content-Type"), r.read()
     except urllib.error.HTTPError as e:
-        return e.code, None, b""
+        return e.code, e.headers.get("Content-Type"), e.read()
 
 
 def until(test, seconds=20):
@@ -111,6 +111,13 @@ def test_build(tmp):
     code, _, err = run(root, "build")
     check("a missing image is an error", code == 1 and "01-start.md" in err and "nope.png" in err, err)
     write(root, "docs/02-guide/01-start.md", start)
+    write(root, "docs/404.md", "---\ntitle: Lost\n---\n\n# Not here\n")
+    run(root, "build")
+    lost = read(root, "site/404.html")
+    check("404.md becomes the 404 page", "<h1 id=\"not-here\">Not here</h1>" in lost and 'href="/base/guide/start.html"' in lost, lost)
+    check("it's not listed or linked", not re.findall(r'aria-current|rel="(?:prev|next)"', lost) and not any("404.html" in read(root, f"site/{p}") for p in ["index.html", "guide/start.html", "the/end.html", "sitemap.xml"]))
+    os.remove(os.path.join(root, "docs/404.md"))
+    run(root, "build")
     check("no accounts, no links", "social-links" not in page)
     with open(os.path.join(root, "docfuse.toml"), "a") as f:
         f.write("[social]\ngithub = 'lukeshay/docfuse'\ntwitter = 'docfuse'\n")
@@ -176,7 +183,9 @@ def test_server(tmp):
             "/base/docfuse.css": (200, "text/css; charset=utf-8"), "/base/img/a%20b.png": (200, "image/png"), "/base/nope": (404, None), "/": (404, None), "/base/../secret.txt": (404, None), "/base/%2e%2e/secret.txt": (404, None),
         }.items():
             got = get(port, path)[:2]
-            check(f"GET {path} gives {want[0]}", got == want, got)
+            check(f"GET {path} gives {want[0]}", got == want or got[0] == want[0] == 404, got)
+        write(root, "docs/404.md", "---\ntitle: Lost\n---\n\n# Not here\n")
+        check("a missing page gives the site's own 404", until(lambda: b"Not here" in get(port, "/base/nope")[2]) and get(port, "/base/a/nope")[:2] == (404, "text/html; charset=utf-8"))
         check("HEAD has no body", get(port, "/base/", "HEAD")[::2] == (200, b""))
         check("POST is refused", get(port, "/base/", "POST")[0] == 405)
         code, _, err = run(root, "serve")

@@ -71,6 +71,24 @@ Anything in your docs folder that isn't Markdown is copied to the site as it is.
 ![Our logo](images/logo.png)
 ```
 
+## 404 page
+
+To choose what people see at an address that doesn't exist, add a file called `404.md` to your docs folder:
+
+```markdown
+---
+title: Page not found
+---
+
+# Page not found
+
+Try the list of pages, or go back to the home page.
+```
+
+It has the sidebar like any other page, but isn't listed in it. GitHub Pages and most other hosts show it on their own, and so do `docfuse dev` and `docfuse serve`.
+
+It can appear at any address, so start its links and images with `/` and your site's path, such as `/my-docs/guides/setup.html`.
+
 ## Link cards
 
 When someone shares a page in a chat app or on social media, the app shows a card with the page's title and description. To add a picture, put it in your docs folder and set `image` to its path from there:

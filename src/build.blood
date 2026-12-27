@@ -15,6 +15,7 @@ pub fn folders(cwd: str, conf: Config) -> Folders fails { Error } {
 
 pub struct Built {
     pub pages: Vec<Page>
+    pub not_found: Option<Page> = .None
     /// Everything that isn't Markdown, copied as it is. From the root of the site.
     pub files: Vec<str>
 }
@@ -81,7 +82,7 @@ priv fn read_site(conf: Config, at: Folders) -> Built needs { std.sys.Fs, std.sy
         let page = read_page(conf, at.src, entry.path, rel)?
         if seen.get_view(page.href) is .Some(other) { fail err("$other and $rel both make ${page.href}") }
         seen.insert(page.href.clone(), rel)
-        built.pages.push(page)
+        if page.href == NOT_FOUND { built.not_found = .Some(page) } else { built.pages.push(page) }
     }
     built.pages = by_section(built.pages)
     built
@@ -132,7 +133,11 @@ pub fn build(cwd: str, conf: Config, verbose: bool) needs { std.sys.Fs, std.sys.
     for i in 0..built.pages.len() {
         let href: str = built.pages[i].href.clone()
         if verbose { std.sys.Stdio.eprintln("page $href") }
-        save(file_in(at.out, href), render(site, built.pages, i))?
+        save(file_in(at.out, href), render(site, built.pages, built.pages[i]))?
+    }
+    if built.not_found is .Some(page) {
+        if verbose { std.sys.Stdio.eprintln("page $NOT_FOUND") }
+        save(file_in(at.out, NOT_FOUND), render(site, built.pages, page))?
     }
     let today = std.time.format_date(local_time(std.sys.Clock.wall()).date)
     save(join_path(at.out, "sitemap.xml"), sitemap(conf, built.pages, today))?

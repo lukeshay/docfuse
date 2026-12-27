@@ -12,6 +12,12 @@ pub fn file_for(base: str, path: str) -> Option<str> {
     if file_name(rel).contains(".") { .Some(rel) } else { .Some("$rel.html") }
 }
 
+/// The site's own 404 page, if it has one.
+priv fn not_found(out: str) -> http.Response needs { std.sys.Fs } {
+    let data = std.sys.Fs.read(file_in(out, NOT_FOUND)) ?? return http.Response.status(404)
+    http.Response.bytes(404, move data).with_content_type("text/html; charset=utf-8")
+}
+
 priv layer Files(out: str, base: str, verbose: bool): http.App needs { std.sys.Fs, std.sys.Stdio } {
     fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } { b.add(http.Method.Get, "/", 0)? }
 
@@ -19,10 +25,10 @@ priv layer Files(out: str, base: str, verbose: bool): http.App needs { std.sys.F
     fn handle(mut req: http.Request) -> http.Response {
         if !(req.method() is .Get | .Head) { return http.Response.wrong_method("GET, HEAD") }
         let path = std.bytes.to_str(req.path()) ?? return http.Response.status(400)
-        let rel = file_for(base, path) ?? return http.Response.status(404)
+        let rel = file_for(base, path) ?? return not_found(out)
         let data = std.sys.Fs.read(file_in(out, rel)) ?? {
             if verbose { std.sys.Stdio.eprintln("404 $path") }
-            return http.Response.status(404)
+            return not_found(out)
         }
         if verbose { std.sys.Stdio.eprintln("200 $path") }
         let kind: str = std.mime.from_path(rel) ?? "application/octet-stream"
