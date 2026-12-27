@@ -64,6 +64,7 @@ priv fn read_page(conf: Config, src: str, path: str, rel: str) -> Page needs { s
         html: markdown(doc.body),
         image,
         modified: local_time(stat.modified),
+        source: rel.clone(),
     }
 }
 
@@ -121,6 +122,8 @@ pub fn build(cwd: str, conf: Config, verbose: bool) needs { std.sys.Fs, std.sys.
             std.sys.Fs.copy_file_with(file_in(at.src, rel), to, std.sys.CopyOptions {})?
         } catch { std.sys.IoError { kind, .. } => fail err("cannot copy $rel: ${why(kind)}") }
     }
+    let links = Map.new<str, str>()
+    for p in built.pages { links.insert(p.source.clone(), p.href.clone()) }
     let site = Site { name: conf.name.clone(), url: conf.url.clone(), base: conf.base_path(), twitter: conf.twitter.clone(), social: conf.social.clone(), custom_css: built.files.contains(CUSTOM_CSS) }
     if !conf.url.contains("://") {
         for p in built.pages {
@@ -129,6 +132,7 @@ pub fn build(cwd: str, conf: Config, verbose: bool) needs { std.sys.Fs, std.sys.
             break
         }
     }
+    for i in 0..built.pages.len() { built.pages[i].html = link_pages(site, built.pages[i], links) }
     for i in 0..built.pages.len() {
         let href: str = built.pages[i].href.clone()
         if verbose { std.sys.Stdio.eprintln("page $href") }

@@ -110,6 +110,9 @@ def test_build(tmp):
     write(root, "docs/02-guide/01-start.md", start.replace("title:", "image: nope.png\ntitle:"))
     code, _, err = run(root, "build")
     check("a missing image is an error", code == 1 and "01-start.md" in err and "nope.png" in err, err)
+    write(root, "docs/02-guide/01-start.md", start + "\n[Home](../01-index.md#welcome) [End](10-end.md)\n")
+    run(root, "build")
+    check("links to Markdown files go to their pages", '<a href="/base/index.html#welcome">Home</a> <a href="/base/the/end.html">End</a>' in read(root, "site/guide/start.html"))
     write(root, "docs/02-guide/01-start.md", start)
     check("no accounts, no links", "social-links" not in page)
     with open(os.path.join(root, "docfuse.toml"), "a") as f:

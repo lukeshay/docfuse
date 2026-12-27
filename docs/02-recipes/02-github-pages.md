@@ -53,7 +53,7 @@ The action installs the version you pin it to.
 
 ## The date on each page
 
-Each page ends with the date its file last changed. On GitHub Actions, every file is new to the machine that builds the site, so every page shows the date it was published. To hide the date, add this to [`custom.css`](../basics/styling.html):
+Each page ends with the date its file last changed. On GitHub Actions, every file is new to the machine that builds the site, so every page shows the date it was published. To hide the date, add this to [`custom.css`](../01-basics/04-styling.md):
 
 ```css
 .last-modified {

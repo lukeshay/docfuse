@@ -18,7 +18,7 @@ docs/
     01-settings.md
 ```
 
-The numbers aren't part of the address, so you can renumber pages without breaking links. `02-guides/01-setup.md` is always `/guides/setup.html`.
+The numbers aren't part of the address, so you can renumber pages without changing it. `02-guides/01-setup.md` is always `/guides/setup.html`. If you link to a page by its file name, update those links when you rename it.
 
 If you have more than nine, use the same number of digits in each, such as `01` to `12`. Otherwise `10` comes before `2`.
 

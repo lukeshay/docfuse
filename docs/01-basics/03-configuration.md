@@ -35,7 +35,7 @@ Only `name` is required.
 | `name`             |          | Site name, shown in the sidebar                                            |
 | `description`      |          | Summary for search engines and link previews, for pages without their own  |
 | `url`              |          | Where the site will be. See below                                          |
-| `image`            |          | Picture for the [link cards](pages.html#link-cards) of pages without their own |
+| `image`            |          | Picture for the [link cards](02-pages.md#link-cards) of pages without their own |
 | `build.src`        | `"docs"` | Folder your pages are in                                                   |
 | `build.out`        | `"dist"` | Folder to build the site in. Each build empties it first                   |
 | `options.ordering` | `true`   | Leaves the numbers at the start of file and folder names out of addresses  |

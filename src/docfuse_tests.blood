@@ -69,6 +69,21 @@ test "full addresses need a url" {
     assert Site { name: "n", url: "", base: "", twitter: "" }.address("/c") == ""
 }
 
+test "links to Markdown files go to their pages" {
+    let site = Site { name: "n", url: "", base: "/b", twitter: "" }
+    let hrefs = Map.new<str, str>()
+    hrefs.insert("/01-index.md", "/index.html")
+    hrefs.insert("/02-a/01-b c.md", "/a/b c.html")
+    let cases: Vec<(str, str)> = [
+        ("01-b%20c.md", "/b/a/b%20c.html"), ("../01-index.md#x", "/b/index.html#x"), ("./../02-a/01-b%20c.md?y=1&amp;z#x", "/b/a/b%20c.html?y=1&amp;z#x"), ("/01-index.md", "/b/index.html"),
+        ("../../01-index.md", "../../01-index.md"), ("nope.md", "nope.md"), ("https://a.com/01-index.md", "https://a.com/01-index.md"), ("//a.com/01-index.md", "//a.com/01-index.md"), ("#01-index.md", "#01-index.md"), ("x.html", "x.html"),
+    ]
+    for c in cases {
+        let page = Page { title: "", description: "", section: "", href: "/a/d.html", html: "<p><abbr href=\"/01-index.md\"><a title=\"t\" href=\"${c.0}\">x</a>", modified: std.time.utc(std.time.Timestamp { ns: 0 }), source: "/02-a/02-d.md" }
+        assert link_pages(site, page, hrefs) == "<p><abbr href=\"/01-index.md\"><a title=\"t\" href=\"${c.1}\">x</a>"
+    }
+}
+
 test "request paths map to files" {
     let cases: Vec<(str, str)> = [
         ("/b", "/index.html"), ("/b/", "/index.html"), ("/b/x", "/x.html"), ("/b/v1.2/x", "/v1.2/x.html"), ("/b/x/", "/x/index.html"), ("/b/a%20b.png", "/a b.png"),

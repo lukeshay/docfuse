@@ -68,7 +68,7 @@ This writes the finished site to `dist`. Add that folder to your `.gitignore`, a
 
 ## Next steps
 
-- [Write more pages](pages.html)
-- [Change the config](configuration.html)
-- [Change how it looks](styling.html)
-- [Publish it on GitHub Pages](../recipes/github-pages.html)
+- [Write more pages](02-pages.md)
+- [Change the config](03-configuration.md)
+- [Change how it looks](04-styling.md)
+- [Publish it on GitHub Pages](../02-recipes/02-github-pages.md)

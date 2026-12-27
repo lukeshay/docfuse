@@ -13,7 +13,7 @@ Every Markdown file in your docs folder becomes a page. Its address comes from i
 | `docs/01-index.md`            | `/index.html`, your home page  |
 | `docs/02-guides/01-setup.md`  | `/guides/setup.html`           |
 
-The numbers put the pages in order and are left out of the address. See [Ordering](../recipes/ordering.html).
+The numbers put the pages in order and are left out of the address. See [Ordering](../02-recipes/01-ordering.md).
 
 ## Front matter
 
@@ -49,13 +49,15 @@ HTML in a page is published as you wrote it, so only build docs from people you 
 
 ## Links
 
-Link to a page's address, not its Markdown file. Start from the page you're on:
+Link to another page's Markdown file. Start from the file you're in:
 
 ```markdown
-[Setup](setup.html)
-[A page in another folder](../guides/setup.html)
-[A heading](setup.html#before-you-start)
+[Setup](01-setup.md)
+[A page in another folder](../02-guides/01-setup.md)
+[A heading](01-setup.md#before-you-start)
 ```
+
+Docfuse changes each link to the page's address, so it works both on your site and where you keep your files, such as GitHub. You can also link to the address itself, such as `../guides/setup.html`.
 
 A heading's link is its text in lowercase, with dashes for spaces.
 
@@ -87,4 +89,4 @@ You can also use a full address, such as `https://example.com/card.png`. Use a P
 
 To use one picture for every page without its own, set `image` in `docfuse.toml`.
 
-Pictures from your docs folder need `url` to be set in [`docfuse.toml`](configuration.html), because apps only load them from a full address.
+Pictures from your docs folder need `url` to be set in [`docfuse.toml`](03-configuration.md), because apps only load them from a full address.

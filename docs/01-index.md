@@ -17,10 +17,10 @@ docfuse dev
 - **It's easy to restyle.** Add one CSS file to change the colors, the fonts or everything.
 - **You see changes as you write.** The site is rebuilt each time you save. Reload the page to see it.
 
-To make your first site, read [Getting Started](basics/getting-started.html).
+To make your first site, read [Getting Started](01-basics/01-getting-started.md).
 
 ## Roadmap
 
 | Feature           | Status  |
 | ----------------- | ------- |
-| Table of contents | Planned |
+| Table of contents | Done    |

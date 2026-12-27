@@ -1,0 +1,78 @@
+/// Links between pages.
+namespace docfuse
+
+/// Where an attribute's value is in some HTML.
+@derive(Copy)
+pub struct Attr { pub start: u64, pub end: u64 }
+
+/// The next `name="..."` in a `tag`, starting at `from`. Comments are skipped.
+pub fn next_attr(html: str, tag: str, name: str, from: u64) -> Option<Attr> {
+    let at = from
+    loop {
+        let open = html.find_from("<", at) ?? return .None
+        at = open + 1
+        if html[open..].starts_with("<!--") { at = html.find_from("-->", open) ?? return .None; continue }
+        if !html[open..].starts_with("<$tag ") && !html[open..].starts_with("<$tag\n") { continue }
+        let close = html.find_from(">", open) ?? return .None
+        let key = "$name=\""
+        let found = html.find_from(key, open) ?? return .None
+        if found > close || !(html.byte(found - 1) == ' ' || html.byte(found - 1) == '\n') { continue }
+        let start = found + key.len()
+        let end = html.find_from("\"", start) ?? return .None
+        return .Some(Attr { start, end })
+    }
+}
+
+pub fn unescape(s: str) -> str {
+    s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&amp;", "&")
+}
+
+/// Whether a link starts with a scheme or a host, such as `https://`, `mailto:` or `//`.
+pub fn is_external(link: str) -> bool {
+    if link.starts_with("//") { return true }
+    let colon = link.find(":") ?? return false
+    let end = std.num.min(std.num.min(link.find("/") ?? link.len(), link.find("?") ?? link.len()), link.find("#") ?? link.len())
+    colon < end
+}
+
+/// A link's path, and the `?` or `#` part after it.
+pub fn split_link(link: str) -> (str, str) {
+    let end = std.num.min(link.find("?") ?? link.len(), link.find("#") ?? link.len())
+    (link[0..end].clone(), link[end..].clone())
+}
+
+/// The path that a link in the file `from` goes to, or `.None` if it's above the root.
+pub fn resolve(from: str, path: str) -> Option<str> {
+    let plain = ""
+    std.enc.push_percent_decode_lossy(mut plain, path)
+    if plain.is_empty() { return .Some(from.clone()) }
+    let parts: Vec<str> = []
+    if !plain.starts_with("/") {
+        for part in from.split("/") { if !part.is_empty() { parts.push(part.clone()) } }
+        parts.pop() ?? ""
+    }
+    for part in plain.split("/") {
+        if part == ".." { parts.pop() ?? return .None } else if !part.is_empty() && part != "." { parts.push(part.clone()) }
+    }
+    let slash = if !parts.is_empty() && (plain.ends_with("/") || plain.ends_with("/.") || plain.ends_with("/..") || plain == "." || plain == "..") { "/" } else { "" }
+    .Some("/${std.text.join(parts, "/")}$slash")
+}
+
+/// `page`'s HTML, with its links to Markdown files changed to the pages made from them. `hrefs` has
+/// each page's address by its file.
+pub fn link_pages(site: Site, page: Page, hrefs: Map<str, str>) -> str {
+    let out = ""
+    let at: u64 = 0
+    while next_attr(page.html, "a", "href", at) is .Some(attr) {
+        let link = unescape(page.html[attr.start..attr.end].clone())
+        out.push(page.html[at..attr.start])
+        at = attr.start
+        let (path, rest) = split_link(link)
+        if !is_external(link) && path.ends_with(".md") && resolve(page.source, path) is .Some(file) && hrefs.lookup(file) is .Some(href) {
+            out.push("${site.link(href)}${escape(rest)}")
+            at = attr.end
+        }
+    }
+    out.push(page.html[at..])
+    out
+}
