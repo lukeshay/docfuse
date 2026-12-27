@@ -37,6 +37,7 @@ Only `name` is required.
 | `description`      |          | Summary for search engines and link previews, for pages without their own  |
 | `url`              |          | Where the site will be. See below                                          |
 | `image`            |          | Picture for the [link cards](02-pages.md#link-cards) of pages without their own |
+| `edit_url`         |          | Where your docs folder can be edited. See [Edit links](#edit-links)         |
 | `build.src`        | `"docs"` | Folder your pages are in                                                   |
 | `build.out`        | `"dist"` | Folder to build the site in. Each build empties it first                   |
 | `options.ordering` | `true`   | Leaves the numbers at the start of file and folder names out of addresses  |
@@ -66,6 +67,16 @@ For Discord, use an invite that never expires.
 You can use a full address instead, such as `https://git.example.com/me` for your own GitLab server.
 
 `twitter` also credits the account in link previews on X.
+
+## Edit links
+
+To add an "Edit this page" link to every page, set `edit_url` to the address for editing your docs folder. On GitHub, that's:
+
+```toml
+edit_url = "https://github.com/<user>/<repository>/edit/main/docs"
+```
+
+Docfuse adds the page's file name to the end. For GitLab, use `https://gitlab.com/<user>/<repository>/-/edit/main/docs`.
 
 ## The site's address
 

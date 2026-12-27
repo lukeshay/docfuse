@@ -121,6 +121,12 @@ def test_build(tmp):
     check("it's not listed or linked", not re.findall(r'aria-current|rel="(?:prev|next)"', lost) and not any("404.html" in read(root, f"site/{p}") for p in ["index.html", "guide/start.html", "the/end.html", "sitemap.xml"]))
     os.remove(os.path.join(root, "docs/404.md"))
     run(root, "build")
+    check("no edit_url, no edit link", "edit-link" not in page)
+    for slash in ["", "/"]:
+        write(root, "docfuse.toml", f"edit_url = 'https://git.example.com/a&b/edit/docs{slash}'\n" + conf)
+        run(root, "build")
+        check("pages link to their file", 'href="https://git.example.com/a&amp;b/edit/docs/02-guide/01-start.md">Edit this page</a>' in read(root, "site/guide/start.html"))
+    write(root, "docfuse.toml", conf)
     check("no accounts, no links", "social-links" not in page)
     with open(os.path.join(root, "docfuse.toml"), "a") as f:
         f.write("[social]\ngithub = 'lukeshay/docfuse'\ntwitter = 'docfuse'\n")

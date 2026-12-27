@@ -30,6 +30,8 @@ pub struct Site {
     pub twitter: str
     pub social: Vec<Social> = []
     pub custom_css: bool = false
+    /// Where the docs folder can be edited, or nothing.
+    pub edit_url: str = ""
 }
 
 pub fn escape(s: str) -> str {
@@ -167,6 +169,13 @@ pub fn link_headings(html: str) -> str {
     out
 }
 
+priv fn edit_link(site: Site, page: Page) -> str {
+    if site.edit_url.is_empty() || page.href == NOT_FOUND { return "" }
+    let url: str = if site.edit_url.ends_with("/") { site.edit_url[0..site.edit_url.len() - 1].clone() } else { site.edit_url.clone() }
+    std.enc.push_percent(mut url, page.source, .Path)
+    "          <a class=\"edit-link\" href=\"${escape(url)}\">Edit this page</a>\n"
+}
+
 /// The whole HTML of `page`. `pages` has the ones to list, which it may not be in.
 pub fn render(site: Site, pages: Vec<Page>, page: Page) -> str {
     let nav = nav(site, pages, page.href)
@@ -187,6 +196,7 @@ pub fn render(site: Site, pages: Vec<Page>, page: Page) -> str {
     let card = card(site, page)
     let custom = if site.custom_css { "    <link rel=\"stylesheet\" href=\"${site.link(CUSTOM_CSS)}\" />\n" } else { "" }
     let modified = std.time.format_civil(page.modified, "%e %B %Y").trim()
+    let edit = edit_link(site, page)
     let html = """
 <!doctype html>
 <html lang="en">
@@ -219,7 +229,7 @@ $content
         <footer class="page-footer">
           <nav class="page-links" aria-label="Previous and next page">
 $prev$next          </nav>
-          <p class="last-modified">Last modified $modified</p>
+$edit          <p class="last-modified">Last modified $modified</p>
         </footer>
       </div>
 $toc    </div>

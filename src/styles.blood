@@ -294,6 +294,10 @@ pub const STYLES: str = r#"@layer docfuse {
   .page-links a:hover { text-decoration: underline; }
   .page-links span { display: block; color: var(--muted); font-size: 0.875rem; font-weight: 400; }
   .page-links .next { margin-left: auto; text-align: right; }
+  .edit-link { display: inline-block; margin-top: 2rem; color: var(--muted); font-size: 0.875rem; }
+  .edit-link:hover { color: var(--text); }
+  .edit-link + .last-modified { margin-top: 0.25rem; }
+  @media print { .edit-link { display: none; } }
   .last-modified { margin: 2rem 0 0; color: var(--muted); font-size: 0.875rem; }
 
   @media (min-width: 56rem) {

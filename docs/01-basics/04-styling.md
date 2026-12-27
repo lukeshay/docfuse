@@ -79,6 +79,7 @@ These classes are on every page:
 | `.copy-button`   | Copy button on a code block         |
 | `.page-links`    | Previous and next links             |
 | `.page-footer`   | Everything below the content        |
+| `.edit-link`     | Link to edit the page, if you set `edit_url` |
 | `.last-modified` | Date the page last changed          |
 
 For example, to hide the date:

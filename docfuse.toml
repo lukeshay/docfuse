@@ -1,6 +1,7 @@
 name = 'docfuse'
 description = 'Documentation for docfuse'
 url = 'https://lukeshay.github.io/docfuse'
+edit_url = 'https://github.com/lukeshay/docfuse/edit/main/docs'
 
 [social]
 twitter = ''
