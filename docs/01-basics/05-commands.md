@@ -20,6 +20,6 @@ description: Every docfuse command and option.
 | `--cwd <path>` | Uses the project in this folder, not the current one |
 | `--verbose`    | Shows each file that's built and served             |
 
-If a page has a mistake, such as a missing title, the build stops and names the file. Your last build is left as it was.
+If a page has a mistake, such as a missing title or a broken link, the build stops and names the file. Your last build is left as it was.
 
 `dev` and `serve` are for previewing. Other devices on your network can open the site while they're running. To publish it, copy the built folder to a web host.

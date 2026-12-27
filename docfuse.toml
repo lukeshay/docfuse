@@ -19,6 +19,7 @@ out = '_site'
 
 [options]
 ordering = true
+check_links = true
 
 [serve]
 port = 7153

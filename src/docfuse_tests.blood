@@ -84,6 +84,23 @@ test "links to Markdown files go to their pages" {
     }
 }
 
+priv fn link_works(base: str, link: str) -> bool {
+    let at = std.time.utc(std.time.Timestamp { ns: 0 })
+    let pages: Vec<Page> = [
+        Page { title: "", description: "", section: "", href: "/a/b c.html", html: "<a href=\"$link\">x</a><h2 id=\"é\">", modified: at, source: "/a.md" },
+        Page { title: "", description: "", section: "", href: "/index.html", html: "<h2 id=\"h\"><a name=\"n\">", modified: at, source: "/index.md" },
+    ]
+    broken_links(Site { name: "n", url: "", base: base.clone(), twitter: "" }, pages, ["/a/x.png", "/LICENSE"]).is_empty()
+}
+
+test "links that go nowhere are found" {
+    for ok in ["", "#", "#%C3%A9", "#top", "b%20c.html", "b%20c", "x.png", "../", "..", "../index.html#h", "../?q=1#n", "/", "/index#h", "/LICENSE", "/docfuse.css", "https://a.com/nope", "mailto:a@b.c", "//a.com/x", "#:~:text=x"] { assert link_works("", ok) }
+    for bad in ["#nope", "nope.html", "nope.md", "../index.html#x", "/nope/", "../../index.html", "b%20c/"] { assert !link_works("", bad) }
+    for ok in ["/b", "/b/", "/b/index.html#h", "/other", "../../other"] { assert link_works("/b", ok) }
+    for bad in ["/b/nope", "../nope", "../../README.md"] { assert !link_works("/b", bad) }
+    assert !Config.parse("name='x'\n[options]\ncheck_links=false")?.check_links
+}
+
 test "request paths map to files" {
     let cases: Vec<(str, str)> = [
         ("/b", "/index.html"), ("/b/", "/index.html"), ("/b/x", "/x.html"), ("/b/v1.2/x", "/v1.2/x.html"), ("/b/x/", "/x/index.html"), ("/b/a%20b.png", "/a b.png"),

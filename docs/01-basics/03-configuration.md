@@ -23,6 +23,7 @@ out = "dist"
 
 [options]
 ordering = true
+check_links = true
 
 [serve]
 port = 7153
@@ -39,6 +40,7 @@ Only `name` is required.
 | `build.src`        | `"docs"` | Folder your pages are in                                                   |
 | `build.out`        | `"dist"` | Folder to build the site in. Each build empties it first                   |
 | `options.ordering` | `true`   | Leaves the numbers at the start of file and folder names out of addresses  |
+| `options.check_links` | `true` | Stops the build if a link goes nowhere. See [Links](02-pages.md#links)  |
 | `serve.port`       | `7153`   | Port for `docfuse dev` and `docfuse serve`                                 |
 
 If you change `docfuse.toml` while `docfuse dev` is running, restart it.

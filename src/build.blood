@@ -111,6 +111,21 @@ priv fn sitemap(conf: Config, pages: Vec<Page>, today: str) -> str {
 pub fn build(cwd: str, conf: Config, verbose: bool) needs { std.sys.Fs, std.sys.Clock, std.sys.Stdio } fails { Error } {
     let at = folders(cwd, conf)?
     let built = read_site(conf, at)?
+    let links = Map.new<str, str>()
+    for p in built.pages { links.insert(p.source.clone(), p.href.clone()) }
+    let site = Site { name: conf.name.clone(), url: conf.url.clone(), base: conf.base_path(), twitter: conf.twitter.clone(), social: conf.social.clone(), custom_css: built.files.contains(CUSTOM_CSS) }
+    for i in 0..built.pages.len() { built.pages[i].html = link_pages(site, built.pages[i], links) }
+    if built.not_found is .Some(found) {
+        let page = found.clone()
+        page.html = link_pages(site, page, links)
+        built.not_found = .Some(page)
+    }
+    if conf.check_links {
+        let all: Vec<Page> = built.pages.clone()
+        if built.not_found is .Some(page) { all.push(page.clone()) }
+        let broken = broken_links(site, all, built.files)
+        if !broken.is_empty() { fail err("some links go nowhere:\n  ${std.text.join(broken, "\n  ")}") }
+    }
     if std.sys.Fs.exists(at.out) ?? false {
         std.sys.Fs.remove_tree(at.out) ?? fail err("cannot empty ${at.out}")
     }
@@ -124,9 +139,6 @@ pub fn build(cwd: str, conf: Config, verbose: bool) needs { std.sys.Fs, std.sys.
             std.sys.Fs.copy_file_with(file_in(at.src, rel), to, std.sys.CopyOptions {})?
         } catch { std.sys.IoError { kind, .. } => fail err("cannot copy $rel: ${why(kind)}") }
     }
-    let links = Map.new<str, str>()
-    for p in built.pages { links.insert(p.source.clone(), p.href.clone()) }
-    let site = Site { name: conf.name.clone(), url: conf.url.clone(), base: conf.base_path(), twitter: conf.twitter.clone(), social: conf.social.clone(), custom_css: built.files.contains(CUSTOM_CSS) }
     if !conf.url.contains("://") {
         for p in built.pages {
             if p.image.is_empty() || p.image.contains("://") { continue }
@@ -134,7 +146,6 @@ pub fn build(cwd: str, conf: Config, verbose: bool) needs { std.sys.Fs, std.sys.
             break
         }
     }
-    for i in 0..built.pages.len() { built.pages[i].html = link_pages(site, built.pages[i], links) }
     for i in 0..built.pages.len() {
         let href: str = built.pages[i].href.clone()
         if verbose { std.sys.Stdio.eprintln("page $href") }

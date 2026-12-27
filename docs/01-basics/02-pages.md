@@ -63,6 +63,8 @@ Docfuse changes each link to the page's address, so it works both on your site a
 
 A heading's link is its text in lowercase, with dashes for spaces.
 
+If a link or an image goes to a page, heading or file that isn't in your site, the build stops and lists it. Links to other sites aren't checked. To turn this off, such as when something else adds pages to your site, set `check_links` to `false` in [`docfuse.toml`](03-configuration.md).
+
 ## Table of contents
 
 On wide screens, each page lists its `##` and `###` headings on the right. A page without any has no list.
@@ -91,7 +93,7 @@ Try the list of pages, or go back to the home page.
 
 It has the sidebar like any other page, but isn't listed in it. GitHub Pages and most other hosts show it on their own, and so do `docfuse dev` and `docfuse serve`.
 
-It can appear at any address, so start its links and images with `/` and your site's path, such as `/my-docs/guides/setup.html`.
+It can appear at any address, so link to Markdown files as usual, and start the address of an image with `/` and your site's path, such as `/my-docs/images/lost.png`.
 
 ## Link cards
 

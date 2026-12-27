@@ -76,3 +76,63 @@ pub fn link_pages(site: Site, page: Page, hrefs: Map<str, str>) -> str {
     out.push(page.html[at..])
     out
 }
+
+/// The part of a path below the site's `base`, or `.None` if it's somewhere else on the host.
+priv fn below_base(base: str, path: str) -> Option<str> {
+    if path == base { return .Some("/") }
+    if path.starts_with("$base/") { .Some(path[base.len()..].clone()) } else { .None }
+}
+
+/// Whether some HTML has something for `#id` to go to.
+priv fn has_id(html: str, id: str) -> bool {
+    let value = escape(id)
+    html.contains(" id=\"$value\"") || html.contains(" name=\"$value\"")
+}
+
+/// What's wrong with a link on `page`, or nothing. `at` has each page's place in `pages` by its address.
+priv fn problem(site: Site, pages: Vec<Page>, at: Map<str, u64>, files: Set<str>, page: Page, link: str) -> str {
+    if link.is_empty() || is_external(link) { return "" }
+    let (path, rest) = split_link(link)
+    let local: str = path.clone()
+    if path.starts_with("/") { local = below_base(site.base, path) ?? return "" }
+    let target = resolve(page.href, local) ?? {
+        // It could be another site on the same host.
+        return if site.base.is_empty() || path.ends_with(".md") { "it's outside the docs folder" } else { "" }
+    }
+    // Web hosts also find a page without its .html, and a folder's index.html.
+    let tries: Vec<str> = if target.ends_with("/") { ["${target}index.html"] } else { [target.clone(), "$target.html", "$target/index.html"] }
+    let hash = rest.find("#") ?? rest.len()
+    for name in tries {
+        if at.lookup(name) is .Some(i) {
+            if hash + 1 >= rest.len() || rest[hash..].starts_with("#:~:") { return "" }
+            let id = ""
+            std.enc.push_percent_decode_lossy(mut id, rest[hash + 1..])
+            return if id == "top" || id == "content" || has_id(pages[i].html, id) { "" } else { "that page has no heading or id for #$id" }
+        }
+        if files.contains(name) { return "" }
+    }
+    "there's no such page or file"
+}
+
+/// A line for each link or image that goes nowhere in the site. Other sites aren't checked.
+pub fn broken_links(site: Site, pages: Vec<Page>, files: Vec<str>) -> Vec<str> {
+    let at = Map.new<str, u64>()
+    for i in 0..pages.len() { at.insert(pages[i].href.clone(), i) }
+    let known = Set.new<str>()
+    for f in files { known.insert(f.clone()) }
+    for f in [DEFAULT_CSS, DEFAULT_JS, "/sitemap.xml"] { known.insert(f.clone()) }
+    let out: Vec<str> = []
+    let kinds: Vec<(str, str)> = [("a", "href"), ("img", "src")]
+    for page in pages {
+        for kind in kinds {
+            let from: u64 = 0
+            while next_attr(page.html, kind.0, kind.1, from) is .Some(attr) {
+                from = attr.end
+                let link = unescape(page.html[attr.start..attr.end].clone()).trim()
+                let why = problem(site, pages, at, known, page, link)
+                if !why.is_empty() { out.push("${page.source[1..]}: $link ($why)") }
+            }
+        }
+    }
+    out
+}
