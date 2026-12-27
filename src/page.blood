@@ -149,11 +149,30 @@ priv fn without_tags(html: str) -> str {
     out
 }
 
+/// A page's HTML with a link at the end of each heading below the title, to that heading.
+pub fn link_headings(html: str) -> str {
+    let out = ""
+    let at: u64 = 0
+    loop {
+        let start = html.find_from("<h", at) ?? break
+        let level = if start + 2 < html.len() { html.byte(start + 2) } else { ' ' }
+        if level < '2' || level > '6' || !html[start + 3..].starts_with(" id=\"") { out.push(html[at..start + 2]); at = start + 2; continue }
+        let id_end = html.find_from("\"", start + 8) ?? break
+        let end = html.find_from("</h${level - '0'}>", id_end) ?? break
+        out.push(html[at..end])
+        out.push("<a class=\"heading-link\" href=\"#${html[start + 8..id_end]}\" aria-label=\"Link to this section\"></a>")
+        at = end
+    }
+    out.push(html[at..])
+    out
+}
+
 /// The whole HTML of `page`. `pages` has the ones to list, which it may not be in.
 pub fn render(site: Site, pages: Vec<Page>, page: Page) -> str {
     let nav = nav(site, pages, page.href)
     let social = social(site.social)
     let toc = toc(page.html)
+    let content = link_headings(page.html)
     let prev = ""
     let next = ""
     for i in 0..pages.len() {
@@ -195,7 +214,7 @@ $social        </div>
       </header>
       <div class="page">
         <main class="content" id="content">
-${page.html}
+$content
         </main>
         <footer class="page-footer">
           <nav class="page-links" aria-label="Previous and next page">

@@ -176,6 +176,13 @@ pub const STYLES: str = r#"@layer docfuse {
   .content :is(h4, h5, h6) { font-size: 1rem; }
   .content :is(h2, h3, h4) + :is(h3, h4, h5) { margin-top: 1.25rem; }
 
+  .heading-link { margin-left: 0.35em; font-weight: 400; text-decoration: none; opacity: 0; }
+  /* In CSS, so that it isn't copied or read out with the heading. */
+  .heading-link::before { content: '#'; }
+  :is(h2, h3, h4, h5, h6):hover > .heading-link, .heading-link:focus-visible { opacity: 1; }
+  @media (hover: none) { .heading-link { color: var(--muted); opacity: 0.6; } }
+  @media print { .heading-link { display: none; } }
+
   .content :is(code, kbd, samp) { font-family: var(--font-mono); font-size: 0.875em; }
   .content :not(pre) > code { padding: 0.125em 0.35em; background: var(--surface); border-radius: 4px; }
   .content pre { padding: 1rem 1.125rem; overflow-x: auto; background: var(--surface); border-radius: var(--radius); line-height: 1.6; tab-size: 4; }

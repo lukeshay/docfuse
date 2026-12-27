@@ -66,6 +66,7 @@ These classes are on every page:
 | `.social-links`  | Links to your accounts              |
 | `.menu-button`   | Button for the list on small screens |
 | `.toc`           | Table of contents, if the page has headings for it |
+| `.heading-link`  | `#` link beside a heading           |
 | `.content`       | Your Markdown                       |
 | `.copy-button`   | Copy button on a code block         |
 | `.page-links`    | Previous and next links             |

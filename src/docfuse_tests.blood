@@ -50,6 +50,11 @@ test "code is escaped, and can link names" {
     assert markdown("# Hi `x`\n\n```\n<b>\n```") == "<h1 id=\"hi-x\">Hi <code>x</code></h1>\n<pre class=\"codeblock\"><code>&lt;b&gt;\n</code></pre>\n"
 }
 
+test "headings link to themselves" {
+    let link = "<a class=\"heading-link\" href=\"#b\" aria-label=\"Link to this section\"></a>"
+    assert link_headings("<h1 id=\"a\">A</h1>\n<h2 id=\"b\"><b>B</b></h2>\n<h6 id=\"b\">B</h6><hr><h3>C</h3><h") == "<h1 id=\"a\">A</h1>\n<h2 id=\"b\"><b>B</b>$link</h2>\n<h6 id=\"b\">B$link</h6><hr><h3>C</h3><h"
+}
+
 test "the table of contents lists h2 and h3 headings" {
     let out = toc(markdown("# A\n\n## B & [`c`](x.html)\n\n### D\n\n#### E\n\n```\n<h2 id=\"f\">F</h2>\n```\n\n## B & c\n"))
     let items: Vec<str> = []

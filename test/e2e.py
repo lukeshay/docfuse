@@ -79,7 +79,7 @@ def test_build(tmp):
     page = read(root, "site/guide/start.html")
     today = datetime.datetime.fromtimestamp(os.path.getmtime(os.path.join(root, "docs/02-guide/01-start.md")))
     for want in [
-        "<title>Start &lt;here&gt;</title>", 'content="Own"', 'content="Fish &amp; Chips"', 'href="/base/docfuse.css"', 'src="/base/docfuse.js"', '<h2 id="go">Go</h2>',
+        "<title>Start &lt;here&gt;</title>", 'content="Own"', 'content="Fish &amp; Chips"', 'href="/base/docfuse.css"', 'src="/base/docfuse.js"', '<h2 id="go">Go<a class="heading-link" href="#go"',
         'href="/base/the/end.html"', '<h2>Guide</h2>', f"Last modified {today.day} {today:%B %Y}",
     ]:
         check(f"page has {want}", want in page, page)

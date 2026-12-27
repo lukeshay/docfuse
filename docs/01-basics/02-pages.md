@@ -61,7 +61,7 @@ Link to another page's Markdown file. Start from the file you're in:
 
 Docfuse changes each link to the page's address, so it works both on your site and where you keep your files, such as GitHub. You can also link to the address itself, such as `../guides/setup.html`.
 
-A heading's link is its text in lowercase, with dashes for spaces.
+A heading's link is its text in lowercase, with dashes for spaces. To get it from your site, point at the heading and use the `#` beside it.
 
 ## Table of contents
 
