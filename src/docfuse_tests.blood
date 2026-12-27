@@ -63,6 +63,14 @@ test "links have the base path and are escaped" {
     assert site.link("/a b/c&d.html") == "/b/a%20b/c&amp;d.html"
 }
 
+test "quotes can be callouts" {
+    let note = "<blockquote class=\"callout callout-note\">\n<p class=\"callout-title\">Note</p>\n"
+    assert markdown("> [!NOTE]\n> a\n> b\n\nc") == "$note<p>a\nb</p>\n</blockquote>\n<p>c</p>\n"
+    assert markdown("> [!note]\n>\n> - a") == "$note<ul>\n<li>a</li>\n</ul>\n</blockquote>\n"
+    assert markdown("> [!NOTE]  \n> a") == "$note<p>a</p>\n</blockquote>\n"
+    for plain in ["> [!NOTE] a", "> [!NOPE]\n> a", "> a\n> [!NOTE]", "[!NOTE]", "```\n> [!NOTE]\n```"] { assert !markdown(plain).contains("callout") }
+}
+
 test "full addresses need a url" {
     let site = Site { name: "n", url: "https://a.com/b/", base: "/b", twitter: "" }
     assert site.address("/c d.png") == "https://a.com/b/c%20d.png"

@@ -47,6 +47,18 @@ Pages use GitHub's Markdown, including tables, task lists and strikethrough.
 
 Each code block has a button to copy it. Browsers only allow this on `https://` sites and `localhost`.
 
+To make something stand out, use one of GitHub's callouts:
+
+```markdown
+> [!NOTE]
+> Worth knowing, even when skimming.
+```
+
+> [!NOTE]
+> Worth knowing, even when skimming.
+
+The kinds are `NOTE`, `TIP`, `IMPORTANT`, `WARNING` and `CAUTION`.
+
 HTML in a page is published as you wrote it, so only build docs from people you trust.
 
 ## Links

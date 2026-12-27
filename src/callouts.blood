@@ -1,0 +1,29 @@
+namespace docfuse
+
+/// Quotes that start with `[!NOTE]` or another of GitHub's kinds, on a line of its own, become callouts.
+pub fn callouts(html: str) -> str {
+    let kinds: Vec<(str, str)> = [("NOTE", "Note"), ("TIP", "Tip"), ("IMPORTANT", "Important"), ("WARNING", "Warning"), ("CAUTION", "Caution")]
+    let open = "<blockquote>\n<p>[!"
+    let out = ""
+    let at: u64 = 0
+    loop {
+        let start = html.find_from(open, at) ?? break
+        out.push(html[at..start])
+        at = start
+        let name = start + open.len()
+        let close = html.find_from("]", name) ?? break
+        let word: str = html[name..close].upper()
+        let title = ""
+        for kind in kinds { if kind.0 == word { title = kind.1.clone() } }
+        let rest = html[close + 1..]
+        let alone = rest.starts_with("\n") || rest.starts_with("</p>") || rest.starts_with("<br")
+        if title.is_empty() || !alone { out.push(html[at..name]); at = name; continue }
+        out.push("<blockquote class=\"callout callout-${title.lower()}\">\n<p class=\"callout-title\">$title</p>\n")
+        at = close + 1
+        if html[at..].starts_with("<br") { at = (html.find_from(">", at) ?? break) + 1 }
+        if html[at..].starts_with("\n") { at += 1 }
+        if html[at..].starts_with("</p>\n") { at += 5 } else { out.push("<p>") }
+    }
+    out.push(html[at..])
+    out
+}

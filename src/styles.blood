@@ -207,6 +207,15 @@ pub const STYLES: str = r#"@layer docfuse {
   .content :is(th, td):not([align]) { text-align: left; }
 
   .content blockquote { padding-left: 1.125rem; border-left: 2px solid var(--line); color: var(--muted); }
+  .content .callout { --tone: light-dark(#1d5a9e, #8cc2ff); padding: 0.875rem 1.125rem; background: var(--surface); border-left: 3px solid var(--tone); border-radius: 0 var(--radius) var(--radius) 0; color: inherit; }
+  .content .callout-title { margin-bottom: 0.25rem; color: var(--tone); font-weight: 650; }
+  .content .callout-tip { --tone: light-dark(#1b6b3a, #8fd6a4); }
+  .content .callout-important { --tone: light-dark(#7a35ab, #cba6ff); }
+  .content .callout-warning { --tone: light-dark(#8a4b00, #f0b37e); }
+  .content .callout-caution { --tone: light-dark(#b3261e, #ff9a92); }
+  /* Code has the same background as a callout. */
+  .content .callout :is(pre, code) { background: var(--background); }
+
   .content :is(img, video, svg) { max-width: 100%; height: auto; border-radius: var(--radius); }
   .content hr { margin: 2.5rem 0; border: 0; border-top: 1px solid var(--line); }
 

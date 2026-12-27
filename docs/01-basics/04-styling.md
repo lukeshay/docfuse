@@ -67,6 +67,7 @@ These classes are on every page:
 | `.menu-button`   | Button for the list on small screens |
 | `.toc`           | Table of contents, if the page has headings for it |
 | `.content`       | Your Markdown                       |
+| `.callout`       | Callout, also `.callout-note` and so on |
 | `.copy-button`   | Copy button on a code block         |
 | `.page-links`    | Previous and next links             |
 | `.page-footer`   | Everything below the content        |
