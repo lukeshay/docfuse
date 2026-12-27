@@ -13,15 +13,17 @@ pub fn markdown(source: str) -> str {
         out.push(html[at..start])
         out.push("<pre class=\"codeblock\">")
         out.push(html[start + 5..open + 1])
-        out.push(link_names(html[open + 1..end].clone()))
+        out.push(code_html(html[open + 1..end].clone(), html[start + 5..open + 1].clone()))
         at = end
     }
     out.push(html[at..])
     out
 }
 
+/// The inside of a code block, whose tag is `tag`.
+///
 /// Code can start with `//$Name=https://...` lines. They're removed, and each `$$Name` below links there.
-priv fn link_names(code: str) -> str {
+priv fn code_html(code: str, tag: str) -> str {
     let links: Vec<(str, str)> = []
     let at: u64 = 0
     while code[at..].starts_with("//$$") {
@@ -36,6 +38,14 @@ priv fn link_names(code: str) -> str {
         at = if end < code.len() { end + 1 } else { end }
     }
     let out: str = code[at..].clone()
+    let prefix = "<code class=\"language-"
+    // Markdown's code has no tags. If this does, it was written as HTML, so leave it alone.
+    if tag.starts_with(prefix) && !out.contains("<") {
+        let lang: str = tag[prefix.len()..tag.find_from("\"", prefix.len()) ?? tag.len()].clone()
+        let plain: Vec<(str, str)> = []
+        for link in links { plain.push((unescape(link.0), unescape(link.1))) }
+        if highlight(unescape(out), lang, plain) is .Some(html) { return html }
+    }
     for link in links { out = out.replace("$$$$${link.0}", "<a href=\"${link.1}\">${link.0}</a>") }
     out
 }

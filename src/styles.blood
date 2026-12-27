@@ -14,6 +14,12 @@ pub const STYLES: str = r#"@layer docfuse {
     --muted: light-dark(#5a6675, #9aa7b8);
     --line: light-dark(#d5dce4, #323d4e);
 
+    --code-keyword: light-dark(#7a35ab, #cba6ff);
+    --code-string: light-dark(#1b6b3a, #8fd6a4);
+    --code-number: light-dark(#94480a, #f0b37e);
+    --code-name: light-dark(#1d5a9e, #8cc2ff);
+    --code-comment: var(--muted);
+
     --font: system-ui, sans-serif;
     --font-heading: var(--font);
     --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
@@ -200,6 +206,15 @@ pub const STYLES: str = r#"@layer docfuse {
   .copy-button:hover { color: var(--text); }
   .codeblock:hover > .copy-button, .copy-button:focus-visible { opacity: 1; }
   @media (hover: none) { .copy-button { opacity: 1; } }
+
+  .hl-keyword { color: var(--code-keyword); }
+  :is(.hl-string, .hl-added) { color: var(--code-string); }
+  .hl-number { color: var(--code-number); }
+  :is(.hl-type, .hl-function, .hl-property) { color: var(--code-name); }
+  .hl-comment { color: var(--code-comment); }
+  .hl-removed { color: light-dark(#b3261e, #ff9a92); }
+  /* Links in code keep the link color. */
+  a [class^="hl-"] { color: inherit; }
 
   .content table { display: block; width: max-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: 0.9375rem; }
   .content :is(th, td) { padding: 0.5rem 1.5rem 0.5rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }

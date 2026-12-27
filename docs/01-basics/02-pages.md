@@ -45,6 +45,16 @@ The title isn't shown on the page itself, so start with a heading.
 
 Pages use GitHub's Markdown, including tables, task lists and strikethrough.
 
+Code blocks have colors if you name their language:
+
+````markdown
+```js
+let answer = 42;
+```
+````
+
+These languages have full support: Blood, C and C++, Diff, JavaScript and TypeScript, JSON, Kotlin, Objective-C, Python, Rust, shell, SQL, Swift, TOML and YAML. Others such as C#, Go, Java, PHP and Ruby have basic colors. The rest are shown plain.
+
 Each code block has a button to copy it. Browsers only allow this on `https://` sites and `localhost`.
 
 HTML in a page is published as you wrote it, so only build docs from people you trust.

@@ -1,0 +1,85 @@
+/// Colors for code blocks. The `syntax` package splits the code up, and the CSS has the colors.
+namespace docfuse
+
+/// The name `syntax` has for a language, or nothing if it can't be highlighted.
+priv fn lexer_name(lang: str) -> str {
+    let name = lang.lower()
+    match name {
+        "ini" | "dotenv" => "toml",
+        // Close enough: common keywords, strings, numbers and comments.
+        "go" | "golang" | "java" | "csharp" | "cs" | "php" | "ruby" | "rb" | "dart" | "scala" | "zig" | "powershell" | "ps1" | "dockerfile" => "generic",
+        _ => if syntax.lang_from_name(name) is .Plain { "" } else { name },
+    }
+}
+
+priv fn tone_class(tone: syntax.Tone) -> str {
+    match tone {
+        .Keyword => "keyword",
+        .StringLit => "string",
+        .Comment | .Info => "comment",
+        .Number | .Constant => "number",
+        .Type => "type",
+        .Function => "function",
+        .Property => "property",
+        .Addition => "added",
+        .Deletion => "removed",
+        _ => "",
+    }
+}
+
+/// A name in some code that links somewhere.
+priv struct Mark { start: u64, end: u64, url: str }
+
+/// `code` as HTML, with a `<span class="hl-...">` around each part that has a color. `.None` if `lang`
+/// isn't a language it knows. `links` are names and addresses: each `$$Name` becomes a link.
+pub fn highlight(source: str, lang: str, links: Vec<(str, str)>) -> Option<str> {
+    let name = lexer_name(lang)
+    if name.is_empty() { return .None }
+    // Take the `$$` out first, so it can't confuse the lexer.
+    let code = ""
+    let marks: Vec<Mark> = []
+    let at: u64 = 0
+    loop {
+        let found = source.find_from("$$$$", at) ?? break
+        code.push(source[at..found])
+        at = found + 2
+        let best = ("", "")
+        for link in links { if link.0.len() > best.0.len() && source[at..].starts_with(link.0) { best = link.clone() } }
+        if best.0.is_empty() { code.push("$$$$"); continue }
+        marks.push(Mark { start: code.len(), end: code.len() + best.0.len(), url: best.1.clone() })
+        code.push(best.0)
+        at += best.0.len()
+    }
+    code.push(source[at..])
+
+    let lexer = syntax.start(name)
+    let spans: Vec<syntax.Span> = []
+    let out = ""
+    let line: u64 = 0
+    let next: u64 = 0
+    while line < code.len() {
+        let end = code.find_from("\n", line) ?? code.len()
+        syntax.lex_line(mut lexer, code[line..end], mut spans)
+        for span in spans {
+            // A link can start or end inside a span, so cut the span there.
+            let from = line + span.start
+            let to = line + span.end
+            while from < to {
+                let stop = to
+                if next < marks.len() {
+                    if from == marks[next].start { out.push("<a href=\"${escape(marks[next].url)}\">") }
+                    let edge = if from < marks[next].start { marks[next].start } else { marks[next].end }
+                    if edge < stop { stop = edge }
+                }
+                let class = tone_class(span.tone)
+                let text = escape(code[from..stop].clone())
+                out.push(if class.is_empty() { text } else { "<span class=\"hl-$class\">$text</span>" })
+                if next < marks.len() && stop == marks[next].end { out.push("</a>"); next += 1 }
+                from = stop
+            }
+        }
+        if end < code.len() { out.push("\n") }
+        line = end + 1
+    }
+    .Some(out)
+}

@@ -28,6 +28,11 @@ Set any of these variables on `:root`. This changes the accent color and the hea
 | `--text`          | Text                                                     |
 | `--muted`         | Quieter text, such as the other pages in the sidebar     |
 | `--line`          | Borders and dividers                                     |
+| `--code-keyword`  | Keywords in code                                         |
+| `--code-string`   | Text in code, and lines a diff adds                      |
+| `--code-number`   | Numbers and constants in code                            |
+| `--code-name`     | Types, functions and properties in code                  |
+| `--code-comment`  | Comments in code, the same as `--muted` unless you set it |
 | `--font`          | Text font                                                |
 | `--font-heading`  | Heading font, the same as `--font` unless you set it     |
 | `--font-mono`     | Code font                                                |

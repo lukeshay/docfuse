@@ -46,7 +46,7 @@ test "front matter formats" {
 }
 
 test "code is escaped, and can link names" {
-    assert markdown("```go\n//$$F=https://x.y/?a=1&b=2\nf($$$$F, \"<\")\n```") == "<pre class=\"codeblock\"><code class=\"language-go\">f(<a href=\"https://x.y/?a=1&amp;b=2\">F</a>, &quot;&lt;&quot;)\n</code></pre>\n"
+    assert markdown("```text\n//$$F=https://x.y/?a=1&b=2\nf($$$$F, \"<\")\n```") == "<pre class=\"codeblock\"><code class=\"language-text\">f(<a href=\"https://x.y/?a=1&amp;b=2\">F</a>, &quot;&lt;&quot;)\n</code></pre>\n"
     assert markdown("# Hi `x`\n\n```\n<b>\n```") == "<h1 id=\"hi-x\">Hi <code>x</code></h1>\n<pre class=\"codeblock\"><code>&lt;b&gt;\n</code></pre>\n"
 }
 
@@ -56,6 +56,26 @@ test "the table of contents lists h2 and h3 headings" {
     for line in out.split("\n") { if line.contains("<li") { items.push(line.trim().clone()) } }
     assert std.text.join(items, "\n") == "<li><a href=\"#b-cxhtml\">B &amp; c</a></li>\n<li class=\"toc-sub\"><a href=\"#d\">D</a></li>\n<li><a href=\"#b-c\">B &amp; c</a></li>"
     assert toc(markdown("# A\n\ntext")) == ""
+}
+
+test "code is highlighted" {
+    let open = "<pre class=\"codeblock\"><code class=\"language-"
+    assert markdown("```js\nlet a = \"<\" // b\n\n1\n```") == "${open}js\"><span class=\"hl-keyword\">let</span> a = <span class=\"hl-string\">&quot;&lt;&quot;</span> <span class=\"hl-comment\">// b</span>\n\n<span class=\"hl-number\">1</span>\n</code></pre>\n"
+    assert markdown("```nope\nlet a = 1\n```") == "${open}nope\">let a = 1\n</code></pre>\n"
+    assert markdown("<pre><code class=\"language-js\"><b>let</b></code></pre>") == "${open}js\"><b>let</b></code></pre>\n"
+}
+
+test "highlighted code can link names" {
+    let links: Vec<(str, str)> = [("F", "/f?a&b"), ("Fo", "/fo"), ("a.b", "/ab")]
+    assert (highlight("$$$$F $$$$Fo $$$$X 'x $$$$F'\n$$$$a.b", "text", links) ?? "none") == "none"
+    let html = highlight("$$$$Fo; 'x $$$$F y'\n$$$$a.b", "js", links) ?? ""
+    let plain = ""
+    let at: u64 = 0
+    loop { let s = html.find_from("<", at) ?? break; plain.push(html[at..s]); at = (html.find_from(">", s) ?? break) + 1 }
+    plain.push(html[at..])
+    assert plain == "Fo; &#39;x F y&#39;\na.b"
+    assert html.contains("<span class=\"hl-string\">&#39;x </span><a href=\"/f?a&amp;b\"><span class=\"hl-string\">F</span></a><span class=\"hl-string\"> y&#39;</span>")
+    assert html.contains("<a href=\"/fo\">") && html.contains("<a href=\"/ab\">") && html.ends_with("</a>")
 }
 
 test "links have the base path and are escaped" {
