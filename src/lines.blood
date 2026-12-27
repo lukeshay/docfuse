@@ -1,0 +1,95 @@
+/// Highlighted lines in code blocks, chosen after the language as in Expressive Code, which Astro
+/// Starlight uses: `js {2-3} ins={5} del={6}`.
+namespace docfuse
+
+/// Stands for a space on the line that opens a code block. Unicode sets it aside for uses like this.
+priv const GAP: str = "\u{fdd0}"
+
+/// Markdown only keeps the first word after the ``` of a code block, so this makes it all one word. A
+/// line that only looks like the start of a block is fine: `ungap` puts its spaces back.
+pub fn gap_fences(source: str) -> str {
+    if !source.contains("```") && !source.contains("~~~") { return source.clone() }
+    let out: Vec<str> = []
+    for line in source.split("\n") {
+        // Blocks can be in lists and quotes.
+        let at: u64 = 0
+        while at < line.len() && " \t>-*+.)0123456789".contains(line[at..line.floor_char_boundary(at + 1)]) && line.floor_char_boundary(at + 1) > at { at += 1 }
+        let fence = if line[at..].starts_with("```") { "`" } else if line[at..].starts_with("~~~") { "~" } else { "" }
+        if fence.is_empty() { out.push(line.clone()); continue }
+        while line[at..].starts_with(fence) { at += 1 }
+        let info: str = line[at..].trim()
+        if fence == "`" && info.contains("`") { out.push(line.clone()); continue }
+        out.push("${line[0..at]}${info.replace(" ", GAP)}")
+    }
+    std.text.join(out, "\n")
+}
+
+pub fn ungap(html: str) -> str { html.replace(GAP, " ") }
+
+/// A language, and what comes after it.
+pub fn split_info(info: str) -> (str, str) {
+    if info.starts_with("{") { return ("", ungap(info)) }
+    let end = info.find(GAP) ?? return (info.clone(), "")
+    (info[0..end].clone(), ungap(info[end..].clone()))
+}
+
+/// The class for each line that's highlighted, by its number, from what comes after the language.
+/// Anything else there is ignored.
+pub fn line_marks(meta: str) -> Map<u64, str> {
+    let found: Vec<(str, str)> = []
+    let word = ""
+    let at: u64 = 0
+    while at < meta.len() {
+        let c = meta.byte(at)
+        if c == '"' || c == '\'' {
+            at = (meta.find_from(if c == '"' { "\"" } else { "'" }, at + 1) ?? break) + 1
+            word = ""
+        } else if c == '{' {
+            let end = meta.find_from("}", at) ?? break
+            let class = match word { "" | "mark=" => "line-mark", "ins=" | "add=" => "line-ins", "del=" | "rem=" => "line-del", _ => "" }
+            if !class.is_empty() { found.push((class.clone(), meta[at + 1..end].clone())) }
+            word = ""
+            at = end + 1
+        } else {
+            let next = at + 1
+            while !meta.is_char_boundary(next) { next += 1 }
+            if c == ' ' { word = "" } else { word.push(meta[at..next]) }
+            at = next
+        }
+    }
+    let out = Map.new<u64, str>()
+    // As in Expressive Code, an inserted or deleted line stays one if it's also marked.
+    for class in ["line-mark", "line-del", "line-ins"] {
+        for f in found {
+            if f.0 != class { continue }
+            for range in f.1.split(",") {
+                let dash = range.find("-") ?? range.len()
+                let first = std.num.parse_u64(range[0..dash].trim()) ?? continue
+                let last = if dash < range.len() { std.num.parse_u64(range[dash + 1..].trim()) ?? continue } else { first }
+                // No real block is longer, and a typo shouldn't take forever.
+                last = std.num.min(last, 100_000)
+                while first <= last { out.insert(first, class.clone()); first += 1 }
+            }
+        }
+    }
+    out
+}
+
+/// Puts each line of a block's HTML in a `<span>`. No tag in it can go over more than one line.
+pub fn mark_lines(html: str, marks: Map<u64, str>) -> str {
+    let out = "<span class=\"code-lines\">"
+    let at: u64 = 0
+    let number: u64 = 1
+    while at < html.len() {
+        let end = (html.find_from("\n", at) ?? html.len() - 1) + 1
+        let class = marks.lookup(number) ?? ""
+        out.push(if class.is_empty() { "<span class=\"code-line\">" } else { "<span class=\"code-line $class\">" })
+        // The newline stays inside, so that the text is the same when it's copied.
+        out.push(html[at..end])
+        out.push("</span>")
+        at = end
+        number += 1
+    }
+    out.push("</span>")
+    out
+}

@@ -3,7 +3,7 @@ namespace docfuse
 /// GitHub-flavored Markdown as HTML. Raw HTML passes through, as the docs folder is trusted: anything
 /// else in it is published as it is.
 pub fn markdown(source: str) -> str {
-    let html = callouts(md.to_html_with(source, md.Options { flavor: .Gfm, unsafe_html: true, heading_ids: true }))
+    let html = callouts(md.to_html_with(gap_fences(source), md.Options { flavor: .Gfm, unsafe_html: true, heading_ids: true }))
     let out = ""
     let at: u64 = 0
     loop {
@@ -12,12 +12,21 @@ pub fn markdown(source: str) -> str {
         let end = html.find_from("</code></pre>", open) ?? break
         out.push(html[at..start])
         out.push("<pre class=\"codeblock\">")
-        out.push(html[start + 5..open + 1])
-        out.push(code_html(html[open + 1..end].clone(), html[start + 5..open + 1].clone()))
+        let tag: str = html[start + 5..open + 1].clone()
+        let marks = Map.new<u64, str>()
+        let prefix = "<code class=\"language-"
+        if tag.starts_with(prefix) && tag.ends_with("\">") {
+            let (lang, meta) = split_info(tag[prefix.len()..tag.len() - 2].clone())
+            tag = if lang.is_empty() { "<code>" } else { "$prefix$lang\">" }
+            marks = line_marks(unescape(meta))
+        }
+        out.push(tag)
+        let code = code_html(html[open + 1..end].clone(), tag)
+        out.push(if marks.len() == 0 { code } else { mark_lines(code, marks) })
         at = end
     }
     out.push(html[at..])
-    out
+    ungap(out)
 }
 
 /// The inside of a code block, whose tag is `tag`.

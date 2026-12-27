@@ -55,6 +55,30 @@ let answer = 42;
 
 These languages have full support: Blood, C and C++, Diff, JavaScript and TypeScript, JSON, Kotlin, Objective-C, Python, Rust, shell, SQL, Swift, TOML and YAML. Others such as C#, Go, Java, PHP and Ruby have basic colors. The rest are shown plain.
 
+To highlight lines, put their numbers in braces after the language. Use `ins` and `del` for lines that are added and removed:
+
+````markdown
+```js {1} del={3} ins={4-5}
+function greet(name) {
+  // Say hello
+  return "Hello " + name;
+  const greeting = `Hello ${name}!`;
+  return greeting;
+}
+```
+````
+
+```js {1} del={3} ins={4-5}
+function greet(name) {
+  // Say hello
+  return "Hello " + name;
+  const greeting = `Hello ${name}!`;
+  return greeting;
+}
+```
+
+Separate several lines or ranges with commas, such as `{1,4-6}`. This works in any language, and `mark={1}` is the same as `{1}`. It's the syntax that [Starlight](https://starlight.astro.build/guides/authoring-content/#expressive-code-features) uses.
+
 Each code block has a button to copy it. Browsers only allow this on `https://` sites and `localhost`.
 
 To make something stand out, use one of GitHub's callouts:

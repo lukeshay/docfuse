@@ -19,6 +19,9 @@ pub const STYLES: str = r#"@layer docfuse {
     --code-number: light-dark(#94480a, #f0b37e);
     --code-name: light-dark(#1d5a9e, #8cc2ff);
     --code-comment: var(--muted);
+    --code-mark: var(--accent);
+    --code-ins: light-dark(#1b6b3a, #8fd6a4);
+    --code-del: light-dark(#b3261e, #ff9a92);
 
     --font: system-ui, sans-serif;
     --font-heading: var(--font);
@@ -261,11 +264,25 @@ pub const STYLES: str = r#"@layer docfuse {
   .codeblock:hover > .copy-button, .copy-button:focus-visible { opacity: 1; }
   @media (hover: none) { .copy-button { opacity: 1; } }
 
+  /* Highlighted lines. They're as wide as the longest line, so they're still filled in when it scrolls. */
+  .content code:has(> .code-lines) { padding-inline: 0; }
+  .code-lines { display: block; width: max-content; min-width: 100%; }
+  .code-line { display: block; position: relative; padding-inline: 1.125rem; }
+  .line-mark { --line-color: var(--code-mark); }
+  .line-ins { --line-color: var(--code-ins); }
+  .line-del { --line-color: var(--code-del); }
+  :is(.line-mark, .line-ins, .line-del) { background: color-mix(in srgb, var(--line-color) 14%, transparent); box-shadow: inset 3px 0 var(--line-color); }
+  :is(.line-ins, .line-del)::before { position: absolute; left: 0.45rem; color: var(--line-color); }
+  .line-ins::before { content: "+"; }
+  .line-del::before { content: "-"; }
+
   .hl-keyword { color: var(--code-keyword); }
   :is(.hl-string, .hl-added) { color: var(--code-string); }
   .hl-number { color: var(--code-number); }
   :is(.hl-type, .hl-function, .hl-property) { color: var(--code-name); }
   .hl-comment { color: var(--code-comment); }
+  /* Enough contrast on a highlighted line. */
+  :is(.line-mark, .line-ins, .line-del) .hl-comment { color: color-mix(in srgb, var(--code-comment) 70%, var(--text)); }
   .hl-removed { color: light-dark(#b3261e, #ff9a92); }
   /* Links in code keep the link color. */
   a [class^="hl-"] { color: inherit; }

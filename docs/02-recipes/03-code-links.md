@@ -26,4 +26,4 @@ That gives you:
 func Copy(dst $$Writer, src $$Reader) (int64, error)
 ```
 
-The `//$` lines have to come first, and aren't shown. They work in any language.
+The `//$` lines have to come first, and aren't shown. They work in any language. If you also [highlight lines](../01-basics/02-pages.md#markdown), don't count them.
