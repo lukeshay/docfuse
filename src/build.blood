@@ -144,6 +144,7 @@ pub fn build(cwd: str, conf: Config, verbose: bool) needs { std.sys.Fs, std.sys.
         if verbose { std.sys.Stdio.eprintln("page $NOT_FOUND") }
         save(file_in(at.out, NOT_FOUND), render(site, built.pages, page))?
     }
+    save(file_in(at.out, SEARCH_INDEX), search_index(site, built.pages))?
     let today = std.time.format_date(local_time(std.sys.Clock.wall()).date)
     save(join_path(at.out, "sitemap.xml"), sitemap(conf, built.pages, today))?
 }

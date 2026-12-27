@@ -67,6 +67,12 @@ A heading's link is its text in lowercase, with dashes for spaces.
 
 On wide screens, each page lists its `##` and `###` headings on the right. A page without any has no list.
 
+## Search
+
+Every site has search, over all your pages and their headings. Open it with the button in the sidebar, `/` or Ctrl+K (Cmd+K on a Mac).
+
+It runs in the reader's browser and doesn't use any other service. `docfuse build` writes what it looks through to `search.json`.
+
 ## Images and other files
 
 Anything in your docs folder that isn't Markdown is copied to the site as it is. For an image at `docs/images/logo.png`, a page in the main docs folder would use:

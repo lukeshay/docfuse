@@ -64,6 +64,8 @@ These classes are on every page:
 | `.site-name`     | Site name                           |
 | `.site-nav`      | Page list                           |
 | `.social-links`  | Links to your accounts              |
+| `.search-button` | Button that opens search            |
+| `.search`        | Search box and its results          |
 | `.menu-button`   | Button for the list on small screens |
 | `.toc`           | Table of contents, if the page has headings for it |
 | `.content`       | Your Markdown                       |

@@ -1,0 +1,73 @@
+/// What the search box looks through, written to every site as search.json.
+namespace docfuse
+
+pub const SEARCH_INDEX: str = "/search.json"
+
+/// Part of a page: what's before its first heading, or a heading and what's below it.
+@derive(std.Json)
+pub struct Entry {
+    pub page: str
+    pub section: str
+    pub heading: str
+    pub href: str
+    pub text: str
+}
+
+priv fn is_inline(tag: str) -> bool {
+    let name = tag.replace("/", "").replace("\n", " ").split(" ")[0].clone()
+    let inline: Vec<str> = ["a", "abbr", "b", "code", "del", "em", "i", "ins", "kbd", "mark", "s", "samp", "small", "span", "strong", "sub", "sup", "u"]
+    inline.contains(name)
+}
+
+/// The text of some HTML, on one line.
+pub fn plain_text(html: str) -> str {
+    let out = ""
+    let at: u64 = 0
+    loop {
+        let start = html.find_from("<", at) ?? break
+        out.push(html[at..start])
+        let end = if html[start..].starts_with("<!--") { html.find_from("-->", start) ?? break } else { start }
+        end = html.find_from(">", end) ?? break
+        let tag = html[start + 1..end]
+        at = end + 1
+        if !is_inline(tag) { out.push(" ") }
+    }
+    if (html.find_from("<", at) ?? html.len()) == html.len() { out.push(html[at..]) }
+    let words: Vec<str> = []
+    let text = out.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'").replace("&nbsp;", " ").replace("&amp;", "&")
+    for word in text.replace("\n", " ").replace("\t", " ").split(" ") { if !word.is_empty() { words.push(word.clone()) } }
+    std.text.join(words, " ")
+}
+
+/// Where the next `<h2 id="` or `<h3 id="` is, or the end.
+priv fn next_heading(html: str, from: u64) -> u64 {
+    std.num.min(html.find_from("<h2 id=\"", from) ?? html.len(), html.find_from("<h3 id=\"", from) ?? html.len())
+}
+
+pub fn search_entries(site: Site, page: Page) -> Vec<Entry> {
+    let href = ""
+    std.enc.push_percent(mut href, "${site.base}${page.href}", .Path)
+    let at = next_heading(page.html, 0)
+    let out: Vec<Entry> = [Entry { page: page.title.clone(), section: page.section.clone(), heading: "", href: href.clone(), text: plain_text(page.html[0..at].clone()) }]
+    while at < page.html.len() {
+        let next = next_heading(page.html, at + 1)
+        let id_end = page.html.find_from("\"", at + 8) ?? break
+        let end = page.html.find_from("</h", id_end) ?? break
+        if end > next { at = next; continue }
+        out.push(Entry {
+            page: page.title.clone(),
+            section: page.section.clone(),
+            heading: plain_text(page.html[at..end].clone()),
+            href: "$href#${page.html[at + 8..id_end]}",
+            text: plain_text(page.html[end..next].clone()),
+        })
+        at = next
+    }
+    out
+}
+
+pub fn search_index(site: Site, pages: Vec<Page>) -> str {
+    let out: Vec<Entry> = []
+    for p in pages { for e in search_entries(site, p) { out.push(e.clone()) } }
+    std.json.encode(out)
+}

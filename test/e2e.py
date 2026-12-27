@@ -3,7 +3,7 @@
 
     blood build docfuse.main -o ./docfuse && python3 test/e2e.py
 """
-import datetime, os, re, shutil, socket, subprocess, sys, tempfile, time, urllib.error, urllib.request
+import datetime, json, os, re, shutil, socket, subprocess, sys, tempfile, time, urllib.error, urllib.request
 
 EXE = ".exe" if sys.platform == "win32" else ""
 BIN = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "docfuse").removesuffix(EXE) + EXE
@@ -75,7 +75,7 @@ def test_build(tmp):
     write(root, "site/old.html", "old")
     code, out, err = run(root, "build")
     check("build succeeds", code == 0 and err == "", err)
-    check("build writes each page and file, and removes old ones", tree(os.path.join(root, "site")) == ["docfuse.css", "docfuse.js", "guide/start.html", "img/a b.png", "index.html", "sitemap.xml", "the/end.html"], tree(root))
+    check("build writes each page and file, and removes old ones", tree(os.path.join(root, "site")) == ["docfuse.css", "docfuse.js", "guide/start.html", "img/a b.png", "index.html", "search.json", "sitemap.xml", "the/end.html"], tree(root))
     page = read(root, "site/guide/start.html")
     today = datetime.datetime.fromtimestamp(os.path.getmtime(os.path.join(root, "docs/02-guide/01-start.md")))
     for want in [
@@ -135,6 +135,10 @@ def test_build(tmp):
     check("custom.css comes after the default", 0 < page.find('href="/base/docfuse.css"') < page.find('href="/base/custom.css"'), page)
     check("files are copied exactly", open(os.path.join(root, "site/img/a b.png"), "rb").read() == b"\x89PNG\x00\xff")
     check("the sitemap has every page", re.findall("<loc>(.*)</loc>", read(root, "site/sitemap.xml")) == [f"https://example.com/base/{p}" for p in ["index.html", "guide/start.html", "the/end.html"]])
+    index = json.loads(read(root, "site/search.json"))
+    check("search covers every page and heading", [(e["page"], e["heading"], e["href"]) for e in index] == [
+        ("Home", "", "/base/index.html"), ("Start <here>", "", "/base/guide/start.html"), ("Start <here>", "Go", "/base/guide/start.html#go"), ("End", "", "/base/the/end.html"),
+    ], index)
     code, out, err = run(tmp, "--cwd", root, "--verbose", "build")
     check("--cwd and --verbose", code == 0 and "page /guide/start.html" in err, out + err)
 

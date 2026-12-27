@@ -82,6 +82,53 @@ pub const STYLES: str = r#"@layer docfuse {
     cursor: pointer;
   }
 
+  .search-button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-left: auto;
+    padding: 0.375rem 0.75rem;
+    background: none;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.9375rem;
+    cursor: pointer;
+  }
+  .search-button:hover { color: var(--text); }
+  .search-button kbd { display: none; padding: 0 0.375rem; border: 1px solid var(--line); border-radius: 4px; font: 0.75rem/1.5 var(--font-mono); }
+
+  .search {
+    width: min(40rem, 100vw - 2rem);
+    max-height: min(36rem, 100dvh - 2rem);
+    margin: max(1rem, 10dvh) auto auto;
+    padding: 0;
+    overflow: hidden;
+    background: var(--background);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    color: inherit;
+  }
+  .search[open] { display: flex; flex-direction: column; }
+  .search::backdrop { background: rgb(0 0 0 / 0.5); }
+  .search-bar { display: flex; gap: 0.5rem; padding: 0.75rem; border-bottom: 1px solid var(--line); }
+  .search-input { flex: 1; min-width: 0; padding: 0.375rem 0.5rem; background: none; border: 0; color: inherit; font: inherit; }
+  .search-close { padding: 0.375rem 0.5rem; background: none; border: 0; color: var(--muted); font: inherit; font-size: 0.875rem; cursor: pointer; }
+  .search-close:hover { color: var(--text); }
+  .search-status { margin: 0; padding: 1rem 1.25rem; color: var(--muted); }
+  .search-status:empty { display: none; }
+  .search-results { margin: 0; padding: 0.5rem; overflow-y: auto; list-style: none; }
+  .search-results:empty { display: none; }
+  .search-results a { display: block; padding: 0.625rem 0.75rem; border-radius: var(--radius); color: inherit; line-height: 1.45; text-decoration: none; overflow-wrap: anywhere; }
+  .search-results a:is(:hover, :focus) { background: var(--surface); }
+  .search-results a:focus-visible { outline-offset: -2px; }
+  .search-results span { display: block; }
+  .search-title { font-weight: 600; }
+  .search-where, .search-text { color: var(--muted); font-size: 0.875rem; }
+  .search mark { background: none; color: var(--accent); }
+
   .menu {
     inset: 3.5rem 0 auto;
     width: auto;
@@ -233,6 +280,8 @@ pub const STYLES: str = r#"@layer docfuse {
     .sidebar { display: block; height: 100dvh; padding: 3rem 0; overflow-y: auto; border: 0; }
     .site-name { display: block; font-size: 1.25rem; white-space: normal; }
     .menu-button { display: none; }
+    .search-button { width: 100%; margin-top: 1.5rem; }
+    .search-button kbd { display: block; }
     .menu { display: block; position: static; max-height: none; margin-top: 1.5rem; padding: 0; overflow: visible; border: 0; }
     .page { width: 100%; max-width: var(--content-width); margin: 0; padding: 3rem 0 5rem; }
   }

@@ -112,6 +112,15 @@ test "pages are in the order they're listed" {
     assert titles == "badc"
 }
 
+test "search has an entry for each heading" {
+    let site = Site { name: "n", url: "", base: "/b", twitter: "" }
+    let p = page("a b", "S")
+    p.html = markdown("# T\n\nx **y**z\n\n- 1\n- 2\n\n## H `<c>`\n\n&amp; d\n\n### I\n\n#### J\n<!-- > --> end")
+    let out = ""
+    for e in search_entries(site, p) { out.push("${e.page}|${e.section}|${e.heading}|${e.href}|${e.text}\n") }
+    assert out == "a b|S||/b/a%20b.html|T x yz 1 2\na b|S|H <c>|/b/a%20b.html#h-c|& d\na b|S|I|/b/a%20b.html#i|J end\n"
+}
+
 test "accounts can be usernames or addresses" {
     let c = Config.parse("name='x'\n[social]\ntwitter='docfuse'\ngithub='lukeshay/docfuse'\nlinkedin='luke'\nfacebook=''\ngitlab='https://git.example.com/me'\nbitbucket='bitbucket.org/me'\ninstagram='@a b'\nthreads='@me'")?
     let out = ""
