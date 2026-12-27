@@ -180,6 +180,27 @@ pub const STYLES: str = r#"@layer docfuse {
   .content :not(pre) > code { padding: 0.125em 0.35em; background: var(--surface); border-radius: 4px; }
   .content pre { padding: 1rem 1.125rem; overflow-x: auto; background: var(--surface); border-radius: var(--radius); line-height: 1.6; tab-size: 4; }
 
+  /* The code scrolls, not the block, so that the button stays in the corner. */
+  .content .codeblock { position: relative; padding: 0; overflow: hidden; }
+  .codeblock > code { display: block; padding: 1rem 1.125rem; overflow-x: auto; }
+
+  .copy-button {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    padding: 0.25rem 0.625rem;
+    background: var(--background);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    color: var(--muted);
+    font: 0.8125rem/1.4 var(--font);
+    cursor: pointer;
+    opacity: 0;
+  }
+  .copy-button:hover { color: var(--text); }
+  .codeblock:hover > .copy-button, .copy-button:focus-visible { opacity: 1; }
+  @media (hover: none) { .copy-button { opacity: 1; } }
+
   .content table { display: block; width: max-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: 0.9375rem; }
   .content :is(th, td) { padding: 0.5rem 1.5rem 0.5rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }
   .content th { border-bottom-color: var(--muted); font-weight: 650; }
@@ -237,7 +258,7 @@ pub const STYLES: str = r#"@layer docfuse {
   }
 
   @media print {
-    .sidebar, .toc, .page-links { display: none; }
+    .sidebar, .toc, .page-links, .copy-button { display: none; }
   }
 }
 "#

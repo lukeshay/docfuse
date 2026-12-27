@@ -1,0 +1,28 @@
+/// The script on every page, written to every site as docfuse.js. Pages have to work without it, so it
+/// adds what needs it itself.
+namespace docfuse
+
+pub const SCRIPT: str = r#"(() => {
+  // Browsers only allow copying on https:// and localhost.
+  if (navigator.clipboard) {
+    for (const code of document.querySelectorAll(".codeblock > code")) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "copy-button";
+      button.textContent = "Copy";
+      let timer;
+      button.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(code.textContent.replace(/\n$/, ""));
+          button.textContent = "Copied";
+        } catch {
+          button.textContent = "Couldn't copy";
+        }
+        clearTimeout(timer);
+        timer = setTimeout(() => { button.textContent = "Copy"; }, 2000);
+      });
+      code.after(button);
+    }
+  }
+})();
+"#

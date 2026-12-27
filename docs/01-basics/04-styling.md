@@ -67,6 +67,7 @@ These classes are on every page:
 | `.menu-button`   | Button for the list on small screens |
 | `.toc`           | Table of contents, if the page has headings for it |
 | `.content`       | Your Markdown                       |
+| `.copy-button`   | Copy button on a code block         |
 | `.page-links`    | Previous and next links             |
 | `.page-footer`   | Everything below the content        |
 | `.last-modified` | Date the page last changed          |
@@ -81,4 +82,4 @@ For example, to hide the date:
 
 Other files in your docs folder are copied too, so `custom.css` can use fonts and images from there.
 
-To start from nothing, add a file called `docfuse.css` instead. It replaces the default styles.
+To start from nothing, add a file called `docfuse.css` instead. It replaces the default styles. The script, `docfuse.js`, can be replaced in the same way.

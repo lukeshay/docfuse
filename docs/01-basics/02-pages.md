@@ -45,6 +45,8 @@ The title isn't shown on the page itself, so start with a heading.
 
 Pages use GitHub's Markdown, including tables, task lists and strikethrough.
 
+Each code block has a button to copy it. Browsers only allow this on `https://` sites and `localhost`.
+
 HTML in a page is published as you wrote it, so only build docs from people you trust.
 
 ## Links

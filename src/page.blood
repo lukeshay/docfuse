@@ -2,6 +2,7 @@
 namespace docfuse
 
 pub const DEFAULT_CSS: str = "/docfuse.css"
+pub const DEFAULT_JS: str = "/docfuse.js"
 /// A site's own styles: used on every page if it's in `src`.
 pub const CUSTOM_CSS: str = "/custom.css"
 
@@ -171,7 +172,8 @@ pub fn render(site: Site, pages: Vec<Page>, i: u64) -> str {
 
 $card
     <link rel="stylesheet" href="${site.link(DEFAULT_CSS)}" />
-$custom  </head>
+$custom    <script defer src="${site.link(DEFAULT_JS)}"></script>
+  </head>
   <body>
     <a class="skip-link" href="#content">Skip to content</a>
     <div class="layout">

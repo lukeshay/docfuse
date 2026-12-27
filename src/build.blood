@@ -113,6 +113,7 @@ pub fn build(cwd: str, conf: Config, verbose: bool) needs { std.sys.Fs, std.sys.
         std.sys.Fs.remove_tree(at.out) ?? fail err("cannot empty ${at.out}")
     }
     save(file_in(at.out, DEFAULT_CSS), STYLES)?
+    save(file_in(at.out, DEFAULT_JS), SCRIPT)?
     for rel in built.files {
         let to = file_in(at.out, rel)
         if verbose { std.sys.Stdio.eprintln("copy $rel") }

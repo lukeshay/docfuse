@@ -5,7 +5,7 @@ description: Turn a folder of Markdown into a documentation site.
 
 # Docfuse
 
-Docfuse turns a folder of Markdown into a documentation site. It's a single program with nothing else to install, and its sites are plain HTML and CSS that you can host anywhere.
+Docfuse turns a folder of Markdown into a documentation site. It's a single program with nothing else to install, and its sites are plain files that you can host anywhere.
 
 ```bash
 docfuse init

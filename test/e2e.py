@@ -75,11 +75,11 @@ def test_build(tmp):
     write(root, "site/old.html", "old")
     code, out, err = run(root, "build")
     check("build succeeds", code == 0 and err == "", err)
-    check("build writes each page and file, and removes old ones", tree(os.path.join(root, "site")) == ["docfuse.css", "guide/start.html", "img/a b.png", "index.html", "sitemap.xml", "the/end.html"], tree(root))
+    check("build writes each page and file, and removes old ones", tree(os.path.join(root, "site")) == ["docfuse.css", "docfuse.js", "guide/start.html", "img/a b.png", "index.html", "sitemap.xml", "the/end.html"], tree(root))
     page = read(root, "site/guide/start.html")
     today = datetime.datetime.fromtimestamp(os.path.getmtime(os.path.join(root, "docs/02-guide/01-start.md")))
     for want in [
-        "<title>Start &lt;here&gt;</title>", 'content="Own"', 'content="Fish &amp; Chips"', 'href="/base/docfuse.css"', '<h2 id="go">Go</h2>',
+        "<title>Start &lt;here&gt;</title>", 'content="Own"', 'content="Fish &amp; Chips"', 'href="/base/docfuse.css"', 'src="/base/docfuse.js"', '<h2 id="go">Go</h2>',
         'href="/base/the/end.html"', '<h2>Guide</h2>', f"Last modified {today.day} {today:%B %Y}",
     ]:
         check(f"page has {want}", want in page, page)
@@ -173,7 +173,7 @@ def test_server(tmp):
         check("dev builds and serves", until(lambda: get(port, "/base/")[0] == 200), open(log.name).read())
         for path, want in {
             "/base": (200, "text/html; charset=utf-8"), "/base/index.html": (200, "text/html; charset=utf-8"), "/base/guide/start": (200, "text/html; charset=utf-8"),
-            "/base/docfuse.css": (200, "text/css; charset=utf-8"), "/base/img/a%20b.png": (200, "image/png"), "/base/nope": (404, None), "/": (404, None), "/base/../secret.txt": (404, None), "/base/%2e%2e/secret.txt": (404, None),
+            "/base/docfuse.css": (200, "text/css; charset=utf-8"), "/base/docfuse.js": (200, "text/javascript; charset=utf-8"), "/base/img/a%20b.png": (200, "image/png"), "/base/nope": (404, None), "/": (404, None), "/base/../secret.txt": (404, None), "/base/%2e%2e/secret.txt": (404, None),
         }.items():
             got = get(port, path)[:2]
             check(f"GET {path} gives {want[0]}", got == want, got)
