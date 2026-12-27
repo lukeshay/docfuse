@@ -38,6 +38,8 @@ This publishes your site each time you push to `main`.
          url: ${{ steps.deploy.outputs.page_url }}
        steps:
          - uses: actions/checkout@v7
+           with:
+             fetch-depth: 0
          - uses: lukeshay/docfuse@v0.1.0
          - run: docfuse build
          - uses: actions/upload-pages-artifact@v5
@@ -53,7 +55,11 @@ The action installs the version you pin it to.
 
 ## The date on each page
 
-Each page ends with the date its file last changed. On GitHub Actions, every file is new to the machine that builds the site, so every page shows the date it was published. To hide the date, add this to [`custom.css`](../01-basics/04-styling.md):
+Each page ends with the date of the last commit to its file. The workflow above gets your full history with `fetch-depth: 0`. Without it, every page would show the date of the latest commit.
+
+If your docs aren't in a Git repository, or a file has changes you haven't committed, the date is when the file last changed.
+
+To hide the date, add this to [`custom.css`](../01-basics/04-styling.md):
 
 ```css
 .last-modified {

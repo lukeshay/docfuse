@@ -93,6 +93,12 @@ test "request paths map to files" {
     assert (file_for("", "/x") ?? "none") == "/x.html"
 }
 
+test "the newest commit to a file gives its date" {
+    let times = parse_log("\u{1}300\n\na b.md\nx/é.md\n\u{1}200\n\na b.md\nc.md\n\u{1}100\n")
+    assert times.len() == 3 && times.get("/a b.md")? == 300 && times.get("/x/é.md")? == 300 && times.get("/c.md")? == 200
+    assert parse_log("").len() == 0
+}
+
 test "arguments" {
     let a = parse_args(["--verbose", "build", "--cwd", "x"])?
     assert a.command == .Build && a.verbose && a.cwd == "x"

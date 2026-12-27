@@ -43,7 +43,7 @@ priv fn find_image(src: str, image: str) -> str needs { std.sys.Fs } fails { Err
     path
 }
 
-priv fn read_page(conf: Config, src: str, path: str, rel: str) -> Page needs { std.sys.Fs, std.sys.Clock } fails { Error } {
+priv fn read_page(conf: Config, src: str, path: str, rel: str, times: Map<str, i64>) -> Page needs { std.sys.Fs, std.sys.Clock } fails { Error } {
     let source = try { std.sys.Fs.read_text(path)? } catch {
         std.sys.IoError { kind, .. } => fail err("cannot read $path: ${why(kind)}"),
         std.Malformed { .. } => fail err("$path is not UTF-8"),
@@ -56,6 +56,8 @@ priv fn read_page(conf: Config, src: str, path: str, rel: str) -> Page needs { s
     } else {
         std.path.normalize("/${doc.matter.path}")
     }
+    let changed = stat.modified
+    if times.lookup(rel) is .Some(seconds) { changed = std.time.Timestamp { ns: seconds * 1_000_000_000 } }
     let image = try { find_image(src, if doc.matter.image.is_empty() { conf.image } else { doc.matter.image })? } catch { Error { msg } => fail err("$path: $msg") }
     Page {
         title: doc.matter.title.clone(),
@@ -64,23 +66,24 @@ priv fn read_page(conf: Config, src: str, path: str, rel: str) -> Page needs { s
         href,
         html: markdown(doc.body),
         image,
-        modified: local_time(stat.modified),
+        modified: local_time(changed),
         source: rel.clone(),
     }
 }
 
 /// Reads all of `src` before anything is deleted, so a mistake in a page leaves the last build alone.
-priv fn read_site(conf: Config, at: Folders) -> Built needs { std.sys.Fs, std.sys.Clock } fails { Error } {
+priv fn read_site(conf: Config, at: Folders) -> Built needs { std.sys.Fs, std.sys.Clock, std.sys.Process } fails { Error } {
     let built = Built { pages: [], files: [] }
     let seen: Map<str, str> = Map.new()
     let entries = try { std.fs_ops.walk_dir(at.src)? } catch {
         std.sys.IoError { kind, .. } => fail err("cannot read ${at.src}: ${why(kind)}"),
     }
+    let times = commit_times(at.src)
     for entry in entries {
         if entry.is_dir || within(at.out, entry.path) { continue }
         let rel = below(at.src, entry.path)
         if !rel.ends_with(".md") { built.files.push(rel); continue }
-        let page = read_page(conf, at.src, entry.path, rel)?
+        let page = read_page(conf, at.src, entry.path, rel, times)?
         if seen.get_view(page.href) is .Some(other) { fail err("$other and $rel both make ${page.href}") }
         seen.insert(page.href.clone(), rel)
         if page.href == NOT_FOUND { built.not_found = .Some(page) } else { built.pages.push(page) }
@@ -108,7 +111,7 @@ priv fn sitemap(conf: Config, pages: Vec<Page>, today: str) -> str {
     out
 }
 
-pub fn build(cwd: str, conf: Config, verbose: bool) needs { std.sys.Fs, std.sys.Clock, std.sys.Stdio } fails { Error } {
+pub fn build(cwd: str, conf: Config, verbose: bool) needs { std.sys.Fs, std.sys.Clock, std.sys.Stdio, std.sys.Process } fails { Error } {
     let at = folders(cwd, conf)?
     let built = read_site(conf, at)?
     if std.sys.Fs.exists(at.out) ?? false {

@@ -71,7 +71,7 @@ priv fn snapshot(at: Folders) -> str needs { std.sys.Fs } {
 }
 
 /// Builds, serves, and builds again whenever something in `src` changes.
-pub fn dev(cwd: str, conf: Config, verbose: bool) needs { std.os.Libc, std.sys.Fs, std.sys.Stdio, std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error } {
+pub fn dev(cwd: str, conf: Config, verbose: bool) needs { std.os.Libc, std.sys.Fs, std.sys.Stdio, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Process } fails { Error } {
     let at = folders(cwd, conf)?
     let watcher = watch.Watch.open(watch.Config.new()) ?? fail err("cannot watch for changes")
     defer watch.Watch.close(move watcher)

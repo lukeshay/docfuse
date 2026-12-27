@@ -145,6 +145,30 @@ def test_build(tmp):
     check("links work without a url", 'href="/docfuse.css"' in read(root, "site/guide/start.html"))
 
 
+def test_dates(tmp):
+    root, _ = site(tmp, "dates")
+    def git(*args, date="2020-03-05T12:00:00"):
+        env = os.environ | {"GIT_AUTHOR_DATE": date, "GIT_COMMITTER_DATE": date, "GIT_CONFIG_GLOBAL": os.devnull}
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", *args], cwd=root, env=env, check=True, capture_output=True)
+    def dates():
+        code, _, err = run(root, "build")
+        assert code == 0, err
+        return [re.search("Last modified ([^<]+)<", read(root, f"site/{p}"))[1] for p in ["index.html", "guide/start.html", "the/end.html"]]
+    def today():
+        return f"{datetime.date.today().day} {datetime.date.today():%B %Y}"
+    git("init", "-q")
+    check("without commits, dates come from the files", dates() == [today()] * 3)
+    git("add", "docs/01-index.md", "docs/02-guide/01-start.md")
+    git("commit", "-qm", "one")
+    write(root, "docs/01-index.md", "---\ntitle: Home\n---\n\nTwo\n")
+    git("commit", "-qam", "two", date="2021-11-20T12:00:00")
+    got = dates()
+    check("dates come from Git, or the file if it isn't committed", got == ["20 November 2021", "5 March 2020", today()], got)
+    write(root, "docs/02-guide/01-start.md", "---\ntitle: Start\n---\n\nEdited\n")
+    got = dates()
+    check("or if it has changed since", got == ["20 November 2021", today(), today()], got)
+
+
 def test_mistakes(tmp):
     root, _ = site(tmp, "bad")
     run(root, "build")
@@ -217,7 +241,7 @@ def test_server(tmp):
 if __name__ == "__main__":
     tmp = os.path.realpath(tempfile.mkdtemp())
     try:
-        for test in [test_build, test_mistakes, test_init, test_server]:
+        for test in [test_build, test_dates, test_mistakes, test_init, test_server]:
             test(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

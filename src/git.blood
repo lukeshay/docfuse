@@ -1,0 +1,37 @@
+/// When each page last changed, from Git. A file's own date is no use on a build server, where every
+/// file has just been checked out.
+namespace docfuse
+
+/// The output of a Git command run in `dir`, or nothing if it fails or there's no Git.
+priv fn git(dir: str, args: Vec<str>) -> str needs { std.sys.Process } {
+    let cmd = std.sys.command("git")
+    std.sys.in_dir(mut cmd, dir)
+    std.sys.timeout(mut cmd, 10_000_000_000)
+    std.sys.arg(mut cmd, "-c")
+    std.sys.arg(mut cmd, "core.quotePath=off")
+    for a in args { std.sys.arg(mut cmd, a) }
+    let done = std.sys.Process.run(cmd) ?? return ""
+    done.stdout
+}
+
+/// Reads `git log`, newest first: a line with \u{1} and a time for each commit, then its files.
+pub fn parse_log(log: str) -> Map<str, i64> {
+    let out = Map.new<str, i64>()
+    let time: i64 = 0
+    for line in log.lines() {
+        if line.starts_with("\u{1}") { time = std.num.parse_i64(line[1..].trim()) ?? 0; continue }
+        if line.is_empty() || time == 0 { continue }
+        let path = "/$line"
+        if !out.contains(path) { out.insert(path, time) }
+    }
+    out
+}
+
+/// The time of the last commit to each file in `dir`, in seconds. Files with changes that aren't
+/// committed aren't in it, and nor is anything if `dir` isn't in a repository.
+pub fn commit_times(dir: str) -> Map<str, i64> needs { std.sys.Process } {
+    let times = parse_log(git(dir, ["log", "--format=%x01%ct", "--name-only", "--relative", "--no-renames", "--no-show-signature", "--", "."]))
+    if times.len() == 0 { return times }
+    for line in git(dir, ["diff", "--name-only", "--relative", "HEAD", "--", "."]).lines() { times.remove("/$line") }
+    times
+}

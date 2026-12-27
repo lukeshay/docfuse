@@ -59,7 +59,7 @@ pub fn parse_args(argv: Vec<str>) -> Args fails { Error } {
     Args { command: command ?? .Help, cwd, verbose }
 }
 
-bundle Needs = { std.os.Libc, std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Net, std.sys.Poll, std.sys.Clock }
+bundle Needs = { std.os.Libc, std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Process }
 
 priv fn say(text: str) needs { std.sys.Stdio } { std.sys.Stdio.write_out("$text\n") ?? () }
 

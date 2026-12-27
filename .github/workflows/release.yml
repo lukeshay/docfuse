@@ -165,6 +165,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          # For the date on each page.
+          fetch-depth: 0
       - uses: actions/download-artifact@v8
         with:
           name: docfuse-linux-x64
