@@ -33,6 +33,7 @@ Set any of these variables on `:root`. This changes the accent color and the hea
 | `--font-mono`     | Code font                                                |
 | `--content-width` | Widest that text gets                                    |
 | `--sidebar-width` | Sidebar width                                            |
+| `--toc-width`     | Width of the table of contents                           |
 | `--radius`        | Corner rounding                                          |
 
 ## Light and dark
@@ -64,6 +65,7 @@ These classes are on every page:
 | `.site-nav`      | Page list                           |
 | `.social-links`  | Links to your accounts              |
 | `.menu-button`   | Button for the list on small screens |
+| `.toc`           | Table of contents, if the page has headings for it |
 | `.content`       | Your Markdown                       |
 | `.page-links`    | Previous and next links             |
 | `.page-footer`   | Everything below the content        |

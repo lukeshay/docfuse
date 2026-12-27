@@ -59,6 +59,10 @@ Link to a page's address, not its Markdown file. Start from the page you're on:
 
 A heading's link is its text in lowercase, with dashes for spaces.
 
+## Table of contents
+
+On wide screens, each page lists its `##` and `###` headings on the right. A page without any has no list.
+
 ## Images and other files
 
 Anything in your docs folder that isn't Markdown is copied to the site as it is. For an image at `docs/images/logo.png`, a page in the main docs folder would use:

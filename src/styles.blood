@@ -20,6 +20,7 @@ pub const STYLES: str = r#"@layer docfuse {
 
     --content-width: 44rem;
     --sidebar-width: 16rem;
+    --toc-width: 14rem;
     --radius: 6px;
   }
 
@@ -139,6 +140,19 @@ pub const STYLES: str = r#"@layer docfuse {
   .social-links a { color: var(--muted); }
   .social-links a:hover { color: var(--text); }
 
+  /* The page's headings, only where there's room beside the content. */
+
+  .toc { display: none; }
+  .toc h2 { margin: 0 0 0.5rem; font: 650 1em/1.4 var(--font-heading); }
+  .toc ul { margin: 0; padding: 0; list-style: none; }
+  .toc a { display: block; padding-block: 0.25rem; color: var(--muted); text-decoration: none; overflow-wrap: anywhere; }
+  .toc a:hover { color: var(--text); }
+  .toc .toc-sub { padding-left: 1rem; }
+
+  /* Browsers without this just don't mark the heading being read. */
+  .toc { scroll-target-group: auto; }
+  .toc a:target-current { color: var(--accent); }
+
   /* The page. */
 
   .page { min-width: 0; max-width: calc(var(--content-width) + 2.5rem); margin-inline: auto; padding: 2rem 1.25rem 4rem; }
@@ -202,8 +216,28 @@ pub const STYLES: str = r#"@layer docfuse {
     .page { width: 100%; max-width: var(--content-width); margin: 0; padding: 3rem 0 5rem; }
   }
 
+  @media (min-width: 80rem) {
+    .layout {
+      grid-template-columns: var(--sidebar-width) minmax(0, 1fr) var(--toc-width);
+      gap: clamp(2rem, 4vw, 5rem);
+      max-width: calc(var(--sidebar-width) + var(--content-width) + var(--toc-width) + 14rem);
+    }
+
+    .toc {
+      display: block;
+      position: sticky;
+      top: 0;
+      align-self: start;
+      max-height: 100dvh;
+      padding: 3.25rem 0 3rem;
+      overflow-y: auto;
+      font-size: 0.875rem;
+      line-height: 1.4;
+    }
+  }
+
   @media print {
-    .sidebar, .page-links { display: none; }
+    .sidebar, .toc, .page-links { display: none; }
   }
 }
 "#

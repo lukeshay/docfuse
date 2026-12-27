@@ -86,6 +86,8 @@ def test_build(tmp):
     active = re.findall(r'href="([^"]+)" aria-current="page"', page)
     check("the nav marks the current page", active == ["/base/guide/start.html"], active)
     check("it links the pages before and after", re.findall(r'rel="(prev|next)" href="([^"]+)"', page) == [("prev", "/base/index.html"), ("next", "/base/the/end.html")], page)
+    check("it lists its headings", re.findall(r'<nav class="toc".*?</nav>', page, re.S) and '<li><a href="#go">Go</a></li>' in page, page)
+    check("a page without headings has no list", 'class="toc"' not in read(root, "site/index.html"))
     check("the first page has nothing before it", re.findall(r'rel="(prev|next)"', read(root, "site/index.html")) == ["next"])
     def cards(root, path="site/guide/start.html"):
         return dict(re.findall(r'<meta (?:name|property)="((?:og|twitter):[^"]+)" content="([^"]*)" />', read(root, path)))

@@ -110,11 +110,46 @@ priv fn page_link(site: Site, pages: Vec<Page>, i: u64, kind: str, label: str) -
     "            <a class=\"$kind\" rel=\"$kind\" href=\"${site.link(pages[i].href)}\"><span>$label</span>${escape(pages[i].title)}</a>\n"
 }
 
+/// Links to the `h2` and `h3` headings in a page's HTML, or nothing if it has none.
+pub fn toc(html: str) -> str {
+    let items = ""
+    let at: u64 = 0
+    loop {
+        let start = html.find_from("<h", at) ?? break
+        at = start + 2
+        let sub = html[start..].starts_with("<h3 id=\"")
+        if !sub && !html[start..].starts_with("<h2 id=\"") { continue }
+        let id_end = html.find_from("\"", start + 8) ?? break
+        let open = html.find_from(">", id_end) ?? break
+        let end = html.find_from(if sub { "</h3>" } else { "</h2>" }, open) ?? break
+        let mark = if sub { " class=\"toc-sub\"" } else { "" }
+        items.push("          <li$mark><a href=\"#${html[start + 8..id_end]}\">${without_tags(html[open + 1..end].clone()).trim()}</a></li>\n")
+        at = end
+    }
+    if items.is_empty() { return "" }
+    "      <nav class=\"toc\" aria-label=\"On this page\">\n        <h2>On this page</h2>\n        <ul>\n$items        </ul>\n      </nav>\n"
+}
+
+/// A heading can hold links, which can't go inside another link.
+priv fn without_tags(html: str) -> str {
+    let out = ""
+    let at: u64 = 0
+    loop {
+        let start = html.find_from("<", at) ?? break
+        let end = html.find_from(">", start) ?? break
+        out.push(html[at..start])
+        at = end + 1
+    }
+    out.push(html[at..])
+    out
+}
+
 /// The whole HTML of `pages[i]`.
 pub fn render(site: Site, pages: Vec<Page>, i: u64) -> str {
     let page = pages[i].clone()
     let nav = nav(site, pages, page.href)
     let social = social(site.social)
+    let toc = toc(page.html)
     let prev = if i > 0 { page_link(site, pages, i - 1, "prev", "Previous") } else { "" }
     let next = if i + 1 < pages.len() { page_link(site, pages, i + 1, "next", "Next") } else { "" }
     let home = if site.base.is_empty() { "/" } else { escape(site.base) }
@@ -158,7 +193,7 @@ $prev$next          </nav>
           <p class="last-modified">Last modified $modified</p>
         </footer>
       </div>
-    </div>
+$toc    </div>
   </body>
 </html>
 
