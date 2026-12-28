@@ -125,6 +125,52 @@ test "code is highlighted" {
     assert markdown("<pre><code class=\"language-js\"><b>let</b></code></pre>") == "${open}js\"><b>let</b></code></pre>\n"
 }
 
+/// Code with each colored part as `[kind:text]`, for reading in a test.
+priv fn painted(code: str, lang: str) -> str {
+    let html = highlight(code, lang, []) ?? "none"
+    unescape(html.replace("</span>", "]").replace("<span class=\"hl-", "[").replace("\">", ":"))
+}
+
+test "CSS is highlighted" {
+    assert painted("a:hover > .b, #c { color: #fff; margin: -1.5em auto; --x: var(--y) !important }", "css") == "[keyword:a][keyword::hover] > [keyword:.b], [keyword:#c] { [property:color]: [number:#fff]; [property:margin]: [number:-1.5em] auto; [property:--x]: [function:var]([property:--y]) [keyword:!important] }"
+    assert painted("@media (min-width: 10px) {\n  p::before { content: '}'; background: url(a;b.png) }\n}", "css") == "[keyword:@media] (min-width: [number:10px]) {\n  [keyword:p][keyword::][keyword::before] { [property:content]: [string:'}']; [property:background]: [function:url]([string:a;b.png]) }\n}"
+    assert painted("/* a\n b */\n@import \"x\";", "css") == "[comment:/* a]\n[comment: b */]\n[keyword:@import] [string:\"x\"];"
+    assert painted("// hi\n$$a: 1px;\n.b { &:hover { color: $$a } }", "scss") == "[comment:// hi]\n[property:$$a]: [number:1px];\n[keyword:.b] { [keyword:&][keyword::hover] { [property:color]: [property:$$a] } }"
+}
+
+test "HTML is highlighted" {
+    assert painted("<!doctype html>\n<a href=\"x>y\" hidden data-a=b>1 < 2 &amp; 3</a><br/>", "html") == "[comment:<!doctype html>]\n<[keyword:a] [property:href]=[string:\"x>y\"] [property:hidden] [property:data-a]=[string:b]>1 < 2 [number:&amp;] 3</[keyword:a]><[keyword:br]/>"
+    assert painted("<style>a { top: 0 }</style>\n<script>\nlet a\n</script>", "html") == "<[keyword:style]>[keyword:a] { [property:top]: [number:0] }</[keyword:style]>\n<[keyword:script]>\n[keyword:let] a\n</[keyword:script]>"
+    assert painted("<!-- a\nb", "xml") == "[comment:<!-- a]\n[comment:b]"
+}
+
+test "Markdown is highlighted" {
+    assert painted("---\ntitle: a\n---\n\n# Hi\n\n- a `b` [c](d.md)\n1. e\n\n> f\n", "md") == "[comment:---]\n[property:title]: a\n[comment:---]\n\n[keyword:# Hi]\n\n[number:-] a [string:`b`] [c]([property:d.md])\n[number:1.] e\n\n[comment:> ]f\n"
+    assert painted("```js x\nlet a\n```\n<b c>\n#no", "markdown") == "[comment:```js x]\n[keyword:let] a\n[comment:```]\n<[keyword:b] [property:c]>\n#no"
+    assert painted("```\n# a", "md") == "[comment:```]\n# a"
+}
+
+test "unfinished code is still highlighted" {
+    for lang in ["css", "scss", "html", "markdown"] {
+        for code in ["", "<", "</", "<a", "<a b=", "<a b=\"", "<!--", "<script>", "<style>a{", "&", "&#", "a{", "a{b:", "a{b:url(", "a{b:'", "a{b:'\\", "/*", "@", "#", "!", "`", "``a`", "[", "[a](", "[a](b", "\\", "---\n", "---\n---", "```", "```css\n", "\u{e9}<\u{e9} \u{e9}=\u{e9}>", "\u{e9}{\u{e9}:\u{e9}'\u{e9}", "\\\u{e9}`\u{e9}`", "'\\\u{e9}", "a{b:'\\\u{e9}'}"] {
+            assert plain_code(highlight(code, lang, []) ?? "none") == code
+        }
+    }
+}
+
+/// The code in some highlighted HTML.
+priv fn plain_code(html: str) -> str {
+    let out = ""
+    let at: u64 = 0
+    loop {
+        let start = html.find_from("<", at) ?? break
+        out.push(html[at..start])
+        at = (html.find_from(">", start) ?? break) + 1
+    }
+    out.push(html[at..])
+    unescape(out)
+}
+
 test "highlighted code can link names" {
     let links: Vec<(str, str)> = [("F", "/f?a&b"), ("Fo", "/fo"), ("a.b", "/ab")]
     assert (highlight("$$$$F $$$$Fo $$$$X 'x $$$$F'\n$$$$a.b", "text", links) ?? "none") == "none"

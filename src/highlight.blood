@@ -2,8 +2,9 @@
 namespace docfuse
 
 /// The name `syntax` has for a language, or nothing if it can't be highlighted.
-priv fn lexer_name(lang: str) -> str {
+pub fn lexer_name(lang: str) -> str {
     let name = lang.lower()
+    if !web_language(name).is_empty() { return web_language(name) }
     match name {
         "ini" | "dotenv" => "toml",
         // Close enough: common keywords, strings, numbers and comments.
@@ -52,14 +53,30 @@ pub fn highlight(source: str, lang: str, links: Vec<(str, str)>) -> Option<str> 
     }
     code.push(source[at..])
 
-    let lexer = syntax.start(name)
+    let web = !web_language(name).is_empty()
+    let lexer = syntax.start(if web { "generic" } else { name })
+    let parts = if web { web_spans(code, name) } else { [] }
+    let part: u64 = 0
     let spans: Vec<syntax.Span> = []
     let out = ""
     let line: u64 = 0
     let next: u64 = 0
     while line < code.len() {
         let end = code.find_from("\n", line) ?? code.len()
-        syntax.lex_line(mut lexer, code[line..end], mut spans)
+        if web {
+            spans = []
+            let at = line
+            while part < parts.len() && parts[part].start < end {
+                let s = parts[part]
+                if s.start > at { spans.push(syntax.Span { start: at - line, end: s.start - line, tone: .Plain }) }
+                spans.push(syntax.Span { start: s.start - line, end: s.end - line, tone: s.tone })
+                at = s.end
+                part += 1
+            }
+            if at < end { spans.push(syntax.Span { start: at - line, end: end - line, tone: .Plain }) }
+        } else {
+            syntax.lex_line(mut lexer, code[line..end], mut spans)
+        }
         for span in spans {
             // A link can start or end inside a span, so cut the span there.
             let from = line + span.start

@@ -1,0 +1,303 @@
+/// Colors for CSS, HTML and Markdown, which the `syntax` package doesn't have.
+namespace docfuse
+
+/// The parts of some code that have a color, in order, each within one line. The rest is between them.
+priv struct Paint { spans: Vec<syntax.Span>, code: str }
+
+/// Colors `start..end`, a line at a time.
+priv fn Paint.add(mut p: Paint, start: u64, end: u64, tone: syntax.Tone) {
+    let at = start
+    while at < end {
+        let stop = std.num.min(p.code.find_from("\n", at) ?? end, end)
+        if stop > at { p.spans.push(syntax.Span { start: at, end: stop, tone }) }
+        at = stop + 1
+    }
+}
+
+/// The name of a language here, or nothing if it isn't one.
+pub fn web_language(name: str) -> str {
+    match name {
+        "css" | "scss" | "less" => name.clone(),
+        "html" | "htm" | "xhtml" | "xml" | "svg" | "vue" | "svelte" => "html",
+        "markdown" | "md" | "mdx" => "markdown",
+        _ => "",
+    }
+}
+
+/// The colored parts of `code` in a language that `web_language` knows.
+pub fn web_spans(code: str, lang: str) -> Vec<syntax.Span> {
+    let p = Paint { spans: [], code: code.clone() }
+    match lang {
+        "html" => paint_html(mut p, 0, code.len()),
+        "markdown" => paint_markdown(mut p),
+        _ => paint_css(mut p, 0, code.len(), lang != "css"),
+    }
+    p.spans
+}
+
+priv fn is_word(c: u8) -> bool { (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c >= 128 }
+priv fn is_number(c: u8) -> bool { c >= '0' && c <= '9' }
+priv fn is_blank(c: u8) -> bool { c == ' ' || c == '\t' || c == '\n' || c == '\r' }
+
+/// Whether `text` is at `at`, which can be in the middle of a character.
+priv fn at_text(code: str, at: u64, text: str) -> bool {
+    if at + text.len() > code.len() { return false }
+    for i in 0..text.len() { if code.byte(at + i) != text.byte(i) { return false } }
+    true
+}
+
+/// Where `text` is from `at`, or `end` if it isn't before that.
+priv fn seek(code: str, text: str, at: u64, end: u64) -> u64 { std.num.min(code.find_from(text, at) ?? end, end) }
+
+/// Past the end of the string that starts at `at`. One without an end stops with its line.
+priv fn string_end(code: str, at: u64, end: u64) -> u64 {
+    let quote = code.byte(at)
+    let i = at + 1
+    while i < end && code.byte(i) != quote && code.byte(i) != '\n' { i += if code.byte(i) == '\\' { 2 } else { 1 } }
+    std.num.min(if i < end && code.byte(i) == quote { i + 1 } else { i }, end)
+}
+
+/// Colors code that `syntax` knows, such as the script in a page.
+priv fn paint_known(mut p: Paint, start: u64, end: u64, lang: str) {
+    let lexer = syntax.start(lang)
+    let code = p.code.clone()
+    let line = start
+    while line < end {
+        let stop = seek(code, "\n", line, end)
+        let spans: Vec<syntax.Span> = []
+        syntax.lex_line(mut lexer, code[line..stop], mut spans)
+        for s in spans { p.add(line + s.start, line + s.end, s.tone) }
+        line = stop + 1
+    }
+}
+
+/// `nested` is for SCSS and Less, which also have `//` comments and variables.
+priv fn paint_css(mut p: Paint, start: u64, end: u64, nested: bool) {
+    let code = p.code.clone()
+    let at = start
+    // What this part is: a selector, a property, or the value after its colon.
+    let fresh = true
+    let selector = false
+    let property = false
+    while at < end {
+        let c = code.byte(at)
+        if at_text(code, at, "/*") {
+            let stop = std.num.min(seek(code, "*/", at + 2, end) + 2, end)
+            p.add(at, stop, .Comment)
+            at = stop
+            continue
+        }
+        if nested && at_text(code, at, "//") {
+            let stop = seek(code, "\n", at, end)
+            p.add(at, stop, .Comment)
+            at = stop
+            continue
+        }
+        if is_blank(c) { at += 1; continue }
+        if c == '{' || c == '}' || c == ';' { fresh = true; at += 1; continue }
+        if fresh {
+            fresh = false
+            selector = c != '@' && ends_with_brace(code, at, end)
+            property = !selector && c != '@'
+        }
+        if c == '"' || c == '\'' {
+            let stop = string_end(code, at, end)
+            p.add(at, stop, .StringLit)
+            at = stop
+            continue
+        }
+        if c == ':' && !selector { property = false; at += 1; continue }
+        let stop = at + 1
+        if is_word(c) || c == '.' || c == '#' || c == '&' || c == ':' || c == '@' || c == '!' || c == '$' { while stop < end && is_word(code.byte(stop)) { stop += 1 } }
+        let next = if stop < end { code.byte(stop) } else { ' ' }
+        if c == '@' || c == '!' {
+            p.add(at, stop, .Keyword)
+        } else if c == '$' && nested {
+            p.add(at, stop, .Property)
+        } else if selector {
+            // Combinators such as `>` stay plain.
+            if is_word(c) || c == '.' || c == '#' || c == '&' || c == ':' || c == '*' { p.add(at, stop, .Keyword) }
+        } else if property {
+            if is_word(c) { p.add(at, stop, .Property) }
+        } else if c == '#' {
+            p.add(at, stop, .Number)
+        } else if is_number(c) || ((c == '.' || c == '-' || c == '+') && at + 1 < end && (is_number(code.byte(at + 1)) || code.byte(at + 1) == '.')) {
+            while stop < end && (is_word(code.byte(stop)) || code.byte(stop) == '.' || code.byte(stop) == '%') { stop += 1 }
+            p.add(at, stop, .Number)
+        } else if is_word(c) {
+            // Custom properties, and functions.
+            if at_text(code, at, "--") { p.add(at, stop, .Property) } else if next == '(' {
+                p.add(at, stop, .Function)
+                // An address without quotes can have anything in it.
+                if code[at..stop] == "url" && stop + 1 < end && code.byte(stop + 1) != '"' && code.byte(stop + 1) != '\'' {
+                    let close = seek(code, ")", stop, end)
+                    p.add(stop + 1, close, .StringLit)
+                    stop = close
+                }
+            }
+        }
+        at = stop
+    }
+}
+
+/// Whether a `{` comes before the next `;` or `}`, which makes what's here a selector.
+priv fn ends_with_brace(code: str, from: u64, end: u64) -> bool {
+    let at = from
+    while at < end {
+        let c = code.byte(at)
+        if c == '"' || c == '\'' { at = string_end(code, at, end); continue }
+        if at_text(code, at, "/*") { at = seek(code, "*/", at + 2, end) + 2; continue }
+        if c == '{' { return at == 0 || code.byte(at - 1) != '#' }
+        if c == ';' || c == '}' { return false }
+        at += 1
+    }
+    false
+}
+
+priv fn paint_html(mut p: Paint, start: u64, end: u64) {
+    let code = p.code.clone()
+    let at = start
+    while at < end {
+        let c = code.byte(at)
+        if c == '&' {
+            let stop = at + 1
+            while stop < end && (is_word(code.byte(stop)) || code.byte(stop) == '#') { stop += 1 }
+            if stop < end && code.byte(stop) == ';' && stop > at + 1 { p.add(at, stop + 1, .Constant); stop += 1 }
+            at = stop
+            continue
+        }
+        if c != '<' { at += 1; continue }
+        if at_text(code, at, "<!--") {
+            let stop = std.num.min(seek(code, "-->", at + 4, end) + 3, end)
+            p.add(at, stop, .Comment)
+            at = stop
+            continue
+        }
+        if at_text(code, at, "<!") || at_text(code, at, "<?") {
+            let stop = std.num.min(seek(code, ">", at, end) + 1, end)
+            p.add(at, stop, .Comment)
+            at = stop
+            continue
+        }
+        let name = if at + 1 < end && code.byte(at + 1) == '/' { at + 2 } else { at + 1 }
+        let stop = name
+        while stop < end && (is_word(code.byte(stop)) || code.byte(stop) == ':' || code.byte(stop) == '.') { stop += 1 }
+        if stop == name { at += 1; continue }
+        p.add(name, stop, .Keyword)
+        let tag = code[name..stop].lower()
+        let opens = name == at + 1
+        at = stop
+        let value = false
+        while at < end && code.byte(at) != '>' {
+            let a = code.byte(at)
+            if a == '"' || a == '\'' {
+                // Values can go over more than one line.
+                let close = std.num.min(seek(code, code[at..at + 1].clone(), at + 1, end) + 1, end)
+                p.add(at, close, .StringLit)
+                at = close
+                value = false
+                continue
+            }
+            if a == '=' { value = true; at += 1; continue }
+            if is_blank(a) || a == '/' && !value { at += 1; continue }
+            let last = at + 1
+            while last < end && !is_blank(code.byte(last)) && code.byte(last) != '>' && (value || (code.byte(last) != '=' && code.byte(last) != '/')) { last += 1 }
+            p.add(at, last, if value { .StringLit } else { .Property })
+            value = false
+            at = last
+        }
+        at = std.num.min(at + 1, end)
+        if !opens || (tag != "script" && tag != "style") { continue }
+        let close = seek(code, "</$tag", at, end)
+        if tag == "style" { paint_css(mut p, at, close, false) } else { paint_known(mut p, at, close, "js") }
+        at = close
+    }
+}
+
+priv fn paint_markdown(mut p: Paint) {
+    let code = p.code.clone()
+    let end = code.len()
+    let at: u64 = 0
+    // Settings at the top.
+    if code.starts_with("---\n") && code[3..].contains("\n---") {
+        let close = code.find_from("\n---", 3) ?? end
+        p.add(0, 3, .Comment)
+        paint_known(mut p, 4, close, "yaml")
+        p.add(close + 1, close + 4, .Comment)
+        at = close + 4
+    }
+    while at < end {
+        let stop = seek(code, "\n", at, end)
+        let from = at
+        while from < stop && (is_blank(code.byte(from)) || code.byte(from) == '>') { from += 1 }
+        if from > at && code[at..from].contains(">") { p.add(at, from, .Comment) }
+        let line = code[from..stop]
+        at = stop + 1
+        if line.starts_with("```") || line.starts_with("~~~") {
+            p.add(from, stop, .Comment)
+            let mark = line[0..1]
+            let ticks: u64 = 0
+            while ticks < line.len() && line[ticks..].starts_with(mark) { ticks += 1 }
+            // It ends at a line with at least as many, and nothing else.
+            let inside = at
+            let close = at
+            let after = end
+            while close < end {
+                let last = seek(code, "\n", close, end)
+                let text = code[close..last].trim()
+                if text.starts_with(line[0..ticks]) && text.replace(mark, "").is_empty() { after = last; break }
+                close = last + 1
+            }
+            close = std.num.min(close, end)
+            let word: str = line[ticks..].trim().split(" ")[0].clone()
+            let lang = lexer_name(word)
+            if web_language(lang) == "html" { paint_html(mut p, inside, close) }
+            else if web_language(lang) == "css" { paint_css(mut p, inside, close, false) }
+            else if web_language(lang).is_empty() && !lang.is_empty() { paint_known(mut p, inside, close, lang) }
+            p.add(close, after, .Comment)
+            at = after + 1
+            continue
+        }
+        let hashes: u64 = 0
+        while hashes < line.len() && line.byte(hashes) == '#' { hashes += 1 }
+        if hashes > 0 && hashes < 7 && (hashes == line.len() || line.byte(hashes) == ' ') { p.add(from, stop, .Keyword); continue }
+        if line.starts_with("<") && line.len() > 1 && (is_word(line.byte(1)) || line.byte(1) == '/' || line.byte(1) == '!') {
+            let last = if line.starts_with("<!--") { std.num.min(seek(code, "-->", from, end) + 3, end) } else { stop }
+            paint_html(mut p, from, last)
+            at = std.num.max(at, last)
+            continue
+        }
+        let digits: u64 = 0
+        while digits < line.len() && is_number(line.byte(digits)) { digits += 1 }
+        let marker: u64 = if line.starts_with("- ") || line.starts_with("* ") || line.starts_with("+ ") { 1 } else if digits > 0 && line[digits..].starts_with(". ") { digits + 1 } else { 0 }
+        p.add(from, from + marker, .Number)
+        paint_inline(mut p, from + marker, stop)
+    }
+}
+
+/// Code, links and pictures in a line of Markdown.
+priv fn paint_inline(mut p: Paint, start: u64, end: u64) {
+    let code = p.code.clone()
+    let at = start
+    while at < end {
+        let c = code.byte(at)
+        if c == '\\' { at += 2; continue }
+        if c == '`' {
+            let ticks = at
+            while ticks < end && code.byte(ticks) == '`' { ticks += 1 }
+            let close = seek(code, code[at..ticks].clone(), ticks, end)
+            if close < end { let last = close + (ticks - at); p.add(at, last, .StringLit); at = last } else { at = ticks }
+            continue
+        }
+        if c == '[' {
+            let middle = seek(code, "](", at, end)
+            let close = seek(code, ")", middle, end)
+            if middle < end && close < end {
+                p.add(middle + 2, close, .Property)
+                at = close + 1
+                continue
+            }
+        }
+        at += 1
+    }
+}
