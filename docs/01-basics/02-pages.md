@@ -97,6 +97,36 @@ To match text that varies, use a regular expression between slashes, such as `/i
 
 All of this works in any language, and `mark=` is the same as leaving out `ins=` or `del=`. It's the syntax that [Starlight](https://starlight.astro.build/guides/authoring-content/#expressive-code-features) uses.
 
+To name the file that code is in, or anything else, give it a title:
+
+````markdown
+```js title="src/greet.js"
+let answer = 42;
+```
+````
+
+```js title="src/greet.js"
+let answer = 42;
+```
+
+To show a change in a language's own colors, use `diff` with `lang`. The `+` and `-` aren't copied with the code:
+
+````markdown
+```diff lang="js"
+  function greet(name) {
+-   return "Hello " + name;
++   return `Hello ${name}!`;
+  }
+```
+````
+
+```diff lang="js"
+  function greet(name) {
+-   return "Hello " + name;
++   return `Hello ${name}!`;
+  }
+```
+
 Each code block has a button to copy it. Browsers only allow this on `https://` sites and `localhost`.
 
 To make something stand out, use one of GitHub's callouts:
