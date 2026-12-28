@@ -300,6 +300,8 @@ def test_server(tmp):
         }.items():
             got = get(port, path)[:2]
             check(f"GET {path} gives {want[0]}", got == want or got[0] == want[0] == 404, got)
+        write(root, "docs/llms.txt", "# Docs\n\n- [Start](https://example.com/base/guide/start.html): caf\u00e9 & <more>\n")
+        check("llms.txt is served as it is", until(lambda: get(port, "/base/llms.txt")[:2] == (200, "text/plain; charset=utf-8")) and get(port, "/base/llms.txt")[2] == read(root, "docs/llms.txt").encode() == read(root, "site/llms.txt").encode())
         write(root, "docs/404.md", "---\ntitle: Lost\n---\n\n# Not here\n")
         check("a missing page gives the site's own 404", until(lambda: b"Not here" in get(port, "/base/nope")[2]) and get(port, "/base/a/nope")[:2] == (404, "text/html; charset=utf-8"))
         check("HEAD has no body", get(port, "/base/", "HEAD")[::2] == (200, b""))

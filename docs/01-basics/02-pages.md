@@ -274,6 +274,10 @@ It has the sidebar like any other page, but isn't listed in it. GitHub Pages and
 
 It can appear at any address, so link to Markdown files as usual, and start the address of an image with `/` and your site's path, such as `/my-docs/images/lost.png`.
 
+## llms.txt
+
+[`llms.txt`](https://llmstxt.org) is a file that tells AI tools what's in your docs. To have one, write it and put it at the top of your docs folder. It's copied as it is, so it's at `/llms.txt` on your site, and so is `llms-full.txt` if you add that.
+
 ## Link cards
 
 When someone shares a page in a chat app or on social media, the app shows a card with the page's title and description. To add a picture, put it in your docs folder and set `image` to its path from there:
