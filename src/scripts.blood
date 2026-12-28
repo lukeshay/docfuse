@@ -6,6 +6,38 @@ namespace docfuse
 pub const COLOR_MODE_SCRIPT: str = r#"try { const mode = localStorage.getItem("docfuse-color-mode"); if (mode === "light" || mode === "dark") document.documentElement.dataset.colorMode = mode; } catch {}"#
 
 pub const SCRIPT: str = r#"(() => {
+  // Tabs work without this. It keeps the ones with the same `syncKey` on the same tab, here and on other
+  // pages, and shows the tab that a link goes into.
+  const showTab = (tabs, label) => {
+    for (const input of tabs.querySelectorAll(":scope > input")) if (input.nextElementSibling.textContent === label) input.checked = true;
+  };
+  const synced = [...document.querySelectorAll(".tabs[data-sync]")];
+  for (const tabs of synced) {
+    const key = `docfuse-tabs-${tabs.dataset.sync}`;
+    try { showTab(tabs, localStorage.getItem(key)); } catch {}
+    tabs.addEventListener("change", (event) => {
+      if (event.target.parentElement !== tabs) return;
+      const label = event.target.nextElementSibling.textContent;
+      const top = tabs.getBoundingClientRect().top;
+      for (const other of synced) if (other.dataset.sync === tabs.dataset.sync) showTab(other, label);
+      // Ones above can change height. Keep this one where it was.
+      scrollBy({ top: tabs.getBoundingClientRect().top - top, behavior: "instant" });
+      try { localStorage.setItem(key, label); } catch {}
+    });
+  }
+  const showTarget = () => {
+    let target;
+    try { target = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch {}
+    let hidden = false;
+    for (let tab = target?.closest(".tab"); tab; tab = tab.parentElement.closest(".tab")) {
+      const input = tab.previousElementSibling?.previousElementSibling;
+      if (input && !input.checked) { input.checked = true; hidden = true; }
+    }
+    if (hidden) target.scrollIntoView();
+  };
+  addEventListener("hashchange", showTarget);
+  showTarget();
+
   // Browsers only allow copying on https:// and localhost.
   if (navigator.clipboard) {
     for (const code of document.querySelectorAll(".codeblock > code")) {

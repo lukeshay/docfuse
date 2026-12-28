@@ -111,6 +111,54 @@ To make something stand out, use one of GitHub's callouts:
 
 The kinds are `NOTE`, `TIP`, `IMPORTANT`, `WARNING` and `CAUTION`.
 
+## Tabs
+
+To show one of several versions at a time, such as the command for each package manager, use tabs:
+
+````markdown
+<Tabs syncKey="pkg">
+<TabItem label="npm">
+
+```bash
+npm install my-project
+```
+
+</TabItem>
+<TabItem label="pnpm">
+
+```bash
+pnpm add my-project
+```
+
+</TabItem>
+</Tabs>
+````
+
+<Tabs syncKey="pkg">
+<TabItem label="npm">
+
+```bash
+npm install my-project
+```
+
+</TabItem>
+<TabItem label="pnpm">
+
+```bash
+pnpm add my-project
+```
+
+</TabItem>
+</Tabs>
+
+A tab can hold any Markdown. Leave a blank line after each `<TabItem>` and before each `</TabItem>`, and don't indent what's between them.
+
+Tabs with the same `syncKey` change together, and the reader's browser remembers the choice for other pages. Leave it out if the tabs have nothing to do with each other.
+
+This is how [Starlight](https://starlight.astro.build/components/tabs/) writes tabs too. In other places, such as GitHub, the contents show one after another, without the labels.
+
+## HTML
+
 HTML in a page is published as you wrote it, so only build docs from people you trust.
 
 ## Links

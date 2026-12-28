@@ -65,6 +65,18 @@ test "lines of code can be highlighted" {
     assert markdown("```a b``` {1} c") == "<p><code>a b</code> {1} c</p>\n"
 }
 
+test "tabs work without a script" {
+    let out = markdown("<Tabs syncKey=\"k\">\n<TabItem label=\"A &amp; b\">\n\n*x*\n\n</TabItem>\n<TabItem label='C' icon=\"y\">\n\ny\n</TabItem>\n</Tabs>\n\nz\n")
+    assert out == "<div class=\"tabs\" data-sync=\"k\">\n<input type=\"radio\" name=\"tabs-1\" id=\"tabs-1-1\" checked /><label for=\"tabs-1-1\">A &amp; b</label>\n<div class=\"tab\">\n<p><em>x</em></p>\n</div>\n<input type=\"radio\" name=\"tabs-1\" id=\"tabs-1-2\" /><label for=\"tabs-1-2\">C</label>\n<div class=\"tab\">\n<p>y</p>\n</div>\n</div>\n<p>z</p>\n"
+    // On single lines, with and without blank lines around them.
+    assert markdown("<Tabs>\n<TabItem label=\"A\">x</TabItem>\n</Tabs>") == markdown("<Tabs>\n\n<TabItem label=\"A\">x</TabItem>\n\n</Tabs>")
+    // Inside each other, and in code.
+    let nested = markdown("<Tabs>\n<TabItem label=\"A\">\n\n<Tabs>\n<TabItem>\n\nx\n\n</TabItem>\n</Tabs>\n\n</TabItem>\n<TabItem label=\"B\">\n\ny\n\n</TabItem>\n</Tabs>")
+    assert nested.contains("tabs-2-2\">B</label>") && nested.contains("tabs-1-1\">Tab 1</label>") && !nested.contains("Tab>") && !nested.contains("TabItem")
+    assert markdown("`<Tabs>`\n\n    <Tabs></Tabs>\n").contains("&lt;Tabs&gt;&lt;/Tabs&gt;")
+    assert markdown("a\n\n</Tabs>\n").contains("</Tabs>")
+}
+
 test "text in code can be highlighted" {
     assert marked("\"a\" ins='b c' del=/d+/", "a b c a ddd") == "<mark class=\"text-mark\">a</mark> <ins class=\"text-ins\">b c</ins> <mark class=\"text-mark\">a</mark> <del class=\"text-del\">ddd</del>"
     // Characters that HTML or Markdown would change, and more than one byte.

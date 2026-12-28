@@ -27,7 +27,7 @@ pub fn markdown(source: str) -> str {
         at = end
     }
     out.push(html[at..])
-    ungap(out)
+    tabs(ungap(out))
 }
 
 /// The inside of a code block, whose tag is `tag`.
