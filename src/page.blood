@@ -27,6 +27,7 @@ pub struct Page {
     pub modified: std.time.DateTime
     /// The Markdown file it came from, from the root of `src`, such as `/01-basics/02-pages.md`.
     pub source: str = ""
+    pub draft: bool = false
 }
 
 pub struct Site {
@@ -106,8 +107,9 @@ priv fn nav(site: Site, pages: Vec<Page>, current: str) -> str {
         out.push("            <ul>\n")
         for p in pages {
             if p.section != section { continue }
+            let draft = if p.draft { " <span class=\"draft\">Draft</span>" } else { "" }
             let mark = if p.href == current { " aria-current=\"page\"" } else { "" }
-            out.push("              <li><a href=\"${site.link(p.href)}\"$mark>${escape(p.title)}</a></li>\n")
+            out.push("              <li><a href=\"${site.link(p.href)}\"$mark>${escape(p.title)}$draft</a></li>\n")
         }
         out.push("            </ul>\n          </section>\n")
     }

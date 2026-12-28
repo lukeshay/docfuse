@@ -18,6 +18,8 @@ pub struct Built {
     pub not_found: Option<Page> = .None
     /// Everything that isn't Markdown, copied as it is. From the root of the site.
     pub files: Vec<str>
+    /// The pages left out for being drafts.
+    pub drafts: Vec<str> = []
 }
 
 priv fn is_digit(c: u8) -> bool { c >= '0' && c <= '9' }
@@ -68,11 +70,12 @@ priv fn read_page(conf: Config, src: str, path: str, rel: str, times: Map<str, i
         image,
         modified: local_time(changed),
         source: rel.clone(),
+        draft: doc.matter.draft,
     }
 }
 
 /// Reads all of `src` before anything is deleted, so a mistake in a page leaves the last build alone.
-priv fn read_site(conf: Config, at: Folders) -> Built needs { std.sys.Fs, std.sys.Clock, std.sys.Process } fails { Error } {
+priv fn read_site(conf: Config, at: Folders, drafts: bool) -> Built needs { std.sys.Fs, std.sys.Clock, std.sys.Process } fails { Error } {
     let built = Built { pages: [], files: [] }
     let seen: Map<str, str> = Map.new()
     let entries = try { std.fs_ops.walk_dir(at.src)? } catch {
@@ -84,6 +87,7 @@ priv fn read_site(conf: Config, at: Folders) -> Built needs { std.sys.Fs, std.sy
         let rel = below(at.src, entry.path)
         if !rel.ends_with(".md") { built.files.push(rel); continue }
         let page = read_page(conf, at.src, entry.path, rel, times)?
+        if page.draft && !drafts { built.drafts.push(rel); continue }
         if seen.get_view(page.href) is .Some(other) { fail err("$other and $rel both make ${page.href}") }
         seen.insert(page.href.clone(), rel)
         if page.href == NOT_FOUND { built.not_found = .Some(page) } else { built.pages.push(page) }
@@ -111,9 +115,10 @@ priv fn sitemap(conf: Config, pages: Vec<Page>, today: str) -> str {
     out
 }
 
-pub fn build(cwd: str, conf: Config, verbose: bool) needs { std.sys.Fs, std.sys.Clock, std.sys.Stdio, std.sys.Process } fails { Error } {
+/// Builds the site. `drafts` is whether to put drafts in it.
+pub fn build(cwd: str, conf: Config, verbose: bool, drafts: bool) needs { std.sys.Fs, std.sys.Clock, std.sys.Stdio, std.sys.Process } fails { Error } {
     let at = folders(cwd, conf)?
-    let built = read_site(conf, at)?
+    let built = read_site(conf, at, drafts)?
     let links = Map.new<str, str>()
     for p in built.pages { links.insert(p.source.clone(), p.href.clone()) }
     let site = Site { name: conf.name.clone(), url: conf.url.clone(), base: conf.base_path(), twitter: conf.twitter.clone(), social: conf.social.clone(), custom_css: built.files.contains(CUSTOM_CSS), files: built.files.clone(), edit_url: conf.edit_url.clone() }
@@ -127,7 +132,10 @@ pub fn build(cwd: str, conf: Config, verbose: bool) needs { std.sys.Fs, std.sys.
         let all: Vec<Page> = built.pages.clone()
         if built.not_found is .Some(page) { all.push(page.clone()) }
         let broken = broken_links(site, all, built.files)
-        if !broken.is_empty() { fail err("some links go nowhere:\n  ${std.text.join(broken, "\n  ")}") }
+        if !broken.is_empty() {
+            let note = if built.drafts.is_empty() { "" } else { "\nThese pages are drafts, so they aren't in the site:\n  ${std.text.join(built.drafts, "\n  ")}" }
+            fail err("some links go nowhere:\n  ${std.text.join(broken, "\n  ")}$note")
+        }
     }
     if std.sys.Fs.exists(at.out) ?? false {
         std.sys.Fs.remove_tree(at.out) ?? fail err("cannot empty ${at.out}")

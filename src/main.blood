@@ -82,7 +82,7 @@ priv fn run() needs { Needs } fails { Error } {
         .Serve => serve(cwd, conf, a.verbose)?,
         .Dev => dev(cwd, conf, a.verbose)?,
         _ => {
-            build(cwd, conf, a.verbose)?
+            build(cwd, conf, a.verbose, false)?
             say("Built the docs in ${conf.src} to ${conf.out}")
         },
     }

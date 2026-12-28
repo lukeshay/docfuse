@@ -36,10 +36,19 @@ description: Get everything ready.
 | `description` | Summary for search engines and link previews. Defaults to the one in `docfuse.toml` |
 | `image`       | Picture for the page's link card. See [Link cards](#link-cards)                     |
 | `path`        | Address to use instead of the one from the file name, such as `help/faq.html`      |
+| `draft`       | `true` leaves the page out of your site. See [Drafts](#drafts)                      |
 
 The settings are YAML. You can also use TOML between two `+++` lines, or JSON between two `;;;` lines.
 
 The title isn't shown on the page itself, so start with a heading.
+
+## Drafts
+
+To work on a page before it's ready, add `draft: true` to its front matter. `docfuse dev` shows it, marked as a draft in the sidebar, and `docfuse build` leaves it out.
+
+A link to a draft goes nowhere once it's left out, so it stops the build until you publish the page or remove the link.
+
+`docfuse dev` and `docfuse build` use the same output folder. Run `docfuse build` before you publish, so that no drafts are in it.
 
 ## Markdown
 

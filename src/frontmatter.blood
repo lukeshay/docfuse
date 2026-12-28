@@ -7,6 +7,8 @@ pub struct Matter {
     pub path: str = ""
     pub section: str = ""
     pub image: str = ""
+    /// Only shown by `docfuse dev`.
+    pub draft: bool = false
 }
 
 pub struct Doc {
@@ -46,13 +48,23 @@ pub fn parse_doc(source: str) -> Doc fails { Error } {
 
 priv fn from_toml(head: str) -> Matter fails { Error } {
     let v = try { toml.parse(head)? } catch { toml.Error { line, msg, .. } => fail err("front matter line $line: $msg") }
-    Matter { title: text(v, "title", "")?, description: text(v, "description", "")?, path: text(v, "path", "")?, section: text(v, "section", "")?, image: text(v, "image", "")? }
+    let draft = false
+    if v.get("draft").is_some() { draft = v.get_bool("draft") ?? fail err("front matter: draft must be true or false") }
+    Matter { draft, title: text(v, "title", "")?, description: text(v, "description", "")?, path: text(v, "path", "")?, section: text(v, "section", "")?, image: text(v, "image", "")? }
 }
 
 /// JSON is also YAML.
 priv fn from_yaml(head: str) -> Matter fails { Error } {
     let doc = try { yaml.parse(head)? } catch { yaml.Error { line, msg, .. } => fail err("front matter line $line: $msg") }
-    Matter { title: field(doc, "title")?, description: field(doc, "description")?, path: field(doc, "path")?, section: field(doc, "section")?, image: field(doc, "image")? }
+    Matter { draft: flag(doc, "draft")?, title: field(doc, "title")?, description: field(doc, "description")?, path: field(doc, "path")?, section: field(doc, "section")?, image: field(doc, "image")? }
+}
+
+priv fn flag(doc: yaml.Doc, key: str) -> bool fails { Error } {
+    let map = doc.root_id() ?? return false
+    let found = doc.get(map, key) ?? return false
+    let node = doc.resolve(found) ?? fail err("front matter: bad alias for $key")
+    if doc.is_null(node) { return false }
+    doc.as_bool(node) ?? fail err("front matter: $key must be true or false")
 }
 
 priv fn field(doc: yaml.Doc, key: str) -> str fails { Error } {

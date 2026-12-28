@@ -78,7 +78,7 @@ pub fn dev(cwd: str, conf: Config, verbose: bool) needs { std.os.Libc, std.sys.F
     // Watched before the first build, so a change during it isn't missed.
     if watcher.attach(at.src).is_none() { fail err("cannot watch ${at.src}") }
     let last = snapshot(at)
-    build(cwd, conf, verbose)?
+    build(cwd, conf, verbose, true)?
     serve_with(cwd, conf, verbose, { =>
         let events: Vec<watch.Event> = []
         let lost: Vec<watch.Overflow> = []
@@ -88,7 +88,7 @@ pub fn dev(cwd: str, conf: Config, verbose: bool) needs { std.os.Libc, std.sys.F
         let now = snapshot(at)
         if now != last {
             last = now
-            try { build(cwd, conf, verbose)?; std.sys.Stdio.eprintln("Rebuilt") } catch { Error { msg } => std.sys.Stdio.eprintln("docfuse: $msg") }
+            try { build(cwd, conf, verbose, true)?; std.sys.Stdio.eprintln("Rebuilt") } catch { Error { msg } => std.sys.Stdio.eprintln("docfuse: $msg") }
         }
     })?
 }
