@@ -131,7 +131,7 @@ If a link or an image goes to a page, heading or file that isn't in your site, t
 
 ## Table of contents
 
-On wide screens, each page lists its `##` and `###` headings on the right. A page without any has no list.
+On wide screens, each page lists its `##` and `###` headings on the right and marks the one being read. A page without any has no list.
 
 ## Search
 

@@ -207,9 +207,8 @@ pub const STYLES: str = r#"@layer docfuse {
   .toc a:hover { color: var(--text); }
   .toc .toc-sub { padding-left: 1rem; }
 
-  /* Browsers without this just don't mark the heading being read. */
-  .toc { scroll-target-group: auto; }
-  .toc a:target-current { color: var(--accent); }
+  /* The section being read. The script marks it. */
+  .toc a[aria-current] { color: var(--accent); }
 
   /* The page. */
 
