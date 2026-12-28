@@ -15,7 +15,7 @@ The links below go to the Markdown of each page. Its HTML is at the same address
 
 - [Getting Started](https://lukeshay.github.io/docfuse/basics/getting-started.md): Install docfuse and make your first site.
 - [Pages](https://lukeshay.github.io/docfuse/basics/pages.md): Write pages, group them into sections, and link between them.
-- [Configuration](https://lukeshay.github.io/docfuse/basics/configuration.md): Every setting in docfuse.toml.
+- [Configuration](https://lukeshay.github.io/docfuse/basics/configuration.md): Every setting in docfuse.toml and section.toml.
 - [Styling](https://lukeshay.github.io/docfuse/basics/styling.md): Change colors, fonts and sizes, or add your own CSS.
 - [Commands](https://lukeshay.github.io/docfuse/basics/commands.md): Every docfuse command and option.
 

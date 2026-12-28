@@ -1,6 +1,6 @@
 ---
 title: Configuration
-description: Every setting in docfuse.toml.
+description: Every setting in docfuse.toml and section.toml.
 ---
 
 # Configuration
@@ -111,6 +111,20 @@ head = '''
 Three single quotes let it have several lines, and double quotes of its own. Put it above the first `[section]` in the file. It's added as you wrote it, after Docfuse's own styles and script.
 
 For styles, it's easier to use [`custom.css`](04-styling.md).
+
+## Section names
+
+Each folder of pages is a section of the sidebar, named after the folder. To name it something else, add a file called `section.toml` to that folder:
+
+```toml title="docs/02-guides/section.toml"
+name = "How-to guides"
+```
+
+| Setting | Default           | What it does                                                              |
+| ------- | ----------------- | ------------------------------------------------------------------------- |
+| `name`  | The folder's name | Name of the section. If it's empty, the pages are listed without a heading |
+
+The default leaves out the number and starts with a capital, so `02-getting-started` is "Getting started". See [Ordering](../02-recipes/01-ordering.md#sections) for how sections are sorted.
 
 ## Sidebar links
 

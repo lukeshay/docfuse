@@ -27,13 +27,7 @@ If you have more than nine, use the same number of digits in each, such as `01` 
 
 Each folder is a section of the sidebar. It's named after the folder, without the number: `02-getting-started` becomes "Getting started".
 
-To name it something else, add a file called `section.toml` to the folder:
-
-```toml title="docs/02-getting-started/section.toml"
-name = "Getting Started with Docfuse"
-```
-
-An empty name lists the folder's pages without a heading.
+To name it something else, add a [`section.toml`](../01-basics/03-configuration.md#section-names) to the folder.
 
 To put a single page in another section, set `section` in its front matter. Pages with the same section are listed together, whatever folder they're in.
 
