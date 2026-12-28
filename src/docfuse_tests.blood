@@ -65,6 +65,27 @@ test "lines of code can be highlighted" {
     assert markdown("```a b``` {1} c") == "<p><code>a b</code> {1} c</p>\n"
 }
 
+test "text in code can be highlighted" {
+    assert marked("\"a\" ins='b c' del=/d+/", "a b c a ddd") == "<mark class=\"text-mark\">a</mark> <ins class=\"text-ins\">b c</ins> <mark class=\"text-mark\">a</mark> <del class=\"text-del\">ddd</del>"
+    // Characters that HTML or Markdown would change, and more than one byte.
+    assert marked("\"<é>\" /\\$\\w+\\./ 'it\\'s'", "<é> $$ab. it's") == "<mark class=\"text-mark\">&lt;é&gt;</mark> <mark class=\"text-mark\">$$ab.</mark> <mark class=\"text-mark\">it's</mark>"
+    // Only the groups, if there are any, and slashes.
+    assert marked("/a(b)|(c)/ ins=/\\/x/", "ab c /x") == "a<mark class=\"text-mark\">b</mark> <mark class=\"text-mark\">c</mark> <ins class=\"text-ins\">/x</ins>"
+    // The later kind wins where they overlap.
+    assert marked("ins=\"b\" \"abc\"", "abc") == "<mark class=\"text-mark\">a</mark><ins class=\"text-ins\">b</ins><mark class=\"text-mark\">c</mark>"
+    // Each line on its own.
+    assert marked("/^b$/", "a\nb") == "a\n<mark class=\"text-mark\">b</mark>"
+    for other in ["title=\"a\"", "/(/", "/x*/", "\"\"", "\"a", "src/a/b", "x=/a/", "\"A\""] { assert marked(other, "a") == "a" }
+    // Over several colors, and in a highlighted line.
+    let out = markdown("```js {1} \"let a\"\nlet a\n```")
+    assert out.contains("<span class=\"code-line line-mark\"><span class=\"hl-keyword\"><mark class=\"text-mark\">let</mark></span><mark class=\"text-mark\"> a</mark>\n</span>")
+}
+
+priv fn marked(meta: str, code: str) -> str {
+    let out = markdown("```text $meta\n$code\n```")
+    out[(out.find("text\">") ?? return out) + 6..out.find("\n</code>") ?? return out].clone()
+}
+
 test "the table of contents lists h2 and h3 headings" {
     let out = toc(markdown("# A\n\n## B & [`c`](x.html)\n\n### D\n\n#### E\n\n```\n<h2 id=\"f\">F</h2>\n```\n\n## B & c\n"))
     let items: Vec<str> = []

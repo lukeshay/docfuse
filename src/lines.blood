@@ -1,12 +1,14 @@
-/// Highlighted lines in code blocks, chosen after the language as in Expressive Code, which Astro
-/// Starlight uses: `js {2-3} ins={5} del={6}`.
+/// Highlighted lines and text in code blocks, chosen after the language as in Expressive Code, which
+/// Astro Starlight uses: `js {2-3} ins={5} "text" del=/pattern/`.
 namespace docfuse
 
 /// Stands for a space on the line that opens a code block. Unicode sets it aside for uses like this.
 priv const GAP: str = "\u{fdd0}"
+/// Stands for a backslash there, as Markdown would take out the ones before punctuation.
+priv const SLASH: str = "\u{fdd1}"
 
 /// Markdown only keeps the first word after the ``` of a code block, so this makes it all one word. A
-/// line that only looks like the start of a block is fine: `ungap` puts its spaces back.
+/// line that only looks like the start of a block is fine: `ungap` puts it back.
 pub fn gap_fences(source: str) -> str {
     if !source.contains("```") && !source.contains("~~~") { return source.clone() }
     let out: Vec<str> = []
@@ -19,12 +21,12 @@ pub fn gap_fences(source: str) -> str {
         while line[at..].starts_with(fence) { at += 1 }
         let info: str = line[at..].trim()
         if fence == "`" && info.contains("`") { out.push(line.clone()); continue }
-        out.push("${line[0..at]}${info.replace(" ", GAP)}")
+        out.push("${line[0..at]}${info.replace(" ", GAP).replace("\\", SLASH)}")
     }
     std.text.join(out, "\n")
 }
 
-pub fn ungap(html: str) -> str { html.replace(GAP, " ") }
+pub fn ungap(html: str) -> str { html.replace(GAP, " ").replace(SLASH, "\\") }
 
 /// A language, and what comes after it.
 pub fn split_info(info: str) -> (str, str) {
@@ -33,21 +35,40 @@ pub fn split_info(info: str) -> (str, str) {
     (info[0..end].clone(), ungap(info[end..].clone()))
 }
 
-/// The class for each line that's highlighted, by its number, from what comes after the language.
-/// Anything else there is ignored.
-pub fn line_marks(meta: str) -> Map<u64, str> {
+/// The kinds of marker. A later one wins where they overlap, as in Expressive Code.
+priv const KINDS: [str; 3] = ["mark", "del", "ins"]
+
+pub struct TextMark { pub kind: str, pub text: str, pub is_pattern: bool }
+
+/// What's highlighted in a block: the class for each line, by its number, and text within lines.
+pub struct Marks { pub lines: Map<u64, str>, pub texts: Vec<TextMark> }
+
+/// Reads what comes after the language. Anything it doesn't know is ignored.
+pub fn read_marks(meta: str) -> Marks {
     let found: Vec<(str, str)> = []
+    let texts: Vec<TextMark> = []
     let word = ""
     let at: u64 = 0
     while at < meta.len() {
         let c = meta.byte(at)
-        if c == '"' || c == '\'' {
-            at = (meta.find_from(if c == '"' { "\"" } else { "'" }, at + 1) ?? break) + 1
+        let kind = match word { "" | "mark=" => "mark", "ins=" | "add=" => "ins", "del=" | "rem=" => "del", _ => "" }
+        // A slash anywhere else is part of a word, such as a path.
+        if c == '"' || c == '\'' || (c == '/' && (word.is_empty() || word.ends_with("="))) {
+            let end = at + 1
+            while end < meta.len() && meta.byte(end) != c {
+                let skips = meta.byte(end) == '\\' && end + 1 < meta.len() && (c == '/' || meta.byte(end + 1) == c)
+                end += if skips { 2 } else { 1 }
+            }
+            if end >= meta.len() { break }
+            let text: str = meta[at + 1..end].clone()
+            if c == '"' { text = text.replace("\\\"", "\"") }
+            if c == '\'' { text = text.replace("\\'", "'") }
+            if !kind.is_empty() && !text.is_empty() { texts.push(TextMark { kind: kind.clone(), text: text, is_pattern: c == '/' }) }
             word = ""
+            at = end + 1
         } else if c == '{' {
             let end = meta.find_from("}", at) ?? break
-            let class = match word { "" | "mark=" => "line-mark", "ins=" | "add=" => "line-ins", "del=" | "rem=" => "line-del", _ => "" }
-            if !class.is_empty() { found.push((class.clone(), meta[at + 1..end].clone())) }
+            if !kind.is_empty() { found.push((kind.clone(), meta[at + 1..end].clone())) }
             word = ""
             at = end + 1
         } else {
@@ -57,21 +78,100 @@ pub fn line_marks(meta: str) -> Map<u64, str> {
             at = next
         }
     }
-    let out = Map.new<u64, str>()
+    let out = Marks { lines: Map.new<u64, str>(), texts: texts }
     // As in Expressive Code, an inserted or deleted line stays one if it's also marked.
-    for class in ["line-mark", "line-del", "line-ins"] {
+    for kind in KINDS {
         for f in found {
-            if f.0 != class { continue }
+            if f.0 != kind { continue }
             for range in f.1.split(",") {
                 let dash = range.find("-") ?? range.len()
                 let first = std.num.parse_u64(range[0..dash].trim()) ?? continue
                 let last = if dash < range.len() { std.num.parse_u64(range[dash + 1..].trim()) ?? continue } else { first }
                 // No real block is longer, and a typo shouldn't take forever.
                 last = std.num.min(last, 100_000)
-                while first <= last { out.insert(first, class.clone()); first += 1 }
+                while first <= last { out.lines.insert(first, "line-$kind"); first += 1 }
             }
         }
     }
+    out
+}
+
+/// Where the tag, character or entity at `at` ends.
+priv fn token_end(html: str, at: u64) -> u64 {
+    let close = match html.byte(at) { '<' => ">", '&' => ";", _ => "" }
+    if !close.is_empty() { return (html.find_from(close, at) ?? html.len() - 1) + 1 }
+    let next = at + 1
+    while !html.is_char_boundary(next) { next += 1 }
+    next
+}
+
+/// The parts of a line that a marker matches.
+priv fn matches(line: str, mark: TextMark) -> Vec<(u64, u64)> {
+    let out: Vec<(u64, u64)> = []
+    let at: u64 = 0
+    if !mark.is_pattern {
+        loop {
+            let start = line.find_from(mark.text, at) ?? break
+            at = start + mark.text.len()
+            out.push((start, at))
+        }
+        return out
+    }
+    // A pattern that isn't valid matches nothing.
+    let pattern = try { regex.compile_pcre(mark.text)? } catch { regex.Refused { .. } => return out }
+    let bytes = std.bytes.of_str(line)
+    while at <= line.len() {
+        let groups = pattern.captures_at(bytes.view_of(), at) ?? break
+        let whole = groups[0] ?? break
+        // If it has groups, only they're marked.
+        if groups.len() == 1 { out.push((whole.lo, whole.hi)) }
+        for i in 1..groups.len() { if groups[i] is .Some(g) { out.push((g.lo, g.hi)) } }
+        at = if whole.hi > at { whole.hi } else { at + 1 }
+        while at < line.len() && !line.is_char_boundary(at) { at += 1 }
+    }
+    out
+}
+
+/// Marks text in a block's HTML. A match can go over several tags, so each piece of it gets its own.
+pub fn mark_texts(html: str, texts: Vec<TextMark>) -> str {
+    let plain = ""
+    let at: u64 = 0
+    while at < html.len() {
+        let end = token_end(html, at)
+        if html.byte(at) != '<' { plain.push(unescape(html[at..end].clone())) }
+        at = end
+    }
+    // The kind of each byte, or "" where there's none.
+    let kinds: Vec<str> = []
+    for _ in 0..plain.len() { kinds.push("") }
+    for kind in KINDS {
+        for mark in texts {
+            if mark.kind != kind { continue }
+            let start: u64 = 0
+            for line in plain.split("\n") {
+                for m in matches(line, mark) { for i in m.0..m.1 { kinds[start + i] = kind.clone() } }
+                start += line.len() + 1
+            }
+        }
+    }
+    let out = ""
+    let open = ""
+    let pos: u64 = 0
+    at = 0
+    while at < html.len() {
+        let end = token_end(html, at)
+        let is_tag = html.byte(at) == '<'
+        let kind = if is_tag { "" } else { kinds[pos].clone() }
+        if kind != open {
+            if !open.is_empty() { out.push("</$open>") }
+            if !kind.is_empty() { out.push("<$kind class=\"text-$kind\">") }
+            open = kind.clone()
+        }
+        out.push(html[at..end])
+        if !is_tag { pos += unescape(html[at..end].clone()).len() }
+        at = end
+    }
+    if !open.is_empty() { out.push("</$open>") }
     out
 }
 

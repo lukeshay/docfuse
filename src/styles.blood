@@ -273,6 +273,13 @@ pub const STYLES: str = r#"@layer docfuse {
   .line-del { --line-color: var(--code-del); }
   :is(.line-mark, .line-ins, .line-del) { background: color-mix(in srgb, var(--line-color) 14%, transparent); box-shadow: inset 3px 0 var(--line-color); }
   :is(.line-ins, .line-del)::before { position: absolute; left: 0.45rem; color: var(--line-color); }
+  /* Highlighted text. A match can be in several pieces, so nothing here shows where they join. */
+  :is(.text-mark, .text-ins, .text-del) { background: color-mix(in srgb, var(--text-color) 14%, transparent); box-shadow: inset 0 -2px var(--text-color); color: inherit; text-decoration: none; }
+  /* The line already has a background, and another would leave too little contrast. */
+  :is(.line-mark, .line-ins, .line-del) :is(.text-mark, .text-ins, .text-del) { background: none; }
+  .text-mark { --text-color: var(--code-mark); }
+  .text-ins { --text-color: var(--code-ins); }
+  .text-del { --text-color: var(--code-del); }
   .line-ins::before { content: "+"; }
   .line-del::before { content: "-"; }
 
@@ -281,8 +288,8 @@ pub const STYLES: str = r#"@layer docfuse {
   .hl-number { color: var(--code-number); }
   :is(.hl-type, .hl-function, .hl-property) { color: var(--code-name); }
   .hl-comment { color: var(--code-comment); }
-  /* Enough contrast on a highlighted line. */
-  :is(.line-mark, .line-ins, .line-del) .hl-comment { color: color-mix(in srgb, var(--code-comment) 70%, var(--text)); }
+  /* Enough contrast where it's highlighted. */
+  :is(.line-mark, .line-ins, .line-del, .text-mark, .text-ins, .text-del) .hl-comment, .hl-comment:has(.text-mark, .text-ins, .text-del) { color: color-mix(in srgb, var(--code-comment) 70%, var(--text)); }
   .hl-removed { color: light-dark(#b3261e, #ff9a92); }
   /* Links in code keep the link color. */
   a [class^="hl-"] { color: inherit; }

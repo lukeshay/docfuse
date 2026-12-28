@@ -77,7 +77,25 @@ function greet(name) {
 }
 ```
 
-Separate several lines or ranges with commas, such as `{1,4-6}`. This works in any language, and `mark={1}` is the same as `{1}`. It's the syntax that [Starlight](https://starlight.astro.build/guides/authoring-content/#expressive-code-features) uses.
+Separate several lines or ranges with commas, such as `{1,4-6}`.
+
+To highlight text within lines, put it in quotes. It's highlighted everywhere it appears in the block:
+
+````markdown
+```js "name" del="var" ins="const"
+var name = "Ada";
+const greeting = `Hello ${name}!`;
+```
+````
+
+```js "name" del="var" ins="const"
+var name = "Ada";
+const greeting = `Hello ${name}!`;
+```
+
+To match text that varies, use a regular expression between slashes, such as `/item-\d+/`. If it has groups in parentheses, only they're highlighted. Matches can't go over more than one line, and a pattern that isn't valid is ignored.
+
+All of this works in any language, and `mark=` is the same as leaving out `ins=` or `del=`. It's the syntax that [Starlight](https://starlight.astro.build/guides/authoring-content/#expressive-code-features) uses.
 
 Each code block has a button to copy it. Browsers only allow this on `https://` sites and `localhost`.
 

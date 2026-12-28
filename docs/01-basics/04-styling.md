@@ -33,9 +33,9 @@ Set any of these variables on `:root`. This changes the accent color and the hea
 | `--code-number`   | Numbers and constants in code                            |
 | `--code-name`     | Types, functions and properties in code                  |
 | `--code-comment`  | Comments in code, the same as `--muted` unless you set it |
-| `--code-mark`     | Highlighted lines of code, the same as `--accent` unless you set it |
-| `--code-ins`      | Lines marked as added                                    |
-| `--code-del`      | Lines marked as removed                                  |
+| `--code-mark`     | Highlighted code, the same as `--accent` unless you set it |
+| `--code-ins`      | Code marked as added                                     |
+| `--code-del`      | Code marked as removed                                   |
 | `--font`          | Text font                                                |
 | `--font-heading`  | Heading font, the same as `--font` unless you set it     |
 | `--font-mono`     | Code font                                                |
