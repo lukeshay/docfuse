@@ -132,7 +132,7 @@ def test_build(tmp):
         f.write("[social]\ngithub = 'lukeshay/docfuse'\ntwitter = 'docfuse'\n")
     run(root, "build")
     page = read(root, "site/guide/start.html")
-    check("accounts are linked", re.findall(r'<a rel="me" href="([^"]+)">([^<]+)</a>', page) == [("https://github.com/lukeshay/docfuse", "GitHub"), ("https://x.com/docfuse", "X")], page)
+    check("accounts are linked", re.findall(r'<a rel="me" href="([^"]+)" title="[^"]+" aria-label="([^"]+)"><svg ', page[page.find("<footer"):]) == [("https://github.com/lukeshay/docfuse", "GitHub"), ("https://x.com/docfuse", "X")], page)
     check("X is credited in previews", 'name="twitter:site" content="@docfuse"' in page)
     check("no custom.css, no link", "custom.css" not in page)
     check("no icon, no link", 'rel="icon"' not in page)

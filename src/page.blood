@@ -116,9 +116,9 @@ priv fn nav(site: Site, pages: Vec<Page>, current: str) -> str {
 
 priv fn social(links: Vec<Social>) -> str {
     if links.is_empty() { return "" }
-    let out = "          <ul class=\"social-links\">\n"
-    for link in links { out.push("            <li><a rel=\"me\" href=\"${escape(link.url)}\">${link.label}</a></li>\n") }
-    out.push("          </ul>\n")
+    let out = "            <ul class=\"social-links\">\n"
+    for link in links { out.push("              <li><a rel=\"me\" href=\"${escape(link.url)}\" title=\"${link.label}\" aria-label=\"${link.label}\">${icon(link.label)}</a></li>\n") }
+    out.push("            </ul>\n")
     out
 }
 
@@ -182,7 +182,7 @@ priv fn edit_link(site: Site, page: Page) -> str {
     if site.edit_url.is_empty() || page.href == NOT_FOUND { return "" }
     let url: str = if site.edit_url.ends_with("/") { site.edit_url[0..site.edit_url.len() - 1].clone() } else { site.edit_url.clone() }
     std.enc.push_percent(mut url, page.source, .Path)
-    "          <a class=\"edit-link\" href=\"${escape(url)}\">Edit this page</a>\n"
+    "              <a class=\"edit-link\" href=\"${escape(url)}\">Edit this page</a>\n"
 }
 
 /// The whole HTML of `page`. `pages` has the ones to list, which it may not be in.
@@ -232,7 +232,7 @@ $custom    <script defer src="${site.link(DEFAULT_JS)}"></script>
         <div class="menu" id="menu" popover>
           <nav class="site-nav" aria-label="Pages">
 $nav          </nav>
-$social        </div>
+        </div>
       </header>
       <div class="page">
         <main class="content" id="content">
@@ -241,7 +241,11 @@ $content
         <footer class="page-footer">
           <nav class="page-links" aria-label="Previous and next page">
 $prev$next          </nav>
-$edit          <p class="last-modified">Last modified $modified</p>
+          <div class="page-info">
+            <div>
+$edit              <p class="last-modified">Last modified $modified</p>
+            </div>
+$social          </div>
         </footer>
       </div>
 $toc    </div>

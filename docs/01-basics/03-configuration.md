@@ -48,7 +48,7 @@ If you change `docfuse.toml` while `docfuse dev` is running, restart it.
 
 ## Social links
 
-Accounts under `[social]` are linked below the page list, and in the menu on small screens. Leave out the ones you don't want.
+Accounts under `[social]` are linked by their icons at the bottom of every page. Leave out the ones you don't want.
 
 | Setting     | Example                             |
 | ----------- | ----------------------------------- |

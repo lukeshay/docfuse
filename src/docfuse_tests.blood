@@ -212,6 +212,9 @@ test "accounts can be usernames or addresses" {
     let c = Config.parse("name='x'\n[social]\ntwitter='docfuse'\ngithub='lukeshay/docfuse'\nlinkedin='luke'\nfacebook=''\ngitlab='https://git.example.com/me'\nbitbucket='bitbucket.org/me'\ninstagram='@a b'\nthreads='@me'")?
     let out = ""
     for s in c.social { out.push("${s.label} ${s.url}\n") }
+    for s in c.social { assert !icon(s.label).is_empty() }
+    let all = Config.parse("name='x'\n[social]\nfacebook='a'\ndiscord='a'")?
+    for s in all.social { assert !icon(s.label).is_empty() }
     assert out == "GitHub https://github.com/lukeshay/docfuse\nGitLab https://git.example.com/me\nBitbucket https://bitbucket.org/me\nX https://x.com/docfuse\nLinkedIn https://www.linkedin.com/in/luke\nInstagram https://www.instagram.com/a%20b\nThreads https://www.threads.com/@me\n"
     assert c.twitter == "@docfuse"
     let d = Config.parse("name='x'\n[social]\ntwitter='https://x.com/docfuse/'\nlinkedin='company/docfuse'")?
