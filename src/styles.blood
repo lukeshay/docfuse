@@ -357,6 +357,11 @@ pub const STYLES: str = r#"@layer docfuse {
   }
 
   .content :is(img, video, svg) { max-width: 100%; height: auto; border-radius: var(--radius); }
+  .can-zoom { cursor: zoom-in; }
+  .zoomed { max-width: none; max-height: none; width: 100vw; height: 100dvh; padding: 1.5rem; background: var(--background); border: 0; cursor: zoom-out; }
+  .zoomed[open] { display: grid; place-items: center; }
+  .zoomed img { max-width: calc(100vw - 3rem); max-height: calc(100dvh - 3rem); object-fit: contain; }
+  .zoomed .zoomed-vector { width: calc(100vw - 3rem); height: calc(100dvh - 3rem); }
   .content hr { margin: 2.5rem 0; border: 0; border-top: 1px solid var(--line); }
 
   .page-footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }

@@ -43,6 +43,45 @@ pub const SCRIPT: str = r#"(() => {
       try { localStorage.setItem(key, label); } catch {}
     });
   }
+  // Pictures that are shown smaller than they are can be enlarged.
+  const zoomed = document.createElement("dialog");
+  zoomed.className = "zoomed";
+  zoomed.addEventListener("click", () => zoomed.close());
+  const zoom = (image) => {
+    const copy = new Image();
+    copy.src = image.currentSrc || image.src;
+    copy.alt = image.alt;
+    // An SVG can be any size, so it can fill the window.
+    if (isVector(image)) copy.className = "zoomed-vector";
+    zoomed.setAttribute("aria-label", image.alt || "Picture");
+    zoomed.replaceChildren(copy);
+    if (!zoomed.isConnected) document.body.append(zoomed);
+    zoomed.showModal();
+  };
+  const isVector = (image) => /\.svg([?#]|$)|^data:image\/svg/i.test(image.currentSrc || image.src);
+  const pictures = [...document.querySelectorAll(".content img:not(.no-zoom, a img, button img, summary img)")];
+  const checkPicture = (image) => {
+    const width = image.getBoundingClientRect().width;
+    // Not worth it for a little more, or for icons.
+    const can = width >= 150 && (isVector(image) ? innerWidth : Math.min(image.naturalWidth, innerWidth)) > width * 1.15;
+    image.classList.toggle("can-zoom", can);
+    if (can) { image.tabIndex = 0; image.setAttribute("role", "button"); image.setAttribute("aria-label", `Enlarge ${image.alt || "picture"}`); }
+    else for (const name of ["tabindex", "role", "aria-label"]) image.removeAttribute(name);
+  };
+  if (pictures.length) {
+    // This also runs once they've loaded, and when they first show, such as in a tab.
+    const sizes = new ResizeObserver((entries) => { for (const { target } of entries) checkPicture(target); });
+    for (const image of pictures) {
+      sizes.observe(image);
+      image.addEventListener("load", () => checkPicture(image));
+      image.addEventListener("click", () => { if (image.classList.contains("can-zoom")) zoom(image); });
+      image.addEventListener("keydown", (event) => {
+        if ((event.key === "Enter" || event.key === " ") && image.classList.contains("can-zoom")) { event.preventDefault(); zoom(image); }
+      });
+    }
+    addEventListener("resize", () => pictures.forEach(checkPicture));
+  }
+
   const showTarget = () => {
     let target;
     try { target = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch {}

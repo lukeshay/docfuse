@@ -252,6 +252,12 @@ Anything in your docs folder that isn't Markdown is copied to the site as it is.
 ![Our logo](images/logo.png)
 ```
 
+If a picture is bigger than it's shown, readers can click it to see it larger. Pictures inside links aren't changed. To turn this off for one picture, write it as HTML:
+
+```html
+<img class="no-zoom" src="images/logo.png" alt="Our logo" />
+```
+
 ## Favicon
 
 To give your site an icon in browser tabs, add `favicon.svg`, `favicon.png` or `favicon.ico` to the top of your docs folder. If you add more than one, browsers use the SVG if they can.

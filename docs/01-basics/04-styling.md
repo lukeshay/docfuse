@@ -88,6 +88,7 @@ These classes are on every page:
 | `.callout`       | Callout, also `.callout-note` and so on |
 | `.titled-code`  | Code block with a title              |
 | `.tabs`         | Group of tabs, each with a `.tab`   |
+| `.zoomed`       | Window that shows a picture larger  |
 | `.copy-button`   | Copy button on a code block         |
 | `.page-links`    | Previous and next links             |
 | `.page-footer`   | Everything below the content        |
