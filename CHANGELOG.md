@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.3.0 (2026-12-28)
+
+### Features
+
+- add an announcement banner (#42) ([9395f4d](https://github.com/lukeshay/docfuse/commit/9395f4deea99d304421ba15db39f75b5357ee48d))
+- add a site logo (#41) ([412295f](https://github.com/lukeshay/docfuse/commit/412295fbbbcdd394f7dd873f5eccac976505bcec))
+- add drafts (#40) ([3fdb6a3](https://github.com/lukeshay/docfuse/commit/3fdb6a3604818f020a92e6cfae81b1d3d245c2d1))
+- add collapsible sidebar sections (#39) ([ad22437](https://github.com/lukeshay/docfuse/commit/ad22437e84ad4c9d58e6ae59a7d831ece7cdc477))
+- add tabs (#38) ([b911f89](https://github.com/lukeshay/docfuse/commit/b911f89e285d478b6c86ceebf9e72b1d3ee6dfa8))
+- reload the browser when docfuse dev rebuilds (#34) ([dd24360](https://github.com/lukeshay/docfuse/commit/dd24360f40536924f0909f805985254046f8ab82))
+- mark the current section in the table of contents in every browser (#37) ([b89884a](https://github.com/lukeshay/docfuse/commit/b89884aec084911e24b48d082aab82bb9521e145))
+- add code block titles and diffs with syntax colors (#36) ([e2689b4](https://github.com/lukeshay/docfuse/commit/e2689b44f533fc3445b18e77e2b74f71fb373491))
+- add redirect_from for pages that move (#35) ([09b5711](https://github.com/lukeshay/docfuse/commit/09b5711e69f80cda815b96d1da1933cccbb830da))
+- add a schema command (#32) ([0cede9a](https://github.com/lukeshay/docfuse/commit/0cede9a9386021c1e9a92bdfaecf8e23f931e0c3))
+- move social links to the footer as icons (#31) ([6598b7c](https://github.com/lukeshay/docfuse/commit/6598b7c1a39fc644e23088d3cd63f4c5a29c3277))
+- support favicons (#30) ([64ef42e](https://github.com/lukeshay/docfuse/commit/64ef42e6dc5581ee5cca0495b1101659c3b902df))
+- add a color mode switcher (#29) ([fd9a130](https://github.com/lukeshay/docfuse/commit/fd9a13048d9dcd0c61814119113bf122ce4a5377))
+- highlight text in code (#28) ([b1fce4b](https://github.com/lukeshay/docfuse/commit/b1fce4b80b76bc66f0638cc5e26248bd19a166e1))
+- highlight lines of code (#27) ([8448c82](https://github.com/lukeshay/docfuse/commit/8448c82bf4deff79842b958ee0986577ce4916d0))
+- link to edit each page (#26) ([a4a09e2](https://github.com/lukeshay/docfuse/commit/a4a09e2c52d0cf996734c071f0695e47013c88d8))
+- get page dates from Git (#25) ([1a33738](https://github.com/lukeshay/docfuse/commit/1a337386dc785827cb4905c9bf02909e94bcbefb))
+- highlight code (#22) ([9de2134](https://github.com/lukeshay/docfuse/commit/9de213454c760431f713b12a6202a5598d9c4f94))
+- add callouts (#24) ([2a14542](https://github.com/lukeshay/docfuse/commit/2a1454206178d1d6896dc4c7b128a6a4e0ad7af5))
+- check links (#20) ([fa76e41](https://github.com/lukeshay/docfuse/commit/fa76e414a169246d4570b46d8635e356fe31a4c6))
+- link to headings (#23) ([d954fe5](https://github.com/lukeshay/docfuse/commit/d954fe53c480fc125c76e84cce5b7431644a3294))
+- add search (#21) ([80ffb08](https://github.com/lukeshay/docfuse/commit/80ffb0817b77fb8649613d9ef21a3018d85bde7f))
+- add copy buttons to code blocks (#19) ([ab44fda](https://github.com/lukeshay/docfuse/commit/ab44fda867f55bb9abc0b2e16d416d2aa3f93497))
+- add a 404 page (#18) ([f2821cf](https://github.com/lukeshay/docfuse/commit/f2821cffd11d88d6de16dd330239b1811eb1fe7b))
+- link to pages by their Markdown files (#17) ([84655ba](https://github.com/lukeshay/docfuse/commit/84655baac4314084347077e8fbb3dba139a0ffe3))
+- add a table of contents (#14) ([c48892f](https://github.com/lukeshay/docfuse/commit/c48892fdc96954d23656a85282bb4bdf1ca86405))
+
+### Documentation
+
+- add the flame logo (#43) ([0697882](https://github.com/lukeshay/docfuse/commit/0697882a7890c67c3530961c52fb6f0efaba8c0e))
+- add a favicon (#33) ([9105083](https://github.com/lukeshay/docfuse/commit/910508300b95bd1c3d7af5c49aea62b1b83105d7))
+
+### Other changes
+
+- keep a release PR open and up to date (#15) ([7bc8059](https://github.com/lukeshay/docfuse/commit/7bc805958ae7300518ab878be4d62427801e8fe8))
+
+[All changes](https://github.com/lukeshay/docfuse/compare/v0.2.0...v0.3.0)
+
 ## 0.2.0 (2026-12-27)
 
 ### Features
