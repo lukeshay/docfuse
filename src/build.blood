@@ -73,6 +73,7 @@ priv fn read_page(conf: Config, src: str, path: str, rel: str, times: Map<str, i
     Page {
         title: doc.matter.title.clone(),
         description: if doc.matter.description.is_empty() { conf.description.clone() } else { doc.matter.description.clone() },
+        summary: doc.matter.description.clone(),
         section: doc.matter.section.clone(),
         href,
         html: markdown(doc.body),

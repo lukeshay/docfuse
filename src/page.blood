@@ -18,6 +18,8 @@ pub const NOT_FOUND: str = "/404.html"
 pub struct Page {
     pub title: str
     pub description: str
+    /// The description, if it has its own and not the site's.
+    pub summary: str = ""
     pub section: str
     /// From the root of the site, such as `/basics/getting-started.html`.
     pub href: str

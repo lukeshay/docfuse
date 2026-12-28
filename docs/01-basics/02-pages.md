@@ -33,7 +33,7 @@ description: Get everything ready.
 | ------------- | ---------------------------------------------------------------------------------- |
 | `title`       | Name in the sidebar and the browser tab. Required                                  |
 | `section`     | Sidebar heading to list the page under. Pages without one come first               |
-| `description` | Summary for search engines and link previews. Defaults to the one in `docfuse.toml` |
+| `description` | Summary for search results and link previews. Defaults to the one in `docfuse.toml` |
 | `image`       | Picture for the page's link card. See [Link cards](#link-cards)                     |
 | `path`        | Address to use instead of the one from the file name, such as `help/faq.html`      |
 | `redirect_from` | Old addresses that go to this page. See [Moving a page](#moving-a-page)           |
@@ -315,6 +315,8 @@ On wide screens, each page lists its `##` and `###` headings on the right and ma
 Every site has search, over all your pages and their headings. Open it with the button in the sidebar, `/` or Ctrl+K (Cmd+K on a Mac).
 
 It runs in the reader's browser and doesn't use any other service. `docfuse build` writes what it looks through to `search.json`.
+
+A page's `description` is searched too, and shown under its name in the results.
 
 To leave a page out, add `search: false` to its front matter. The page is still in the sidebar, and other search engines can still find it.
 
