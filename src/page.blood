@@ -15,13 +15,23 @@ pub const ICONS: [(str, str); 3] = [
 /// Web hosts show this page for an address that doesn't exist. It isn't listed with the others.
 pub const NOT_FOUND: str = "/404.html"
 
+/// Draws diagrams. Only pages with one load it: from here if a site has its own copy, or else from a
+/// public server. To update it, change the version and what `openssl dgst -sha384 -binary | base64` gives.
+pub const MERMAID: str = "/mermaid.min.js"
+const MERMAID_URL: str = "https://cdn.jsdelivr.net/npm/mermaid@13.0.0/dist/mermaid.min.js"
+const MERMAID_HASH: str = "sha384-TxQHtmX41zT7+Usuq2Lc2q3Scx8O5jnvSSzQp9Gc4i6ikEsihcZ8gi3eLehP3b5F"
+
 pub struct Page {
     pub title: str
     pub description: str
+    /// The description, if it has its own and not the site's.
+    pub summary: str = ""
     pub section: str
     /// From the root of the site, such as `/basics/getting-started.html`.
     pub href: str
     pub html: str
+    /// What the HTML was made from.
+    pub markdown: str = ""
     /// For link cards: a full address, a path from the root of the site, or nothing.
     pub image: str = ""
     pub modified: std.time.DateTime
@@ -42,6 +52,8 @@ pub struct Site {
     pub base: str
     pub twitter: str
     pub social: Vec<Social> = []
+    /// The HTML of the links below the pages in the sidebar, or nothing.
+    pub links: str = ""
     pub custom_css: bool = false
     /// Whether only the current section starts open.
     pub collapse_sections: bool = false
@@ -113,6 +125,13 @@ priv fn sections(pages: Vec<Page>) -> Vec<str> {
     out
 }
 
+/// Links as items of the sidebar.
+pub fn nav_links(links: Vec<(str, str)>) -> str {
+    let out = ""
+    for link in links { out.push("              <li><a href=\"${escape(link.1)}\"${if is_external(link.1) { " class=\"external\"" } else { "" }}>${escape(link.0)}</a></li>\n") }
+    out
+}
+
 priv fn nav(site: Site, pages: Vec<Page>, current: str) -> str {
     let out = ""
     for section in sections(pages) {
@@ -131,6 +150,7 @@ priv fn nav(site: Site, pages: Vec<Page>, current: str) -> str {
         }
         out.push(if section.is_empty() { "            </ul>\n          </section>\n" } else { "            </ul>\n            </details>\n          </section>\n" })
     }
+    if !site.links.is_empty() { out.push("          <section class=\"nav-links\">\n            <ul>\n${site.links}            </ul>\n          </section>\n") }
     out
 }
 
@@ -164,6 +184,13 @@ pub fn toc(html: str) -> str {
     }
     if items.is_empty() { return "" }
     "      <nav class=\"toc\" aria-label=\"On this page\">\n        <h2>On this page</h2>\n        <ul>\n$items        </ul>\n      </nav>\n"
+}
+
+/// The script that draws the page's diagrams, if it has any.
+pub fn mermaid_script(site: Site, page: Page) -> str {
+    if !page.html.contains("<code class=\"language-mermaid\">") { return "" }
+    if site.files.contains(MERMAID) { return "    <script defer src=\"${site.link(MERMAID)}\"></script>\n" }
+    "    <script defer src=\"$MERMAID_URL\" integrity=\"$MERMAID_HASH\" crossorigin=\"anonymous\"></script>\n"
 }
 
 /// A heading can hold links, which can't go inside another link.
@@ -218,6 +245,12 @@ priv fn edit_link(site: Site, page: Page) -> str {
     "              <a class=\"edit-link\" href=\"${escape(url)}\">Edit this page</a>\n"
 }
 
+/// A link to the page's Markdown. The script adds a button that copies it.
+priv fn markdown_link(site: Site, page: Page) -> str {
+    if page.href == NOT_FOUND { return "" }
+    "              <a class=\"markdown-link\" href=\"${site.link(markdown_address(page.href))}\" type=\"text/markdown\">View as Markdown</a>\n"
+}
+
 /// A page at an old address that goes to `href`, for web hosts that only have files. The script keeps
 /// what's after a `?` or `#`, and the `<meta>` works without it.
 pub fn redirect_page(site: Site, page: Page) -> str {
@@ -268,10 +301,11 @@ pub fn render(site: Site, pages: Vec<Page>, page: Page) -> str {
     let description = escape(page.description)
     let card = card(site, page)
     let custom = if site.custom_css { "    <link rel=\"stylesheet\" href=\"${site.link(CUSTOM_CSS)}\" />\n" } else { "" }
+    let mermaid = mermaid_script(site, page)
     let icons = ""
     for icon in ICONS { if site.files.contains(icon.0) { icons.push("    <link rel=\"icon\" href=\"${site.link(icon.0)}\" ${icon.1} />\n") } }
     let modified = std.time.format_civil(page.modified, "%e %B %Y").trim()
-    let edit = edit_link(site, page)
+    let edit = "${edit_link(site, page)}${markdown_link(site, page)}"
     // Last, so that it can change what comes before it.
     let head = if site.head.trim().is_empty() { "" } else { "${site.head.trim()}\n" }
     let html = """
@@ -288,7 +322,7 @@ $card
     <script>$COLOR_MODE_SCRIPT</script>
 $icons    <link rel="stylesheet" href="${site.link(DEFAULT_CSS)}" />
 $custom    <script defer src="${site.link(DEFAULT_JS)}"></script>
-$head  </head>
+$mermaid$head  </head>
   <body>
     <a class="skip-link" href="#content">Skip to content</a>
 $banner    <div class="layout">

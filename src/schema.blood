@@ -66,6 +66,14 @@ pub const CONFIG_SCHEMA: str = r#"{
         "https://github.com/<user>/<repository>/edit/main/docs"
       ]
     },
+    "links": {
+      "type": "object",
+      "description": "Links to show below the pages in the sidebar: each one's name, and a full address or a path from the docs folder.",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
     "social": {
       "type": "object",
       "description": "Accounts to link to: usernames or full addresses.",

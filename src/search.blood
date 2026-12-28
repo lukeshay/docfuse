@@ -10,6 +10,8 @@ pub struct Entry {
     pub section: str
     pub heading: str
     pub href: str
+    /// The page's own description, for the part before its first heading.
+    pub description: str
     pub text: str
 }
 
@@ -48,7 +50,7 @@ pub fn search_entries(site: Site, page: Page) -> Vec<Entry> {
     let href = ""
     std.enc.push_percent(mut href, "${site.base}${page.href}", .Path)
     let at = next_heading(page.html, 0)
-    let out: Vec<Entry> = [Entry { page: page.title.clone(), section: page.section.clone(), heading: "", href: href.clone(), text: plain_text(page.html[0..at].clone()) }]
+    let out: Vec<Entry> = [Entry { page: page.title.clone(), section: page.section.clone(), heading: "", href: href.clone(), description: page.summary.clone(), text: plain_text(page.html[0..at].clone()) }]
     while at < page.html.len() {
         let next = next_heading(page.html, at + 1)
         let id_end = page.html.find_from("\"", at + 8) ?? break
@@ -59,6 +61,7 @@ pub fn search_entries(site: Site, page: Page) -> Vec<Entry> {
             section: page.section.clone(),
             heading: plain_text(page.html[at..end].clone()),
             href: "$href#${page.html[at + 8..id_end]}",
+            description: "",
             text: plain_text(page.html[end..next].clone()),
         })
         at = next

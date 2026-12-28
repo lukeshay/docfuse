@@ -75,7 +75,7 @@ def test_build(tmp):
     write(root, "site/old.html", "old")
     code, out, err = run(root, "build")
     check("build succeeds", code == 0 and err == "", err)
-    check("build writes each page and file, and removes old ones", tree(os.path.join(root, "site")) == ["docfuse.css", "docfuse.js", "guide/start.html", "img/a b.png", "index.html", "search.json", "sitemap.xml", "the/end.html"], tree(root))
+    check("build writes each page and file, and removes old ones", tree(os.path.join(root, "site")) == ["docfuse.css", "docfuse.js", "guide/start.html", "guide/start.md", "img/a b.png", "index.html", "index.md", "search.json", "sitemap.xml", "the/end.html", "the/end.md"], tree(root))
     page = read(root, "site/guide/start.html")
     today = datetime.datetime.fromtimestamp(os.path.getmtime(os.path.join(root, "docs/02-guide/01-start.md")))
     for want in [
@@ -110,8 +110,18 @@ def test_build(tmp):
     write(root, "docs/02-guide/01-start.md", start.replace("title:", "image: nope.png\ntitle:"))
     code, _, err = run(root, "build")
     check("a missing image is an error", code == 1 and "01-start.md" in err and "nope.png" in err, err)
+    write(root, "docs/02-guide/01-start.md", start)
+    write(root, "docfuse.toml", conf + "[links]\n'API & more' = 'https://example.com/api?a&b'\nEnd = '02-guide/10-end.md'\nPicture = 'img/a b.png'\n")
+    code, _, err = run(root, "build")
+    check("the sidebar has extra links", code == 0 and all('<li><a href="https://example.com/api?a&amp;b" class="external">API &amp; more</a></li>\n              <li><a href="/base/the/end.html">End</a></li>\n              <li><a href="/base/img/a%20b.png">Picture</a></li>\n' in read(root, f"site/{p}") for p in ["index.html", "guide/start.html"]), err or read(root, "site/index.html"))
+    for bad in ["Lost = 'nope.html'", "Lost = ''", "Lost = 1"]:
+        write(root, "docfuse.toml", conf + f"[links]\n{bad}\n")
+        code, _, err = run(root, "build")
+        check(f"{bad} is an error", code == 1 and "docfuse.toml" in err, err)
+    write(root, "docfuse.toml", conf)
     write(root, "docs/02-guide/01-start.md", start + "\n[Home](../01-index.md#welcome) [End](10-end.md)\n")
     run(root, "build")
+    check("pages are published as Markdown", read(root, "site/guide/start.md") == "# Start <here>\n\n## Go\n\n[Home](https://example.com/base/index.md#welcome) [End](https://example.com/base/the/end.md)\n" and 'href="/base/guide/start.md"' in read(root, "site/guide/start.html"), read(root, "site/guide/start.md"))
     check("links to Markdown files go to their pages", '<a href="/base/index.html#welcome">Home</a> <a href="/base/the/end.html">End</a>' in read(root, "site/guide/start.html"))
     write(root, "docs/02-guide/01-start.md", start)
     write(root, "docs/404.md", "---\ntitle: Lost\n---\n\n# Not here\n\n[Home](01-index.md)\n")
@@ -309,7 +319,7 @@ def test_schema(tmp):
 
     def same(node, value):
         if node["type"] == "object":
-            return sorted(node["properties"]) == sorted(value) and all(same(node["properties"][k], value[k]) for k in value)
+            return sorted(node.get("properties", {})) == sorted(value) and all(same(node["properties"][k], value[k]) for k in value)
         return type(value) is kinds[node["type"]] and value == node.get("default", value)
 
     check("the schema has the same settings and defaults as a new config", same(schema, config), out)
@@ -324,7 +334,7 @@ def test_server(tmp):
         check("dev builds and serves", until(lambda: get(port, "/base/")[0] == 200), open(log.name).read())
         for path, want in {
             "/base": (200, "text/html; charset=utf-8"), "/base/index.html": (200, "text/html; charset=utf-8"), "/base/guide/start": (200, "text/html; charset=utf-8"),
-            "/base/docfuse.css": (200, "text/css; charset=utf-8"), "/base/docfuse.js": (200, "text/javascript; charset=utf-8"), "/base/img/a%20b.png": (200, "image/png"), "/base/nope": (404, None), "/": (404, None), "/base/../secret.txt": (404, None), "/base/%2e%2e/secret.txt": (404, None),
+            "/base/docfuse.css": (200, "text/css; charset=utf-8"), "/base/docfuse.js": (200, "text/javascript; charset=utf-8"), "/base/img/a%20b.png": (200, "image/png"), "/base/guide/start.md": (200, "text/markdown; charset=utf-8"), "/base/nope": (404, None), "/": (404, None), "/base/../secret.txt": (404, None), "/base/%2e%2e/secret.txt": (404, None),
         }.items():
             got = get(port, path)[:2]
             check(f"GET {path} gives {want[0]}", got == want or got[0] == want[0] == 404, got)
@@ -376,10 +386,10 @@ def test_server(tmp):
 
 def test_own_llms_txt(tmp):
     repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    linked = re.findall(r"\(https://raw\.githubusercontent\.com/lukeshay/docfuse/main/docs/(.*?)\)", read(repo, "docs/llms.txt"))
+    linked = re.findall(r"\(https://lukeshay\.github\.io/docfuse/(.*?)\)", read(repo, "docs/llms.txt"))
     docs = os.path.join(repo, "docs")
     pages = [os.path.relpath(os.path.join(d, f), docs).replace(os.sep, "/") for d, _, files in os.walk(docs) for f in files if f.endswith(".md")]
-    check("docfuse's llms.txt lists every page of its docs", sorted(linked) == sorted(set(pages) - {"01-index.md", "404.md"}), linked)
+    check("docfuse's llms.txt lists every page of its docs", sorted(linked) == sorted(re.sub(r"(^|/)\d+-", r"\1", p) for p in set(pages) - {"01-index.md", "404.md"}), linked)
 
 
 if __name__ == "__main__":

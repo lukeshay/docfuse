@@ -117,6 +117,35 @@ pub const SCRIPT: str = r#"(() => {
     }
   }
 
+  // Copies the whole page as Markdown.
+  const source = document.querySelector(".markdown-link");
+  const content = document.querySelector(".content");
+  if (source && content && navigator.clipboard) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "copy-page";
+    button.textContent = "Copy page";
+    let timer;
+    button.addEventListener("click", async () => {
+      const load = async () => {
+        const response = await fetch(source.href);
+        if (!response.ok) throw new Error(response.status);
+        return new Blob([await response.text()], { type: "text/plain" });
+      };
+      try {
+        // Safari only allows copying right after a click, so it has to be told before the page is loaded.
+        if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ "text/plain": load() })]);
+        else await navigator.clipboard.writeText(await (await load()).text());
+        button.textContent = "Copied";
+      } catch {
+        button.textContent = "Couldn't copy";
+      }
+      clearTimeout(timer);
+      timer = setTimeout(() => { button.textContent = "Copy page"; }, 2000);
+    });
+    content.prepend(button);
+  }
+
   // The table of contents marks the section that's being read.
   const toc = document.querySelector(".toc");
   const sections = [...(toc?.querySelectorAll("a") ?? [])].map((link) => ({ link, heading: document.getElementById(link.getAttribute("href").slice(1)) })).filter(({ heading }) => heading);
@@ -152,6 +181,39 @@ pub const SCRIPT: str = r#"(() => {
     for (const type of ["wheel", "touchmove", "keydown"]) addEventListener(type, () => { picked = undefined; }, { passive: true });
     pick();
     mark();
+  }
+
+  // Diagrams. Without this, or if there's a mistake in one, its code is shown.
+  const diagrams = [...document.querySelectorAll("code.language-mermaid")].map((code) => ({ pre: code.parentElement, text: code.textContent }));
+  if (diagrams.length) {
+    const prefersDark = matchMedia("(prefers-color-scheme: dark)");
+    let drawn = 0;
+    let shown;
+    const draw = async () => {
+      const scheme = getComputedStyle(document.documentElement).colorScheme;
+      const theme = scheme === "dark" || (scheme !== "light" && prefersDark.matches) ? "dark" : "default";
+      if (!window.mermaid || theme === shown) return;
+      shown = theme;
+      mermaid.initialize({ startOnLoad: false, suppressErrorRendering: true, theme });
+      for (const diagram of diagrams) {
+        try {
+          const { svg } = await mermaid.render(`diagram-${++drawn}`, diagram.text);
+          if (theme !== shown) return;
+          if (!diagram.box) {
+            diagram.box = document.createElement("div");
+            diagram.box.className = "diagram";
+            diagram.pre.after(diagram.box);
+          }
+          diagram.box.innerHTML = svg;
+        } catch (error) {
+          console.error("docfuse: a diagram has a mistake.", error);
+        }
+      }
+    };
+    // Its script comes after this one, so that the rest doesn't wait for it.
+    if (document.readyState === "complete") draw(); else addEventListener("DOMContentLoaded", draw);
+    prefersDark.addEventListener("change", draw);
+    new MutationObserver(draw).observe(document.documentElement, { attributeFilter: ["data-color-mode"] });
   }
 
   // Search. The index is only loaded once it's needed.
@@ -230,7 +292,7 @@ pub const SCRIPT: str = r#"(() => {
     if (!response.ok) throw new Error(response.status);
     return (await response.json()).map((entry) => ({
       ...entry,
-      lower: { page: entry.page.toLowerCase(), section: entry.section.toLowerCase(), heading: entry.heading.toLowerCase(), text: entry.text.toLowerCase() },
+      lower: { page: entry.page.toLowerCase(), section: entry.section.toLowerCase(), heading: entry.heading.toLowerCase(), description: entry.description.toLowerCase(), text: entry.text.toLowerCase() },
     }));
   };
 
@@ -250,7 +312,7 @@ pub const SCRIPT: str = r#"(() => {
     let own = !heading;
     for (const word of words) {
       const inHeading = match(lower.heading, word) * 8;
-      const inText = match(lower.text, word);
+      const inText = match(lower.text, word) + match(lower.description, word) * 3;
       const found = match(lower.page, word) * (heading ? 2 : 10) + inHeading + inText + match(lower.section, word);
       if (!found) return 0;
       if (inHeading || inText) own = true;
@@ -293,7 +355,10 @@ pub const SCRIPT: str = r#"(() => {
         const where = [entry.section, entry.heading && entry.page].filter(Boolean).join(" \u203a ");
         if (where) link.append(make("span", "search-where", where));
         link.append(highlight(make("span", "search-title"), entry.heading || entry.page, words));
-        if (entry.text) link.append(highlight(make("span", "search-text"), excerpt(entry, words), words));
+        // A page's description says the most about it, unless it was found by something in its text.
+        const described = entry.description && words.every((word) => (entry.lower.page + "\n" + entry.lower.section + "\n" + entry.lower.description).includes(word));
+        const text = described ? entry.description : excerpt(entry, words);
+        if (text) link.append(highlight(make("span", "search-text"), text, words));
         const item = document.createElement("li");
         item.append(link);
         return item;

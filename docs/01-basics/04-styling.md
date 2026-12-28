@@ -1,5 +1,6 @@
 ---
 title: Styling
+description: Change colors, fonts and sizes, or add your own CSS.
 ---
 
 # Styling
@@ -76,6 +77,7 @@ These classes are on every page:
 | `.site-name`     | Site name                           |
 | `.logo`          | Logo beside the name, if you set one |
 | `.site-nav`      | Page list                           |
+| `.nav-links`     | Your links below the page list      |
 | `.social-links`  | Links to your accounts              |
 | `.color-mode`    | Light or dark choice                |
 | `.search-button` | Button that opens search            |
@@ -88,12 +90,17 @@ These classes are on every page:
 | `.steps`        | Numbered steps                      |
 | `.file-tree`    | List of files                       |
 | `.titled-code`  | Code block with a title              |
+| `.card`         | Card, also `.link-card`             |
+| `.card-grid`    | Cards side by side                  |
 | `.tabs`         | Group of tabs, each with a `.tab`   |
 | `.zoomed`       | Window that shows a picture larger  |
+| `.diagram`      | Diagram                             |
 | `.copy-button`   | Copy button on a code block         |
 | `.page-links`    | Previous and next links             |
 | `.page-footer`   | Everything below the content        |
 | `.edit-link`     | Link to edit the page, if you set `edit_url` |
+| `.markdown-link` | Link to the page's Markdown         |
+| `.copy-page`     | Button that copies the page         |
 | `.last-modified` | Date the page last changed          |
 
 For example, to hide the date:

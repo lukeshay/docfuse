@@ -31,7 +31,7 @@ description: Get everything ready.
 | ------------- | ---------------------------------------------------------------------------------- |
 | `title`       | Name in the sidebar and the browser tab. Required                                  |
 | `section`     | Sidebar heading to list the page under, if not its folder's. See [Sections](../02-recipes/01-ordering.md#sections)|
-| `description` | Summary for search engines and link previews. Defaults to the one in `docfuse.toml` |
+| `description` | Summary for search results and link previews. Defaults to the one in `docfuse.toml` |
 | `image`       | Picture for the page's link card. See [Link cards](#link-cards)                     |
 | `path`        | Address to use instead of the one from the file name, such as `help/faq.html`      |
 | `redirect_from` | Old addresses that go to this page. See [Moving a page](#moving-a-page)           |
@@ -284,9 +284,63 @@ What's after a name is a note about it, and bold makes a file stand out. Folders
 
 As with tabs, leave a blank line before and after each list.
 
+## Cards
+
+To send readers to other pages, such as from your home page, use link cards. `<CardGrid>` puts them side by side:
+
+```markdown
+<CardGrid>
+<LinkCard title="Configuration" description="Every setting in docfuse.toml." href="03-configuration.md" />
+<LinkCard title="Styling" description="Change how your site looks." href="04-styling.md" />
+</CardGrid>
+```
+
+<CardGrid>
+<LinkCard title="Configuration" description="Every setting in docfuse.toml." href="03-configuration.md" />
+<LinkCard title="Styling" description="Change how your site looks." href="04-styling.md" />
+</CardGrid>
+
+The description is optional. As with other links, use the page's Markdown file.
+
+For a card with your own Markdown in it, use `<Card>`. Leave a blank line after `<Card>` and before `</Card>`:
+
+```markdown
+<Card title="Before you start">
+
+Install docfuse with **Homebrew** or the install script.
+
+</Card>
+```
+
+<Card title="Before you start">
+
+Install docfuse with **Homebrew** or the install script.
+
+</Card>
+
 ## HTML
 
 HTML in a page is published as you wrote it, so only build docs from people you trust.
+
+## Diagrams
+
+To draw a diagram, write it in [Mermaid](https://mermaid.js.org) in a `mermaid` code block:
+
+````markdown
+```mermaid
+flowchart LR
+  A[Markdown] --> B(docfuse build) --> C[Your site]
+```
+````
+
+```mermaid
+flowchart LR
+  A[Markdown] --> B(docfuse build) --> C[Your site]
+```
+
+Diagrams follow the reader's light or dark setting. If there's a mistake in one, its code is shown instead, and the browser's console says what's wrong.
+
+Mermaid is a big script, so only pages with a diagram load it. It comes from a public server, jsDelivr. To use your own copy, put [`mermaid.min.js`](https://cdn.jsdelivr.net/npm/mermaid@13.0.0/dist/mermaid.min.js) at the top of your docs folder.
 
 ## Links
 
@@ -314,7 +368,17 @@ Every site has search, over all your pages and their headings. Open it with the 
 
 It runs in the reader's browser and doesn't use any other service. `docfuse build` writes what it looks through to `search.json`.
 
+A page's `description` is searched too, and shown under its name in the results.
+
 To leave a page out, add `search: false` to its front matter. The page is still in the sidebar, and other search engines can still find it.
+
+## Markdown for AI tools
+
+Each page has a button that copies it as Markdown, for pasting into an AI tool. The Markdown is also on your site, at the page's address with `.md` in place of `.html`, such as `/guides/setup.md`. There's a link to it at the bottom of the page.
+
+It's what you wrote, without the front matter, so HTML comments are in it too. Links to other pages go to their Markdown.
+
+To help AI tools find these, list them in an [`llms.txt`](#llmstxt).
 
 ## Images and other files
 

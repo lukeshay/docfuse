@@ -7,23 +7,23 @@
 - Pages are Markdown files in `docs`. Each one starts with front matter, which must have a `title`. Each folder is a section of the sidebar, named after the folder. To rename it, add a `section.toml` with a `name` to the folder.
 - Pages are listed by file name, so names start with a number, such as `01-index.md`. The number isn't in the address: `docs/02-guides/01-setup.md` becomes `/guides/setup`.
 - Link between pages by file, such as `[Setup](02-guides/01-setup.md)`. A link that goes nowhere stops the build.
-- Pages are GitHub's Markdown and HTML. `<Tabs>`, `<Steps>` and `<FileTree>` are built in, but pages aren't MDX: there are no imports or other components.
+- Pages are GitHub's Markdown and HTML. `<Tabs>`, `<Steps>`, `<FileTree>`, `<CardGrid>`, `<LinkCard>` and `<Card>` are built in, but pages aren't MDX: there are no imports or other components.
 
-The pages below are the Markdown that https://lukeshay.github.io/docfuse is built from.
+The links below go to the Markdown of each page. Its HTML is at the same address with `.html` in place of `.md`.
 
 ## Basics
 
-- [Getting Started](https://raw.githubusercontent.com/lukeshay/docfuse/main/docs/01-basics/01-getting-started.md): Install docfuse and make your first site.
-- [Pages](https://raw.githubusercontent.com/lukeshay/docfuse/main/docs/01-basics/02-pages.md): Write pages, group them into sections, and link between them.
-- [Configuration](https://raw.githubusercontent.com/lukeshay/docfuse/main/docs/01-basics/03-configuration.md): Every setting in docfuse.toml.
-- [Styling](https://raw.githubusercontent.com/lukeshay/docfuse/main/docs/01-basics/04-styling.md): Change colors, fonts and sizes, or add your own CSS.
-- [Commands](https://raw.githubusercontent.com/lukeshay/docfuse/main/docs/01-basics/05-commands.md): Every docfuse command and option.
+- [Getting Started](https://lukeshay.github.io/docfuse/basics/getting-started.md): Install docfuse and make your first site.
+- [Pages](https://lukeshay.github.io/docfuse/basics/pages.md): Write pages, group them into sections, and link between them.
+- [Configuration](https://lukeshay.github.io/docfuse/basics/configuration.md): Every setting in docfuse.toml.
+- [Styling](https://lukeshay.github.io/docfuse/basics/styling.md): Change colors, fonts and sizes, or add your own CSS.
+- [Commands](https://lukeshay.github.io/docfuse/basics/commands.md): Every docfuse command and option.
 
 ## Recipes
 
-- [Ordering](https://raw.githubusercontent.com/lukeshay/docfuse/main/docs/02-recipes/01-ordering.md): Put pages and sections in the order you want.
-- [GitHub Pages](https://raw.githubusercontent.com/lukeshay/docfuse/main/docs/02-recipes/02-github-pages.md): Publish your site on GitHub Pages each time you push.
-- [Code Links](https://raw.githubusercontent.com/lukeshay/docfuse/main/docs/02-recipes/03-code-links.md): Link names inside code blocks.
+- [Ordering](https://lukeshay.github.io/docfuse/recipes/ordering.md): Put pages and sections in the order you want.
+- [GitHub Pages](https://lukeshay.github.io/docfuse/recipes/github-pages.md): Publish your site on GitHub Pages each time you push.
+- [Code Links](https://lukeshay.github.io/docfuse/recipes/code-links.md): Link names inside code blocks.
 
 ## Optional
 
