@@ -77,6 +77,31 @@ pub fn link_pages(site: Site, page: Page, hrefs: Map<str, str>) -> str {
     out
 }
 
+/// HTML that's on every page, with its links written from the root of the site, as pages are in
+/// different folders. They start from the docs folder. `hrefs` is as in `link_pages`.
+pub fn link_from_root(site: Site, source: str, hrefs: Map<str, str>) -> str {
+    let html = source.clone()
+    let kinds: Vec<(str, str)> = [("a", "href"), ("img", "src")]
+    for kind in kinds {
+        let out = ""
+        let at: u64 = 0
+        while next_attr(html, kind.0, kind.1, at) is .Some(attr) {
+            let link = unescape(html[attr.start..attr.end].clone())
+            out.push(html[at..attr.start])
+            at = attr.start
+            let (path, rest) = split_link(link)
+            if is_external(link) || path.is_empty() || path.starts_with("/") { continue }
+            if resolve("/", path) is .Some(file) {
+                out.push("${site.link(hrefs.lookup(file) ?? file.clone())}${escape(rest)}")
+                at = attr.end
+            }
+        }
+        out.push(html[at..])
+        html = out
+    }
+    html
+}
+
 /// The part of a path below the site's `base`, or `.None` if it's somewhere else on the host.
 priv fn below_base(base: str, path: str) -> Option<str> {
     if path == base { return .Some("/") }

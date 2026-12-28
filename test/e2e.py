@@ -121,6 +121,16 @@ def test_build(tmp):
     check("it's not listed or linked", not re.findall(r'aria-current|rel="(?:prev|next)"', lost) and not any("404.html" in read(root, f"site/{p}") for p in ["index.html", "guide/start.html", "the/end.html", "sitemap.xml"]))
     os.remove(os.path.join(root, "docs/404.md"))
     run(root, "build")
+    check("no banner, no box", 'class="banner"' not in page)
+    write(root, "docfuse.toml", "banner = 'New: *it* [a](02-guide/01-start.md#go) [b](the/end.html?x&y) [c](https://example.com/)'\n" + conf)
+    code, _, err = run(root, "build")
+    banner = '<p>New: <em>it</em> <a href="/base/guide/start.html#go">a</a> <a href="/base/the/end.html?x&amp;y">b</a> <a href="https://example.com/">c</a></p>'
+    check("every page has the banner", code == 0 and all(banner in read(root, f"site/{p}") for p in ["index.html", "guide/start.html"]), err or read(root, "site/index.html"))
+    check("search doesn't", "New:" not in read(root, "site/search.json"))
+    write(root, "docfuse.toml", "banner = '[a](nope.md)'\n" + conf)
+    code, _, err = run(root, "build")
+    check("its links are checked", code == 1 and "docfuse.toml: " in err and "nope.md" in err, err)
+    write(root, "docfuse.toml", conf)
     check("no edit_url, no edit link", "edit-link" not in page)
     for slash in ["", "/"]:
         write(root, "docfuse.toml", f"edit_url = 'https://git.example.com/a&b/edit/docs{slash}'\n" + conf)

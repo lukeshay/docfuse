@@ -37,6 +37,8 @@ pub struct Site {
     pub twitter: str
     pub social: Vec<Social> = []
     pub custom_css: bool = false
+    /// The HTML of the announcement on every page, or nothing.
+    pub banner: str = ""
     /// Its files, for finding which of `ICONS` it has.
     pub files: Vec<str> = []
     /// Where the docs folder can be edited, or nothing.
@@ -200,6 +202,7 @@ pub fn render(site: Site, pages: Vec<Page>, page: Page) -> str {
     }
     let home = if site.base.is_empty() { "/" } else { escape(site.base) }
     let name = escape(site.name)
+    let banner = if site.banner.is_empty() { "" } else { "    <aside class=\"banner\" aria-label=\"Announcement\">\n${site.banner.trim()}\n    </aside>\n" }
     let title = escape(page.title)
     let description = escape(page.description)
     let card = card(site, page)
@@ -225,7 +228,7 @@ $custom    <script defer src="${site.link(DEFAULT_JS)}"></script>
   </head>
   <body>
     <a class="skip-link" href="#content">Skip to content</a>
-    <div class="layout">
+$banner    <div class="layout">
       <header class="sidebar">
         <a class="site-name" href="$home">$name</a>
         <button class="menu-button" popovertarget="menu">Menu</button>

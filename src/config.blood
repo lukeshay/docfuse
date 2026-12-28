@@ -16,6 +16,8 @@ pub struct Config {
     pub url: str = ""
     /// For the link cards of pages without their own.
     pub image: str = ""
+    /// Markdown to show at the top of every page.
+    pub banner: str = ""
     /// Where the docs folder can be edited, such as `https://github.com/me/x/edit/main/docs`.
     pub edit_url: str = ""
     /// The account to credit in link previews, such as `@docfuse`.
@@ -97,6 +99,7 @@ pub fn Config.parse(source: str) -> Config fails { Error } {
         description: text(root, "description", "")?,
         url: text(root, "url", "")?,
         image: text(root, "image", "")?,
+        banner: text(root, "banner", "")?,
         edit_url: text(root, "edit_url", "")?.trim(),
         twitter: twitter_name(text(social, "twitter", "")?),
         social: social_links(social)?,
@@ -132,6 +135,7 @@ name = $quoted
 description = 'A new docfuse site'
 url = ''
 image = ''
+banner = ''
 edit_url = ''
 
 [social]

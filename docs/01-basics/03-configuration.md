@@ -37,6 +37,7 @@ Only `name` is required.
 | `description`      |          | Summary for search engines and link previews, for pages without their own  |
 | `url`              |          | Where the site will be. See below                                          |
 | `image`            |          | Picture for the [link cards](02-pages.md#link-cards) of pages without their own |
+| `banner`           |          | Announcement at the top of every page. See [Announcements](#announcements)  |
 | `edit_url`         |          | Where your docs folder can be edited. See [Edit links](#edit-links)         |
 | `build.src`        | `"docs"` | Folder your pages are in                                                   |
 | `build.out`        | `"dist"` | Folder to build the site in. Each build empties it first                   |
@@ -55,6 +56,16 @@ Docfuse has a JSON Schema for `docfuse.toml`, so your editor can suggest setting
 ```
 
 Each [release](https://github.com/lukeshay/docfuse/releases) has the schema for its version. `docfuse schema` prints the one for yours.
+
+## Announcements
+
+To tell everyone about something, such as a new version, set `banner`. It's shown at the top of every page:
+
+```toml
+banner = "Version 2 is out! [See what's new](02-guides/03-version-2.md)"
+```
+
+It can have any Markdown that fits on a line. Links start from your docs folder. Remove the setting to take the banner down.
 
 ## Social links
 

@@ -58,6 +58,12 @@ pub const STYLES: str = r#"@layer docfuse {
   .skip-link { position: absolute; left: -999px; }
   .skip-link:focus { left: 1rem; top: 1rem; z-index: 2; padding: 0.5rem 1rem; background: var(--background); }
 
+  .banner { padding: 0.625rem 1.25rem; background: var(--accent); color: var(--background); font-size: 0.9375rem; line-height: 1.5; text-align: center; overflow-wrap: break-word; }
+  .banner > * { margin: 0; }
+  .banner a { color: inherit; font-weight: 600; }
+  .banner :focus-visible { outline-color: currentColor; }
+  .banner code { font-family: var(--font-mono); font-size: 0.875em; }
+
   /* Sidebar: a bar with a menu on small screens, a column on large ones. */
 
   .sidebar {
@@ -374,7 +380,7 @@ pub const STYLES: str = r#"@layer docfuse {
   }
 
   @media print {
-    .sidebar, .toc, .page-links, .social-links, .copy-button { display: none; }
+    .banner, .sidebar, .toc, .page-links, .social-links, .copy-button { display: none; }
   }
 }
 "#
