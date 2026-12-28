@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- A flame with lines of text in it. favicon.ico is the same picture. -->
-  <path fill="#d6246e" d="M17 1c1 6 10 9 10 18a11 11 0 0 1-22 0c0-5 3-7.5 4.5-11 1.5 1.5 2.3 3 2.5 4.500C15 10 17 6 17 1z" />
-  <path stroke="#fff" stroke-width="3" stroke-linecap="round" d="M12 17h8M12 22.500h5" />
+  <!-- A drop of blood with lines of text in it. favicon.ico is the same picture. -->
+  <path fill="#d81f35" d="M16 1.5C16 1.5 5.5 13 5.5 20.5a10.5 10.5 0 0 0 21 0C26.5 13 16 1.5 16 1.5z" />
+  <path stroke="#fff" stroke-width="3" stroke-linecap="round" d="M12 18h8M12 23.5h5" />
 </svg>
