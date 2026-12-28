@@ -1,6 +1,5 @@
 ---
 title: Pages
-section: Basics
 description: Write pages, group them into sections, and link between them.
 ---
 
@@ -19,10 +18,9 @@ The numbers put the pages in order and are left out of the address. See [Orderin
 
 Each page starts with its settings, between two `---` lines:
 
-```markdown title="docs/02-guides/01-setup.md" {1-5}
+```markdown title="docs/02-guides/01-setup.md" {1-4}
 ---
 title: Setup
-section: Guides
 description: Get everything ready.
 ---
 
@@ -32,7 +30,7 @@ description: Get everything ready.
 | Setting       | What it does                                                                       |
 | ------------- | ---------------------------------------------------------------------------------- |
 | `title`       | Name in the sidebar and the browser tab. Required                                  |
-| `section`     | Sidebar heading to list the page under. Pages without one come first               |
+| `section`     | Sidebar heading to list the page under, if not its folder's. See [Sections](../02-recipes/01-ordering.md#sections)|
 | `description` | Summary for search engines and link previews. Defaults to the one in `docfuse.toml` |
 | `image`       | Picture for the page's link card. See [Link cards](#link-cards)                     |
 | `path`        | Address to use instead of the one from the file name, such as `help/faq.html`      |

@@ -1,6 +1,5 @@
 ---
 title: Getting Started
-section: Basics
 description: Install docfuse and make your first site.
 ---
 

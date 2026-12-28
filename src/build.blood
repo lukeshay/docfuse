@@ -1,5 +1,8 @@
 namespace docfuse
 
+/// Names the section that a folder's pages are in.
+const SECTION_NAME: str = "section.toml"
+
 pub struct Folders {
     pub src: str
     pub out: str
@@ -33,6 +36,26 @@ pub fn drop_order(path: str) -> str {
         out.push(if at > 0 && at < part.len() && part.byte(at) == '-' { part[at + 1..].clone() } else { part.clone() })
     }
     std.text.join(out, "/")
+}
+
+/// The name of a section's folder, such as `Getting started` for `02-getting-started`.
+pub fn section_name(folder: str) -> str {
+    let name: str = drop_order(file_name(folder)).replace("-", " ").replace("_", " ").trim()
+    if name.is_empty() || name.byte(0) >= 128 { return name }
+    "${name[0..1].upper()}${name[1..]}"
+}
+
+/// What a folder's `section.toml` calls it, or its own name if there's none.
+priv fn folder_section(src: str, folder: str) -> str needs { std.sys.Fs } fails { Error } {
+    let usual = section_name(folder)
+    let rel = if folder == "/" { "/$SECTION_NAME" } else { "$folder/$SECTION_NAME" }
+    let path = file_in(src, rel)
+    if !(std.sys.Fs.exists(path) ?? false) { return usual }
+    let source = std.sys.Fs.read_text(path) ?? fail err("cannot read $path")
+    let conf = try { toml.parse(source)? } catch { toml.Error { line, msg, .. } => fail err("$path: line $line: $msg") }
+    if conf.get("name").is_none() { return usual }
+    let name: str = (conf.get_str("name") ?? fail err("$path: name must be a string")).trim()
+    name
 }
 
 priv fn local_time(t: std.time.Timestamp) -> std.time.DateTime needs { std.sys.Clock } { std.time.local(t) ?? std.time.utc(t) }
@@ -90,6 +113,7 @@ priv fn read_page(conf: Config, src: str, path: str, rel: str, times: Map<str, i
 priv fn read_site(conf: Config, at: Folders, drafts: bool) -> Built needs { std.sys.Fs, std.sys.Clock, std.sys.Process } fails { Error } {
     let built = Built { pages: [], files: [] }
     let seen: Map<str, str> = Map.new()
+    let names: Map<str, str> = Map.new()
     let entries = try { std.fs_ops.walk_dir(at.src)? } catch {
         std.sys.IoError { kind, .. } => fail err("cannot read ${at.src}: ${why(kind)}"),
     }
@@ -97,8 +121,14 @@ priv fn read_site(conf: Config, at: Folders, drafts: bool) -> Built needs { std.
     for entry in entries {
         if entry.is_dir || within(at.out, entry.path) { continue }
         let rel = below(at.src, entry.path)
+        if file_name(rel) == SECTION_NAME { continue }
         if !rel.ends_with(".md") { built.files.push(rel); continue }
         let page = read_page(conf, at.src, entry.path, rel, times)?
+        if page.section.is_empty() {
+            let folder = std.path.parent(rel) ?? "/"
+            if names.get_view(folder).is_none() { names.insert(folder.clone(), folder_section(at.src, folder)?) }
+            page.section = names.lookup(folder) ?? ""
+        }
         if page.draft && !drafts { built.drafts.push(rel); continue }
         if seen.get_view(page.href) is .Some(other) { fail err("$other and $rel both make ${page.href}") }
         seen.insert(page.href.clone(), rel)

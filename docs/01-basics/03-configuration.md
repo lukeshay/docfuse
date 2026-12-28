@@ -1,6 +1,5 @@
 ---
 title: Configuration
-section: Basics
 description: Every setting in docfuse.toml.
 ---
 

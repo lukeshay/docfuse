@@ -1,6 +1,5 @@
 ---
 title: Commands
-section: Basics
 description: Every docfuse command and option.
 ---
 

@@ -1,6 +1,5 @@
 ---
 title: Ordering
-section: Recipes
 description: Put pages and sections in the order you want.
 ---
 
@@ -26,9 +25,19 @@ If you have more than nine, use the same number of digits in each, such as `01` 
 
 ## Sections
 
-The sidebar groups pages by the `section` in their front matter, not by folder. Pages without a section come first. Then each section appears in the order of its first page.
+Each folder is a section of the sidebar. It's named after the folder, without the number: `02-getting-started` becomes "Getting started".
 
-It's simplest to give all the pages in a folder the same section.
+To name it something else, add a file called `section.toml` to the folder:
+
+```toml title="docs/02-getting-started/section.toml"
+name = "Getting Started with Docfuse"
+```
+
+An empty name lists the folder's pages without a heading.
+
+To put a single page in another section, set `section` in its front matter. Pages with the same section are listed together, whatever folder they're in.
+
+Pages at the top of your docs folder have no section, and come first. Then each section appears in the order of its first page. A folder inside another is a section of its own.
 
 Readers can close and open sections by clicking their names. They all start open. If you have a lot of pages, start with only the current page's section open:
 

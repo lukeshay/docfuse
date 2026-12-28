@@ -1,6 +1,5 @@
 ---
 title: GitHub Pages
-section: Recipes
 description: Publish your site on GitHub Pages each time you push.
 ---
 

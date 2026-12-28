@@ -33,6 +33,11 @@ test "order numbers are dropped" {
     assert drop_order("/a-01-b/2024/1x-c/3-.md") == "/a-01-b/2024/1x-c/.md"
 }
 
+test "folders name their sections" {
+    let cases: Vec<(str, str)> = [("/", ""), ("/01-basics", "Basics"), ("/02-getting-started", "Getting started"), ("/a/10-my_API", "My API"), ("/01-\u{e9}t\u{e9}", "\u{e9}t\u{e9}"), ("/2024", "2024"), ("/01-", "")]
+    for c in cases { assert section_name(c.0) == c.1 }
+}
+
 test "front matter formats" {
     for source in [
         "---\ntitle: T\nsection: S\n---\nbody", "\n---yaml\ntitle: 'T'\nsection: S\n---\nbody", "+++\ntitle = 'T'\nsection = 'S'\n+++\nbody",

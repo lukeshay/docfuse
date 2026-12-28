@@ -1,6 +1,5 @@
 ---
 title: Code Links
-section: Recipes
 description: Link names inside code blocks.
 ---
 

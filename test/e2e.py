@@ -121,6 +121,26 @@ def test_build(tmp):
     check("it's not listed or linked", not re.findall(r'aria-current=|rel="(?:prev|next)"', lost) and not any("404.html" in read(root, f"site/{p}") for p in ["index.html", "guide/start.html", "the/end.html", "sitemap.xml"]))
     os.remove(os.path.join(root, "docs/404.md"))
     run(root, "build")
+    write(root, "docs/02-guide/01-start.md", start.replace("section: Guide\n", ""))
+    write(root, "docs/03-how-to/deep/a.md", "---\ntitle: A\n---\n")
+    write(root, "docs/03-how-to/b.md", "---\ntitle: B\n---\n")
+
+    def headings():
+        code, _, err = run(root, "build")
+        return err if code else re.findall("<h2>(.*?)</h2></summary>", read(root, "site/index.html"))
+
+    check("folders are sections", headings() == ["Guide", "How to", "Deep"], headings())
+    write(root, "docs/03-how-to/section.toml", 'name = "How & why"\n')
+    write(root, "docs/02-guide/section.toml", 'name = "Not Guide"\n')
+    check("section.toml names them, and front matter wins", headings() == ["Not Guide", "Guide", "How &amp; why", "Deep"], headings())
+    check("it isn't copied", not os.path.exists(os.path.join(root, "site/how-to/section.toml")) and os.path.exists(os.path.join(root, "site/how-to/b.html")))
+    write(root, "docs/02-guide/section.toml", 'name = ""\n')
+    check("an empty name is no section", headings() == ["Guide", "How &amp; why", "Deep"], headings())
+    for bad in ["name = 1", "name ="]:
+        write(root, "docs/02-guide/section.toml", bad)
+        check(f"{bad} is an error", "section.toml" in headings(), headings())
+    os.remove(os.path.join(root, "docs/02-guide/section.toml"))
+    shutil.rmtree(os.path.join(root, "docs/03-how-to"))
     write(root, "docs/02-guide/01-start.md", start.replace("title:", "redirect_from: [old/a b, 'gone/', /x.html]\ntitle:"))
     write(root, "docs/02-guide/10-end.md", "+++\ntitle = 'End'\nsection = 'Guide'\npath = 'the/end.html'\nredirect_from = 'end.html'\n+++\n\n[Old](../x.html)\n")
     code, _, err = run(root, "build")

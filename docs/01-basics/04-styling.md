@@ -1,6 +1,5 @@
 ---
 title: Styling
-section: Basics
 ---
 
 # Styling
