@@ -36,10 +36,28 @@ description: Get everything ready.
 | `description` | Summary for search engines and link previews. Defaults to the one in `docfuse.toml` |
 | `image`       | Picture for the page's link card. See [Link cards](#link-cards)                     |
 | `path`        | Address to use instead of the one from the file name, such as `help/faq.html`      |
+| `redirect_from` | Old addresses that go to this page. See [Moving a page](#moving-a-page)           |
 
 The settings are YAML. You can also use TOML between two `+++` lines, or JSON between two `;;;` lines.
 
 The title isn't shown on the page itself, so start with a heading.
+
+## Moving a page
+
+Moving or renaming a page's file changes its address. So that old links still work, list the addresses it used to have:
+
+```markdown
+---
+title: Setup
+redirect_from:
+  - guides/install.html
+  - getting-started.html
+---
+```
+
+Each one gets a small page that sends people to the new address, and tells search engines about it. This works on any web host. For only one address, you can write `redirect_from: guides/install.html`.
+
+If there's already a page or file at an old address, the build stops.
 
 ## Markdown
 
