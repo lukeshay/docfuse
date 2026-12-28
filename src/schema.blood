@@ -169,6 +169,11 @@ pub const CONFIG_SCHEMA: str = r#"{
           "type": "boolean",
           "description": "Stops the build if a link goes nowhere.",
           "default": true
+        },
+        "collapse_sections": {
+          "type": "boolean",
+          "description": "Starts with only the current section of the sidebar open.",
+          "default": false
         }
       }
     },

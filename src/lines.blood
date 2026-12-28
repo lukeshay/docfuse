@@ -40,13 +40,16 @@ priv const KINDS: [str; 3] = ["mark", "del", "ins"]
 
 pub struct TextMark { pub kind: str, pub text: str, pub is_pattern: bool }
 
-/// What's highlighted in a block: the class for each line, by its number, and text within lines.
-pub struct Marks { pub lines: Map<u64, str>, pub texts: Vec<TextMark> }
+/// What's after the language of a block: the class for each highlighted line, by its number, text to
+/// highlight within lines, a title, and for a diff, the language it's a diff of.
+pub struct Marks { pub lines: Map<u64, str>, pub texts: Vec<TextMark>, pub title: str = "", pub lang: str = "" }
 
 /// Reads what comes after the language. Anything it doesn't know is ignored.
 pub fn read_marks(meta: str) -> Marks {
     let found: Vec<(str, str)> = []
     let texts: Vec<TextMark> = []
+    let title = ""
+    let lang = ""
     let word = ""
     let at: u64 = 0
     while at < meta.len() {
@@ -63,6 +66,8 @@ pub fn read_marks(meta: str) -> Marks {
             let text: str = meta[at + 1..end].clone()
             if c == '"' { text = text.replace("\\\"", "\"") }
             if c == '\'' { text = text.replace("\\'", "'") }
+            if word == "title=" && c != '/' { title = text.trim() }
+            if word == "lang=" && c != '/' { lang = text.trim() }
             if !kind.is_empty() && !text.is_empty() { texts.push(TextMark { kind: kind.clone(), text: text, is_pattern: c == '/' }) }
             word = ""
             at = end + 1
@@ -75,10 +80,11 @@ pub fn read_marks(meta: str) -> Marks {
             let next = at + 1
             while !meta.is_char_boundary(next) { next += 1 }
             if c == ' ' { word = "" } else { word.push(meta[at..next]) }
+            if word.starts_with("lang=") { lang = word[5..].clone() }
             at = next
         }
     }
-    let out = Marks { lines: Map.new<u64, str>(), texts: texts }
+    let out = Marks { lines: Map.new<u64, str>(), texts: texts, title: title, lang: lang }
     // As in Expressive Code, an inserted or deleted line stays one if it's also marked.
     for kind in KINDS {
         for f in found {
@@ -173,6 +179,30 @@ pub fn mark_texts(html: str, texts: Vec<TextMark>) -> str {
     }
     if !open.is_empty() { out.push("</$open>") }
     out
+}
+
+/// Takes the `+` and `-` off the lines of a diff, for coloring it as the language it's a diff of, and
+/// marks those lines instead. One with headers, such as from Git, is `.None`, as they aren't code.
+pub fn split_diff(code: str, mut marks: Marks) -> Option<str> {
+    let lines = code.split("\n")
+    // Where the rest of the lines have a space to line them up with the others, it goes too.
+    let spaced = true
+    for line in lines {
+        for header in ["@@ ", "+++ ", "--- ", "diff "] { if line.starts_with(header) { return .None } }
+        if !line.is_empty() && !line.starts_with("+") && !line.starts_with("-") && !line.starts_with(" ") { spaced = false }
+    }
+    // Many diffs also have a space after the sign.
+    let cut: u64 = if spaced { 2 } else { 1 }
+    for line in lines { if line.len() > 1 && line.byte(1) != ' ' { cut = 1 } }
+    let out: Vec<str> = []
+    let number: u64 = 0
+    for line in lines {
+        number += 1
+        let class = if line.starts_with("+") { "line-ins" } else if line.starts_with("-") { "line-del" } else { "" }
+        if !class.is_empty() { marks.lines.insert(number, class.clone()) }
+        out.push(if !line.is_empty() && (!class.is_empty() || spaced) { line[std.num.min(cut, line.len())..].clone() } else { line.clone() })
+    }
+    .Some(std.text.join(out, "\n"))
 }
 
 /// Puts each line of a block's HTML in a `<span>`. No tag in it can go over more than one line.

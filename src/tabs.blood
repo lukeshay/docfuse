@@ -1,0 +1,69 @@
+/// Tabs, written as in Astro Starlight: `<Tabs>` around a `<TabItem label="...">` for each one.
+namespace docfuse
+
+/// The value of an attribute in a tag, as it is in the HTML, or nothing.
+priv fn tag_value(tag: str, name: str) -> str {
+    for quote in ["\"", "'"] {
+        let open = " $name=$quote"
+        let start = (tag.replace("\n", " ").find(open) ?? continue) + open.len()
+        let end = tag.find_from(quote, start) ?? continue
+        return tag[start..end].clone()
+    }
+    ""
+}
+
+/// Where the next `<name>` tag is, whatever its attributes, and where its content starts.
+priv fn next_tag(html: str, name: str, from: u64) -> Option<(u64, u64)> {
+    let at = from
+    loop {
+        let start = html.find_from("<$name", at) ?? return .None
+        let end = html.find_from(">", start) ?? return .None
+        at = start + 1 + name.len()
+        let c = html.byte(at)
+        if c == '>' || c == ' ' || c == '\n' { return .Some((start, end + 1)) }
+    }
+}
+
+/// Changes `<Tabs>` in a page's HTML into radio buttons and what each one shows, so that they work
+/// without a script.
+pub fn tabs(source: str) -> str {
+    let html = source.clone()
+    let group: u64 = 0
+    loop {
+        // The first to close has no others in it.
+        let close = html.find("</Tabs>") ?? break
+        let start = close
+        let inside = close
+        let at: u64 = 0
+        while next_tag(html[0..close].clone(), "Tabs", at) is .Some(tag) { start = tag.0; inside = tag.1; at = tag.1 }
+        if start == close { break }
+        group += 1
+        let before: str = html[0..start].clone()
+        let after: str = html[close + "</Tabs>".len()..].clone()
+        // Markdown can put a paragraph around tags that share a line with text.
+        if before.ends_with("<p>") { before = before[0..before.len() - 3].clone() }
+        if after.starts_with("</p>") { after = after[4..].clone() }
+        html = "$before${tab_group(html[inside..close].clone(), group, tag_value(html[start..inside].clone(), "syncKey"))}$after"
+    }
+    html
+}
+
+priv fn tab_group(html: str, group: u64, sync: str) -> str {
+    let out = if sync.is_empty() { "<div class=\"tabs\">\n" } else { "<div class=\"tabs\" data-sync=\"$sync\">\n" }
+    let number: u64 = 0
+    let at: u64 = 0
+    while next_tag(html, "TabItem", at) is .Some(tag) {
+        number += 1
+        let end = html.find_from("</TabItem>", tag.1) ?? html.len()
+        let content: str = html[tag.1..end].trim()
+        // A paragraph that the closing tag was part of.
+        if content.split("<p>").len() > content.split("</p>").len() { content = "${content.trim()}</p>" }
+        let label = tag_value(html[tag.0..tag.1].clone(), "label")
+        if label.is_empty() { label = "Tab $number" }
+        let id = "tabs-$group-$number"
+        let checked = if number == 1 { " checked" } else { "" }
+        out.push("<input type=\"radio\" name=\"tabs-$group\" id=\"$id\"$checked /><label for=\"$id\">$label</label>\n<div class=\"tab\">\n$content\n</div>\n")
+        at = end
+    }
+    "$out</div>"
+}

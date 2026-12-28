@@ -9,7 +9,7 @@ description: Every docfuse command and option.
 | Command           | What it does                                                    |
 | ----------------- | --------------------------------------------------------------- |
 | `docfuse init`    | Creates `docfuse.toml`, unless there already is one             |
-| `docfuse dev`     | Builds and serves the site, and rebuilds it when a page changes |
+| `docfuse dev`     | Builds and serves the site, and rebuilds and reloads it when a page changes |
 | `docfuse build`   | Builds the site                                                 |
 | `docfuse serve`   | Serves the site you last built                                  |
 | `docfuse schema`  | Prints the [JSON Schema](03-configuration.md#editor-support) for `docfuse.toml` |
@@ -23,4 +23,4 @@ description: Every docfuse command and option.
 
 If a page has a mistake, such as a missing title or a broken link, the build stops and names the file. Your last build is left as it was.
 
-`dev` and `serve` are for previewing. Other devices on your network can open the site while they're running. To publish it, copy the built folder to a web host.
+`dev` and `serve` are for previewing. Other devices on your network can open the site while they're running. To publish it, run `docfuse build` and copy the built folder to a web host.

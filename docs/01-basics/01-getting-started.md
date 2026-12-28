@@ -56,7 +56,7 @@ There are builds for Linux (x64 and arm64), macOS on Apple silicon, and Windows 
    docfuse dev
    ```
 
-4. Open [localhost:7153](http://localhost:7153). When you change a file in `docs`, the site is rebuilt. Reload the page to see it.
+4. Open [localhost:7153](http://localhost:7153). When you change a file in `docs`, the site is rebuilt and the page reloads.
 
 ## Build it
 

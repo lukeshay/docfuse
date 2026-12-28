@@ -29,6 +29,8 @@ pub struct Config {
     pub ordering: bool = true
     /// Whether a link that goes nowhere stops the build.
     pub check_links: bool = true
+    /// Whether only the current section of the sidebar starts open.
+    pub collapse_sections: bool = false
     pub port: u16 = 7153
 }
 
@@ -92,6 +94,8 @@ pub fn Config.parse(source: str) -> Config fails { Error } {
     if options.get("ordering").is_some() { ordering = options.get_bool("ordering") ?? fail err("ordering must be true or false") }
     let check_links = true
     if options.get("check_links").is_some() { check_links = options.get_bool("check_links") ?? fail err("check_links must be true or false") }
+    let collapse_sections = false
+    if options.get("collapse_sections").is_some() { collapse_sections = options.get_bool("collapse_sections") ?? fail err("collapse_sections must be true or false") }
     let port: i64 = 7153
     if serve.get("port").is_some() { port = serve.get_int("port") ?? 0 }
     if port < 1 || port > 65535 { fail err("port must be a number from 1 to 65535") }
@@ -109,6 +113,7 @@ pub fn Config.parse(source: str) -> Config fails { Error } {
         out: text(build, "out", "dist")?,
         ordering,
         check_links,
+        collapse_sections,
         port: port.to_u16(),
     }
     if conf.logo.is_empty() && !conf.logo_dark.is_empty() { fail err("logo_dark needs a logo too") }
@@ -160,6 +165,7 @@ out = 'dist'
 [options]
 ordering = true
 check_links = true
+collapse_sections = false
 
 [serve]
 port = 7153
