@@ -356,6 +356,42 @@ pub const STYLES: str = r#"@layer docfuse {
     .tabs > .tab, .tabs > input:checked + label + .tab { display: block; margin-bottom: 1rem; }
   }
 
+  /* Steps: a numbered list down a line. */
+  .steps > ol { padding: 0; list-style: none; }
+  .content .steps > ol > li { position: relative; margin: 0; padding: 0 0 1.5rem 2.75rem; }
+  .steps > ol > li::before {
+    content: counter(list-item);
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1;
+  }
+  .steps > ol > li:not(:last-child)::after { content: ""; position: absolute; top: 2rem; bottom: 0.25rem; left: calc(0.875rem - 1px); width: 2px; background: var(--line); }
+  .content .steps > ol > li:last-child { padding-bottom: 0; }
+
+  .content .file-tree { margin-bottom: 1.25rem; padding: 1rem 1.125rem; background: var(--surface); border-radius: var(--radius); font: 0.875rem/1.5 var(--font-mono); overflow-x: auto; }
+  .content .file-tree ul { margin: 0; padding: 0; list-style: none; }
+  .content .file-tree ul ul { margin-left: 0.4375rem; padding-left: 1rem; border-left: 1px solid var(--line); }
+  .content .file-tree :is(li, details) { margin: 0; }
+  .file-tree li { padding-block: 0.125rem; }
+  .file-tree summary { width: fit-content; cursor: pointer; list-style: none; }
+  .file-tree summary::-webkit-details-marker { display: none; }
+  .content .file-tree :is(code, strong) { padding: 0; background: none; font-size: 1em; }
+  .file-tree strong { color: var(--accent); }
+  .tree-note { margin-left: 0.75rem; color: var(--muted); font-family: var(--font); }
+  .tree-more { padding-left: 1.5rem; color: var(--muted); }
+  :is(.tree-file, .tree-folder)::before { content: ""; display: inline-block; width: 1rem; height: 1rem; margin-right: 0.5rem; background: var(--muted); mask: var(--icon) center / contain no-repeat; vertical-align: -0.1875rem; }
+  .tree-file { --icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="black" stroke-width="1.3" stroke-linejoin="round"><path d="M9.5 1.7h-5a1 1 0 0 0-1 1v10.6a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V4.7zM9.3 1.9v3h3"/></svg>'); }
+  .tree-folder { --icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 3.5a1 1 0 0 1 1-1h3.3l1.7 1.7h6a1 1 0 0 1 1 1v7.3a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z"/></svg>'); }
+
   .content :is(img, video, svg) { max-width: 100%; height: auto; border-radius: var(--radius); }
   .content hr { margin: 2.5rem 0; border: 0; border-top: 1px solid var(--line); }
 

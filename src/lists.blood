@@ -1,0 +1,72 @@
+/// Lists that look like something else, written as in Astro Starlight: `<Steps>` around a numbered list,
+/// and `<FileTree>` around a list of files.
+namespace docfuse
+
+pub fn special_lists(source: str) -> str {
+    let html = source.clone()
+    for kind in [("Steps", "steps"), ("FileTree", "file-tree")] {
+        let at: u64 = 0
+        loop {
+            let open = html.find_from("<${kind.0}>", at) ?? break
+            let start = open + kind.0.len() + 2
+            let end = html.find_from("</${kind.0}>", start) ?? break
+            let list: str = html[start..end].trim()
+            if kind.0 == "FileTree" { list = file_tree(list) }
+            let done = "${html[0..open]}<div class=\"${kind.1}\">\n$list\n</div>"
+            at = done.len()
+            html = "$done${html[end + kind.0.len() + 3..]}"
+        }
+    }
+    html
+}
+
+/// Splits what's before and after the first space that isn't in a tag.
+priv fn split_name(html: str) -> (str, str) {
+    let at: u64 = 0
+    let tag = false
+    let code = false
+    while at < html.len() {
+        let c = html.byte(at)
+        if c == '<' { tag = true; code = html[at..].starts_with("<code") }
+        if c == '>' { tag = false }
+        if (c == ' ' || c == '\n') && !tag && !code { return (html[0..at].clone(), html[at..].trim()) }
+        at += 1
+    }
+    (html.clone(), "")
+}
+
+/// Folders can be opened and closed. They're the ones with something in them, or with a `/` at the end.
+priv fn file_tree(html: str) -> str {
+    let list = html.replace("<li>\n<p>", "<li>").replace("</p>\n", "\n")
+    let out = ""
+    // Whether each item that's open is a folder with something in it.
+    let open: Vec<bool> = []
+    let at: u64 = 0
+    loop {
+        let start = list.find_from("<li>", at) ?? list.len()
+        let close = list.find_from("</li>", at) ?? list.len()
+        if start == list.len() && close == list.len() { break }
+        if close < start {
+            out.push(list[at..close])
+            out.push(if open.pop() ?? false { "</details></li>" } else { "</li>" })
+            at = close + "</li>".len()
+            continue
+        }
+        out.push(list[at..start])
+        at = start + "<li>".len()
+        let inside = list.find_from("<ul>", at) ?? list.len()
+        let next = list.find_from("</li>", at) ?? list.len()
+        let full = inside < next
+        let end = if full { inside } else { next }
+        let (name, note) = split_name(list[at..end].trim())
+        let comment = if note.is_empty() { "" } else { " <span class=\"tree-note\">$note</span>" }
+        let folder = full || name.ends_with("/") || name.contains("/</")
+        let class = if name == "..." || name == "\u{2026}" { "tree-more" } else if folder { "tree-folder" } else { "tree-file" }
+        let label = "<span class=\"$class\">$name</span>$comment"
+        out.push(if full { "<li><details open><summary>$label</summary>\n" } else { "<li>$label" })
+        open.push(full)
+        at = end
+    }
+    out.push(list[at..])
+    out
+}

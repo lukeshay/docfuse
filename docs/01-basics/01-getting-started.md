@@ -42,6 +42,8 @@ There are builds for Linux (x64 and arm64), macOS on Apple silicon, and Windows 
 
 ## Make a site
 
+<Steps>
+
 1. In your project's folder, create the config file, `docfuse.toml`:
 
    ```bash
@@ -67,6 +69,8 @@ There are builds for Linux (x64 and arm64), macOS on Apple silicon, and Windows 
    ```
 
 4. Open [localhost:7153](http://localhost:7153). When you change a file in `docs`, the site is rebuilt and the page reloads.
+
+</Steps>
 
 ## Build it
 

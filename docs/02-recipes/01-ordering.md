@@ -8,15 +8,17 @@ description: Put pages and sections in the order you want.
 
 Pages are listed by file name. To choose the order, start each file and folder name with a number and a dash:
 
-```text
-docs/
-  01-index.md
-  02-guides/
-    01-setup.md
-    02-first-steps.md
-  03-reference/
-    01-settings.md
-```
+<FileTree>
+
+- docs/
+  - 01-index.md
+  - 02-guides/
+    - 01-setup.md
+    - 02-first-steps.md
+  - 03-reference/
+    - 01-settings.md
+
+</FileTree>
 
 The numbers aren't part of the address, so you can renumber pages without changing it. `02-guides/01-setup.md` is always `/guides/setup.html`. If you link to a page by its file name, update those links when you rename it. If a page's address does change, you can [keep the old one working](../01-basics/02-pages.md#moving-a-page).
 

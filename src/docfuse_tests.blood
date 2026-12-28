@@ -138,6 +138,13 @@ test "highlighted code can link names" {
     assert html.contains("<a href=\"/fo\">") && html.contains("<a href=\"/ab\">") && html.ends_with("</a>")
 }
 
+test "steps and file trees" {
+    assert markdown("<Steps>\n\n1. a\n2. b\n\n</Steps>\n\nc") == "<div class=\"steps\">\n<ol>\n<li>a</li>\n<li>b</li>\n</ol>\n</div>\n<p>c</p>\n"
+    let want = "<div class=\"file-tree\">\n<ul>\n<li><details open><summary><span class=\"tree-folder\">a</span></summary>\n<ul>\n<li><span class=\"tree-file\"><strong>b.md</strong></span> <span class=\"tree-note\">the <em>b</em></span></li>\n<li><span class=\"tree-folder\">c/</span></li>\n<li><span class=\"tree-more\">...</span></li>\n</ul>\n</details></li>\n<li><span class=\"tree-file\"><code>d e</code></span></li>\n</ul>\n</div>\n"
+    assert markdown("<FileTree>\n\n- a\n  - **b.md** the *b*\n  - c/\n  - ...\n- `d e`\n\n</FileTree>\n") == want
+    for plain in ["`<Steps>`", "<Steps>\n\n1. a", "    <FileTree></FileTree>"] { assert !markdown(plain).contains("<div") }
+}
+
 test "links have the base path and are escaped" {
     let site = Site { name: "n", url: "", base: "/b", twitter: "" }
     assert site.link("/a b/c&d.html") == "/b/a%20b/c&amp;d.html"

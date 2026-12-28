@@ -214,6 +214,64 @@ Tabs with the same `syncKey` change together, and the reader's browser remembers
 
 This is how [Starlight](https://starlight.astro.build/components/tabs/) writes tabs too. In other places, such as GitHub, the contents show one after another, without the labels.
 
+## Steps
+
+To make instructions easier to follow, put `<Steps>` around a numbered list:
+
+```markdown
+<Steps>
+
+1. Create the config file.
+
+2. Write your home page.
+
+3. Start the site.
+
+</Steps>
+```
+
+<Steps>
+
+1. Create the config file.
+
+2. Write your home page.
+
+3. Start the site.
+
+</Steps>
+
+## File trees
+
+To show where files go, put `<FileTree>` around a list of them:
+
+```markdown
+<FileTree>
+
+- docs/
+  - 01-index.md your home page
+  - 02-guides/
+    - **01-setup.md**
+    - ...
+- docfuse.toml
+
+</FileTree>
+```
+
+<FileTree>
+
+- docs/
+  - 01-index.md your home page
+  - 02-guides/
+    - **01-setup.md**
+    - ...
+- docfuse.toml
+
+</FileTree>
+
+What's after a name is a note about it, and bold makes a file stand out. Folders are the ones that end with `/` or have a list in them, and readers can close them. For a name that means something in Markdown, such as `__init__.py`, put it between backticks.
+
+As with tabs, leave a blank line before and after each list.
+
 ## HTML
 
 HTML in a page is published as you wrote it, so only build docs from people you trust.

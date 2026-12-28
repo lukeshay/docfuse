@@ -34,7 +34,7 @@ pub fn markdown(source: str) -> str {
         if !marks.title.is_empty() { at += "</code></pre>".len(); out.push("</code></pre></figure>") }
     }
     out.push(html[at..])
-    tabs(ungap(out))
+    special_lists(tabs(ungap(out)))
 }
 
 /// The inside of a code block, whose tag is `tag`.
