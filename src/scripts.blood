@@ -2,6 +2,9 @@
 /// adds what needs it itself.
 namespace docfuse
 
+/// Goes in each page's head, so that a saved color mode is used before anything is drawn.
+pub const COLOR_MODE_SCRIPT: str = r#"try { const mode = localStorage.getItem("docfuse-color-mode"); if (mode === "light" || mode === "dark") document.documentElement.dataset.colorMode = mode; } catch {}"#
+
 pub const SCRIPT: str = r#"(() => {
   // Browsers only allow copying on https:// and localhost.
   if (navigator.clipboard) {
@@ -32,6 +35,41 @@ pub const SCRIPT: str = r#"(() => {
     if (text) element.textContent = text;
     return element;
   };
+
+  // Color mode. The script in each page's head uses the saved one.
+  const root = document.documentElement;
+  const modeKey = "docfuse-color-mode";
+  const modes = { system: "System", light: "Light", dark: "Dark" };
+  const setMode = (mode) => { if (mode === "light" || mode === "dark") root.dataset.colorMode = mode; else delete root.dataset.colorMode; };
+  // A site's own CSS can keep it to one mode. Then there's nothing to choose.
+  const canSwitch = () => {
+    const before = root.dataset.colorMode;
+    const works = ["light", "dark"].every((mode) => { setMode(mode); return getComputedStyle(root).colorScheme === mode; });
+    setMode(before);
+    return works;
+  };
+  const menu = document.querySelector(".menu");
+  if (menu && canSwitch()) {
+    const label = make("label", "color-mode", "Color mode");
+    const select = document.createElement("select");
+    for (const [mode, name] of Object.entries(modes)) select.append(new Option(name, mode));
+    select.value = root.dataset.colorMode ?? "system";
+    // Storage can be turned off. Then the choice only lasts until the next page.
+    select.addEventListener("change", () => {
+      setMode(select.value);
+      try { if (select.value === "system") localStorage.removeItem(modeKey); else localStorage.setItem(modeKey, select.value); } catch {}
+    });
+    // Follow a choice made in another tab, or on a page since this one was left.
+    const sync = () => {
+      try { setMode(localStorage.getItem(modeKey)); } catch { return; }
+      select.value = root.dataset.colorMode ?? "system";
+    };
+    addEventListener("storage", (event) => { if (event.key === modeKey || event.key === null) sync(); });
+    addEventListener("pageshow", (event) => { if (event.persisted) sync(); });
+    label.append(select);
+    menu.append(label);
+  }
+
   const siteName = document.querySelector(".site-name");
   if (!siteName) return;
 
