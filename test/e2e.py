@@ -260,8 +260,12 @@ def test_server(tmp):
         code, _, err = run(root, "serve")
         check("a port in use is an error", code == 1 and str(port) in err, err)
 
+        build = get(port, "/base/__docfuse/build")
+        check("dev pages reload after a build", build[0] == 200 and build[2].isdigit() and build[2] in get(port, "/base/")[2] and build[2] in get(port, "/base/nope")[2], build)
+        check("but not in what's built", "__docfuse" not in read(root, "site/index.html"))
         write(root, "docs/02-guide/01-start.md", "---\ntitle: Start\n---\n\nEdited\n")
         check("a change in a subfolder rebuilds", until(lambda: b"Edited" in get(port, "/base/guide/start")[2]))
+        check("and the build has a new id", until(lambda: get(port, "/base/__docfuse/build")[2] not in [b"", build[2]]))
         write(root, "docs/03-new/a.md", "---\ntitle: New\n---\n")
         check("a new folder rebuilds", until(lambda: get(port, "/base/new/a")[0] == 200))
         write(root, "docs/01-index.md", "broken")
