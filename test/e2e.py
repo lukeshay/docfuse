@@ -354,10 +354,18 @@ def test_server(tmp):
         log.close()
 
 
+def test_own_llms_txt(tmp):
+    repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    linked = re.findall(r"\(https://raw\.githubusercontent\.com/lukeshay/docfuse/main/docs/(.*?)\)", read(repo, "docs/llms.txt"))
+    docs = os.path.join(repo, "docs")
+    pages = [os.path.relpath(os.path.join(d, f), docs).replace(os.sep, "/") for d, _, files in os.walk(docs) for f in files if f.endswith(".md")]
+    check("docfuse's llms.txt lists every page of its docs", sorted(linked) == sorted(set(pages) - {"01-index.md", "404.md"}), linked)
+
+
 if __name__ == "__main__":
     tmp = os.path.realpath(tempfile.mkdtemp())
     try:
-        for test in [test_build, test_dates, test_mistakes, test_init, test_schema, test_server]:
+        for test in [test_build, test_dates, test_mistakes, test_init, test_schema, test_own_llms_txt, test_server]:
             test(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

@@ -356,7 +356,7 @@ It can appear at any address, so link to Markdown files as usual, and start the 
 
 ## llms.txt
 
-[`llms.txt`](https://llmstxt.org) is a file that tells AI tools what's in your docs. To have one, write it and put it at the top of your docs folder. It's copied as it is, so it's at `/llms.txt` on your site, and so is `llms-full.txt` if you add that.
+[`llms.txt`](https://llmstxt.org) is a file that tells AI tools what's in your docs. To have one, write it and put it at the top of your docs folder. It's copied as it is, so it's at `/llms.txt` on your site, and so is `llms-full.txt` if you add that. For an example, see [the one for these docs](../llms.txt).
 
 ## Link cards
 

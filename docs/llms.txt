@@ -1,0 +1,31 @@
+# Docfuse
+
+> Docfuse turns a folder of Markdown into a documentation site. It's a single program with nothing else to install, for Linux, macOS and Windows, and its sites are plain files that can be hosted anywhere.
+
+- `docfuse init` creates the config file, `docfuse.toml`. Only `name` is required in it.
+- `docfuse dev` previews the site at http://localhost:7153 and reloads it on each change. `docfuse build` writes the finished site to `dist`, and empties that folder first.
+- Pages are Markdown files in `docs`. Each one starts with front matter, which must have a `title`. `section` sets the sidebar heading it's listed under.
+- Pages are listed by file name, so names start with a number, such as `01-index.md`. The number isn't in the address: `docs/02-guides/01-setup.md` becomes `/guides/setup`.
+- Link between pages by file, such as `[Setup](02-guides/01-setup.md)`. A link that goes nowhere stops the build.
+- Pages are GitHub's Markdown and HTML. `<Tabs>`, `<Steps>` and `<FileTree>` are built in, but pages aren't MDX: there are no imports or other components.
+
+The pages below are the Markdown that https://lukeshay.github.io/docfuse is built from.
+
+## Basics
+
+- [Getting Started](https://raw.githubusercontent.com/lukeshay/docfuse/main/docs/01-basics/01-getting-started.md): Install docfuse and make your first site.
+- [Pages](https://raw.githubusercontent.com/lukeshay/docfuse/main/docs/01-basics/02-pages.md): Write pages, group them into sections, and link between them.
+- [Configuration](https://raw.githubusercontent.com/lukeshay/docfuse/main/docs/01-basics/03-configuration.md): Every setting in docfuse.toml.
+- [Styling](https://raw.githubusercontent.com/lukeshay/docfuse/main/docs/01-basics/04-styling.md): Change colors, fonts and sizes, or add your own CSS.
+- [Commands](https://raw.githubusercontent.com/lukeshay/docfuse/main/docs/01-basics/05-commands.md): Every docfuse command and option.
+
+## Recipes
+
+- [Ordering](https://raw.githubusercontent.com/lukeshay/docfuse/main/docs/02-recipes/01-ordering.md): Put pages and sections in the order you want.
+- [GitHub Pages](https://raw.githubusercontent.com/lukeshay/docfuse/main/docs/02-recipes/02-github-pages.md): Publish your site on GitHub Pages each time you push.
+- [Code Links](https://raw.githubusercontent.com/lukeshay/docfuse/main/docs/02-recipes/03-code-links.md): Link names inside code blocks.
+
+## Optional
+
+- [README](https://raw.githubusercontent.com/lukeshay/docfuse/main/README.md): Every way to install docfuse, and how to work on it.
+- [Releases](https://github.com/lukeshay/docfuse/releases): Downloads and what changed in each version.
