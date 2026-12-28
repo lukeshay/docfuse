@@ -1,0 +1,180 @@
+/// The JSON Schema for docfuse.toml, so that editors can check it and suggest settings. Keep it in step
+/// with `Config.parse`: test/e2e.py checks its settings and defaults against what `docfuse init` writes.
+///
+/// Draft 7 is what TOML editors support best. Unknown settings are errors here, though docfuse ignores
+/// them, to catch typos.
+namespace docfuse
+
+pub const CONFIG_SCHEMA: str = r#"{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "docfuse.toml",
+  "description": "The settings for a docfuse site.",
+  "type": "object",
+  "required": [
+    "name"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Site name, shown in the sidebar.",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string",
+      "description": "Summary for search engines and link previews, for pages without their own.",
+      "default": ""
+    },
+    "url": {
+      "type": "string",
+      "description": "Full address of the site. If it has a path, the site only works under that path.",
+      "default": "",
+      "examples": [
+        "https://example.com/my-docs"
+      ]
+    },
+    "image": {
+      "type": "string",
+      "description": "Picture for the link cards of pages without their own: a path from the docs folder, or a full address.",
+      "default": ""
+    },
+    "edit_url": {
+      "type": "string",
+      "description": "Address for editing the docs folder. Adds an \"Edit this page\" link to every page.",
+      "default": "",
+      "examples": [
+        "https://github.com/<user>/<repository>/edit/main/docs"
+      ]
+    },
+    "social": {
+      "type": "object",
+      "description": "Accounts to link to: usernames or full addresses.",
+      "additionalProperties": false,
+      "properties": {
+        "github": {
+          "type": "string",
+          "description": "GitHub user or repository.",
+          "default": "",
+          "examples": [
+            "example/my-project"
+          ]
+        },
+        "gitlab": {
+          "type": "string",
+          "description": "GitLab user or repository.",
+          "default": "",
+          "examples": [
+            "example/my-project"
+          ]
+        },
+        "bitbucket": {
+          "type": "string",
+          "description": "Bitbucket user or repository.",
+          "default": "",
+          "examples": [
+            "example/my-project"
+          ]
+        },
+        "discord": {
+          "type": "string",
+          "description": "Code from a Discord invite. Use one that never expires.",
+          "default": "",
+          "examples": [
+            "abc123"
+          ]
+        },
+        "twitter": {
+          "type": "string",
+          "description": "X account. It's also credited in link previews on X.",
+          "default": "",
+          "examples": [
+            "@example"
+          ]
+        },
+        "linkedin": {
+          "type": "string",
+          "description": "LinkedIn user or company.",
+          "default": "",
+          "examples": [
+            "example",
+            "company/example"
+          ]
+        },
+        "facebook": {
+          "type": "string",
+          "description": "Facebook account.",
+          "default": "",
+          "examples": [
+            "example"
+          ]
+        },
+        "instagram": {
+          "type": "string",
+          "description": "Instagram account.",
+          "default": "",
+          "examples": [
+            "example"
+          ]
+        },
+        "threads": {
+          "type": "string",
+          "description": "Threads account.",
+          "default": "",
+          "examples": [
+            "@example"
+          ]
+        }
+      }
+    },
+    "build": {
+      "type": "object",
+      "description": "Folders to use.",
+      "additionalProperties": false,
+      "properties": {
+        "src": {
+          "type": "string",
+          "description": "Folder the pages are in.",
+          "default": "docs",
+          "minLength": 1
+        },
+        "out": {
+          "type": "string",
+          "description": "Folder to build the site in. Each build empties it first.",
+          "default": "dist",
+          "minLength": 1
+        }
+      }
+    },
+    "options": {
+      "type": "object",
+      "description": "How to build the site.",
+      "additionalProperties": false,
+      "properties": {
+        "ordering": {
+          "type": "boolean",
+          "description": "Leaves the numbers at the start of file and folder names out of addresses.",
+          "default": true
+        },
+        "check_links": {
+          "type": "boolean",
+          "description": "Stops the build if a link goes nowhere.",
+          "default": true
+        }
+      }
+    },
+    "serve": {
+      "type": "object",
+      "description": "Settings for docfuse dev and docfuse serve.",
+      "additionalProperties": false,
+      "properties": {
+        "port": {
+          "type": "integer",
+          "description": "Port to serve the site on.",
+          "default": 7153,
+          "minimum": 1,
+          "maximum": 65535
+        }
+      }
+    }
+  }
+}"#

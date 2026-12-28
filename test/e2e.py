@@ -3,7 +3,7 @@
 
     blood build docfuse.main -o ./docfuse && python3 test/e2e.py
 """
-import datetime, json, os, re, shutil, socket, subprocess, sys, tempfile, time, urllib.error, urllib.request
+import datetime, json, os, re, shutil, socket, subprocess, sys, tempfile, time, tomllib, urllib.error, urllib.request
 
 EXE = ".exe" if sys.platform == "win32" else ""
 BIN = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "docfuse").removesuffix(EXE) + EXE
@@ -221,6 +221,25 @@ def test_init(tmp):
     check("a missing docs folder is an error", code == 1 and "docs" in err, err)
 
 
+def test_schema(tmp):
+    root = os.path.join(tmp, "schema")
+    os.makedirs(root)
+    code, out, err = run(root, "schema")
+    check("schema prints JSON, and writes nothing", code == 0 and err == "" and os.listdir(root) == [], err)
+    schema = json.loads(out)
+    run(root, "init")
+    config = tomllib.loads(read(root, "docfuse.toml"))
+    config["description"] = ""  # The one it writes is only an example.
+    kinds = {"string": str, "boolean": bool, "integer": int}
+
+    def same(node, value):
+        if node["type"] == "object":
+            return sorted(node["properties"]) == sorted(value) and all(same(node["properties"][k], value[k]) for k in value)
+        return type(value) is kinds[node["type"]] and value == node.get("default", value)
+
+    check("the schema has the same settings and defaults as a new config", same(schema, config), out)
+
+
 def test_server(tmp):
     root, port = site(tmp, "dev")
     write(root, "secret.txt", "secret")
@@ -264,7 +283,7 @@ def test_server(tmp):
 if __name__ == "__main__":
     tmp = os.path.realpath(tempfile.mkdtemp())
     try:
-        for test in [test_build, test_dates, test_mistakes, test_init, test_server]:
+        for test in [test_build, test_dates, test_mistakes, test_init, test_schema, test_server]:
             test(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

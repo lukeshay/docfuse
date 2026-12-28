@@ -12,6 +12,7 @@ description: Every docfuse command and option.
 | `docfuse dev`     | Builds and serves the site, and rebuilds it when a page changes |
 | `docfuse build`   | Builds the site                                                 |
 | `docfuse serve`   | Serves the site you last built                                  |
+| `docfuse schema`  | Prints the [JSON Schema](03-configuration.md#editor-support) for `docfuse.toml` |
 | `docfuse version` | Prints the version                                              |
 | `docfuse help`    | Shows the help                                                  |
 

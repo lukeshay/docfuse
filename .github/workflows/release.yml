@@ -115,9 +115,11 @@ jobs:
           path: dist
           pattern: docfuse-*
           merge-multiple: true
-      - name: Add the scripts and checksums
+      - name: Add the schema, scripts and checksums
         run: |
           blood run scripts/release.blood -- notes "$RUNNER_TEMP/notes.md"
+          tar -xzf dist/docfuse-linux-x64.tar.gz -C "$RUNNER_TEMP" docfuse
+          "$RUNNER_TEMP/docfuse" schema > dist/docfuse.schema.json
           cp install.sh install.ps1 dist/
           (cd dist && sha256sum -- * > ../checksums.txt && mv ../checksums.txt .)
       # Stays a draft, with no tag, until every file is uploaded.

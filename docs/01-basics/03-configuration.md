@@ -46,6 +46,16 @@ Only `name` is required.
 
 If you change `docfuse.toml` while `docfuse dev` is running, restart it.
 
+## Editor support
+
+Docfuse has a JSON Schema for `docfuse.toml`, so your editor can suggest settings and point out mistakes. If it uses [Taplo](https://taplo.tamasfe.dev), as the Even Better TOML extension for VS Code does, add this as the first line of the file:
+
+```toml
+#:schema https://github.com/lukeshay/docfuse/releases/latest/download/docfuse.schema.json
+```
+
+Each [release](https://github.com/lukeshay/docfuse/releases) has the schema for its version. `docfuse schema` prints the one for yours.
+
 ## Social links
 
 Accounts under `[social]` are linked below the page list, and in the menu on small screens. Leave out the ones you don't want.

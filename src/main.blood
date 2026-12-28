@@ -11,6 +11,7 @@ Commands:
   build          Build the site
   serve          Serve the built site
   dev            Build and serve the site, and rebuild it when a page changes
+  schema         Print the JSON Schema for docfuse.toml
   version        Print the version
   help           Show this help
 
@@ -20,7 +21,7 @@ Options:
 """
 
 @derive(Copy, Eq)
-pub enum Command { Init, Build, Serve, Dev, Version, Help }
+pub enum Command { Init, Build, Serve, Dev, Schema, Version, Help }
 
 pub struct Args {
     pub command: Command
@@ -49,6 +50,7 @@ pub fn parse_args(argv: Vec<str>) -> Args fails { Error } {
             "build" => .Build,
             "serve" => .Serve,
             "dev" => .Dev,
+            "schema" => .Schema,
             "version" | "--version" | "-v" => .Version,
             "help" | "--help" | "-h" => .Help,
             _ => fail err("unknown ${if word.starts_with("-") { "option" } else { "command" }} $word; see docfuse help"),
@@ -67,6 +69,7 @@ priv fn run() needs { Needs } fails { Error } {
     let a = parse_args(std.os.args())?
     if a.command == .Help { say(USAGE.trim()); return }
     if a.command == .Version { say("docfuse $VERSION"); return }
+    if a.command == .Schema { say(CONFIG_SCHEMA); return }
     let cwd = std.sys.Fs.resolve(a.cwd) ?? fail err("cannot read the folder ${a.cwd}")
     let created = create_config(cwd)?
     if a.command == .Init {
