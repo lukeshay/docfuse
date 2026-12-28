@@ -246,6 +246,25 @@ priv fn link_works(base: str, link: str) -> bool {
     broken_links(Site { name: "n", url: "", base: base.clone(), twitter: "" }, pages, ["/a/x.png", "/LICENSE"]).is_empty()
 }
 
+test "pages are published as Markdown" {
+    let site = Site { name: "n", url: "https://a.com/b/", base: "/b", twitter: "" }
+    let hrefs = Map.new<str, str>()
+    hrefs.insert("/02-a/01-b.md", "/a/b c.html")
+    let p = page("T", "")
+    p.source = "/02-a/02-d.md"
+    let cases: Vec<(str, str)> = [
+        ("# H\r\n\r\n[x](01-b.md#y) ![z](z.png) [n](no.md)\n", "# H\n\n[x](https://a.com/b/a/b%20c.md#y) ![z](z.png) [n](no.md)\n"),
+        ("[x](../02-a/01-b.md \"t\") `[x](01-b.md)` [e](https://e.com/01-b.md)", "# T\n\n[x](https://a.com/b/a/b%20c.md \"t\") `[x](01-b.md)` [e](https://e.com/01-b.md)\n"),
+        ("# H\n````md\n```\n[x](01-b.md)\n````\n[r]: 01-b.md", "# H\n````md\n```\n[x](01-b.md)\n````\n[r]: https://a.com/b/a/b%20c.md\n"),
+        ("<X href=\"01-b.md#y\" /> [x](01-b.md) `href=\"01-b.md\"`", "# T\n\n<X href=\"https://a.com/b/a/b%20c.md#y\" /> [x](https://a.com/b/a/b%20c.md) `href=\"01-b.md\"`\n"),
+        ("", "# T\n"), ("[x](01-b.md", "# T\n\n[x](https://a.com/b/a/b%20c.md\n"), ("](", "# T\n\n](\n"),
+    ]
+    for c in cases { p.markdown = c.0.clone(); assert published_markdown(site, p, hrefs) == c.1 }
+    let local = Site { name: "n", url: "", base: "", twitter: "" }
+    p.markdown = "[x](01-b.md)"
+    assert published_markdown(local, p, hrefs) == "# T\n\n[x](/a/b%20c.md)\n"
+}
+
 test "links that go nowhere are found" {
     for ok in ["", "#", "#%C3%A9", "#top", "b%20c.html", "b%20c", "x.png", "../", "..", "../index.html#h", "../?q=1#n", "/", "/index#h", "/LICENSE", "/docfuse.css", "https://a.com/nope", "mailto:a@b.c", "//a.com/x", "#:~:text=x"] { assert link_works("", ok) }
     for bad in ["#nope", "nope.html", "nope.md", "../index.html#x", "/nope/", "../../index.html", "b%20c/"] { assert !link_works("", bad) }

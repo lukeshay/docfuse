@@ -95,6 +95,8 @@ These classes are on every page:
 | `.page-links`    | Previous and next links             |
 | `.page-footer`   | Everything below the content        |
 | `.edit-link`     | Link to edit the page, if you set `edit_url` |
+| `.markdown-link` | Link to the page's Markdown         |
+| `.copy-page`     | Button that copies the page         |
 | `.last-modified` | Date the page last changed          |
 
 For example, to hide the date:

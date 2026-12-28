@@ -318,6 +318,14 @@ It runs in the reader's browser and doesn't use any other service. `docfuse buil
 
 To leave a page out, add `search: false` to its front matter. The page is still in the sidebar, and other search engines can still find it.
 
+## Markdown for AI tools
+
+Each page has a button that copies it as Markdown, for pasting into an AI tool. The Markdown is also on your site, at the page's address with `.md` in place of `.html`, such as `/guides/setup.md`. There's a link to it at the bottom of the page.
+
+It's what you wrote, without the front matter, so HTML comments are in it too. Links to other pages go to their Markdown.
+
+To help AI tools find these, list them in an [`llms.txt`](#llmstxt).
+
 ## Images and other files
 
 Anything in your docs folder that isn't Markdown is copied to the site as it is. For an image at `docs/images/logo.png`, a page in the main docs folder would use:

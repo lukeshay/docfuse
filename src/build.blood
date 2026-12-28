@@ -76,6 +76,7 @@ priv fn read_page(conf: Config, src: str, path: str, rel: str, times: Map<str, i
         section: doc.matter.section.clone(),
         href,
         html: markdown(doc.body),
+        markdown: doc.body.clone(),
         image,
         modified: local_time(changed),
         source: rel.clone(),
@@ -191,6 +192,7 @@ pub fn build(cwd: str, conf: Config, verbose: bool, drafts: bool) needs { std.sy
         let href: str = built.pages[i].href.clone()
         if verbose { std.sys.Stdio.eprintln("page $href") }
         save(file_in(at.out, href), render(site, built.pages, built.pages[i]))?
+        save(file_in(at.out, markdown_address(href)), published_markdown(site, built.pages[i], links))?
         for old in built.pages[i].redirects { save(file_in(at.out, old), redirect_page(site, built.pages[i]))? }
     }
     if built.not_found is .Some(page) {

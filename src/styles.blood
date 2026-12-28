@@ -258,6 +258,10 @@ pub const STYLES: str = r#"@layer docfuse {
   .content :is(h4, h5, h6) { font-size: 1rem; }
   .content :is(h2, h3, h4) + :is(h3, h4, h5) { margin-top: 1.25rem; }
 
+  .copy-page { float: right; margin: 0.5rem 0 0.5rem 1rem; padding: 0.25rem 0.75rem; background: none; border: 1px solid var(--line); border-radius: var(--radius); color: var(--muted); font: 0.8125rem/1.5 var(--font); cursor: pointer; }
+  .copy-page:hover { color: var(--text); }
+  .content > .copy-page + * { margin-top: 0; }
+
   .heading-link { margin-left: 0.35em; font-weight: 400; text-decoration: none; opacity: 0; }
   /* In CSS, so that it isn't copied or read out with the heading. */
   .heading-link::before { content: '#'; }
@@ -416,10 +420,10 @@ pub const STYLES: str = r#"@layer docfuse {
   .social-links a { display: block; padding: 0.375rem; color: var(--muted); }
   .social-links a:hover { color: var(--text); }
   .social-links svg { display: block; width: 1.25rem; height: 1.25rem; }
-  .edit-link { display: inline-block; color: var(--muted); font-size: 0.875rem; }
-  .edit-link:hover { color: var(--text); }
-  .edit-link + .last-modified { margin-top: 0.25rem; }
-  @media print { .edit-link { display: none; } }
+  :is(.edit-link, .markdown-link) { display: inline-block; margin-right: 1rem; color: var(--muted); font-size: 0.875rem; }
+  :is(.edit-link, .markdown-link):hover { color: var(--text); }
+  :is(.edit-link, .markdown-link) + .last-modified { margin-top: 0.25rem; }
+  @media print { .edit-link, .markdown-link, .copy-page { display: none; } }
   .last-modified { margin: 0; color: var(--muted); font-size: 0.875rem; }
 
   @media (min-width: 56rem) {

@@ -117,6 +117,35 @@ pub const SCRIPT: str = r#"(() => {
     }
   }
 
+  // Copies the whole page as Markdown.
+  const source = document.querySelector(".markdown-link");
+  const content = document.querySelector(".content");
+  if (source && content && navigator.clipboard) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "copy-page";
+    button.textContent = "Copy page";
+    let timer;
+    button.addEventListener("click", async () => {
+      const load = async () => {
+        const response = await fetch(source.href);
+        if (!response.ok) throw new Error(response.status);
+        return new Blob([await response.text()], { type: "text/plain" });
+      };
+      try {
+        // Safari only allows copying right after a click, so it has to be told before the page is loaded.
+        if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ "text/plain": load() })]);
+        else await navigator.clipboard.writeText(await (await load()).text());
+        button.textContent = "Copied";
+      } catch {
+        button.textContent = "Couldn't copy";
+      }
+      clearTimeout(timer);
+      timer = setTimeout(() => { button.textContent = "Copy page"; }, 2000);
+    });
+    content.prepend(button);
+  }
+
   // The table of contents marks the section that's being read.
   const toc = document.querySelector(".toc");
   const sections = [...(toc?.querySelectorAll("a") ?? [])].map((link) => ({ link, heading: document.getElementById(link.getAttribute("href").slice(1)) })).filter(({ heading }) => heading);

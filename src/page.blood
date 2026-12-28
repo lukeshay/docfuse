@@ -22,6 +22,8 @@ pub struct Page {
     /// From the root of the site, such as `/basics/getting-started.html`.
     pub href: str
     pub html: str
+    /// What the HTML was made from.
+    pub markdown: str = ""
     /// For link cards: a full address, a path from the root of the site, or nothing.
     pub image: str = ""
     pub modified: std.time.DateTime
@@ -218,6 +220,12 @@ priv fn edit_link(site: Site, page: Page) -> str {
     "              <a class=\"edit-link\" href=\"${escape(url)}\">Edit this page</a>\n"
 }
 
+/// A link to the page's Markdown. The script adds a button that copies it.
+priv fn markdown_link(site: Site, page: Page) -> str {
+    if page.href == NOT_FOUND { return "" }
+    "              <a class=\"markdown-link\" href=\"${site.link(markdown_address(page.href))}\" type=\"text/markdown\">View as Markdown</a>\n"
+}
+
 /// A page at an old address that goes to `href`, for web hosts that only have files. The script keeps
 /// what's after a `?` or `#`, and the `<meta>` works without it.
 pub fn redirect_page(site: Site, page: Page) -> str {
@@ -271,7 +279,7 @@ pub fn render(site: Site, pages: Vec<Page>, page: Page) -> str {
     let icons = ""
     for icon in ICONS { if site.files.contains(icon.0) { icons.push("    <link rel=\"icon\" href=\"${site.link(icon.0)}\" ${icon.1} />\n") } }
     let modified = std.time.format_civil(page.modified, "%e %B %Y").trim()
-    let edit = edit_link(site, page)
+    let edit = "${edit_link(site, page)}${markdown_link(site, page)}"
     // Last, so that it can change what comes before it.
     let head = if site.head.trim().is_empty() { "" } else { "${site.head.trim()}\n" }
     let html = """

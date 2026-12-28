@@ -77,6 +77,62 @@ pub fn link_pages(site: Site, page: Page, hrefs: Map<str, str>) -> str {
     out
 }
 
+/// Where the Markdown of the page at `href` is.
+pub fn markdown_address(href: str) -> str {
+    if href.ends_with(".html") { "${href[0..href.len() - 5]}.md" } else { "$href.md" }
+}
+
+/// `page`'s Markdown, to publish beside it. Links to other Markdown files go to where those are published,
+/// except in code. `hrefs` is as in `link_pages`.
+pub fn published_markdown(site: Site, page: Page, hrefs: Map<str, str>) -> str {
+    let out = ""
+    // What the code block that this is in started with, or nothing.
+    let fence = ""
+    for line in page.markdown.replace("\r\n", "\n").split("\n") {
+        let bare: str = line.trim()
+        if !fence.is_empty() {
+            if bare.starts_with(fence) && bare.replace(fence[0..1], "").is_empty() { fence = "" }
+            out.push("$line\n")
+            continue
+        }
+        if bare.starts_with("```") || bare.starts_with("~~~") {
+            let end: u64 = 0
+            while end < bare.len() && bare.byte(end) == bare.byte(0) { end += 1 }
+            fence = bare[0..end].clone()
+            out.push("$line\n")
+            continue
+        }
+        let at: u64 = 0
+        // A link's address is after `](`, or `]: ` if it's defined on a line of its own.
+        let opener = if bare.starts_with("[") && bare.contains("]: ") { "]: " } else { "](" }
+        loop {
+            // HTML can have links too.
+            let html = line.find_from("href=\"", at) ?? line.len()
+            let start = std.num.min((line.find_from(opener, at) ?? line.len()) + opener.len(), html + "href=\"".len())
+            if start > line.len() { break }
+            let end = start
+            while end < line.len() && line.byte(end) != ')' && line.byte(end) != ' ' && line.byte(end) != '"' { end += 1 }
+            out.push(line[at..start])
+            at = start
+            // An odd number of backticks before it means that it's in code.
+            let ticks: u64 = 0
+            for i in 0..start { if line.byte(i) == '`' { ticks += 1 } }
+            if ticks % 2 == 1 { continue }
+            let (path, rest) = split_link(line[start..end].clone())
+            if !is_external(path) && path.ends_with(".md") && resolve(page.source, path) is .Some(file) && hrefs.lookup(file) is .Some(href) {
+                let to = markdown_address(href)
+                let full = site.address(to)
+                out.push("${if full.is_empty() { unescape(site.link(to)) } else { full }}$rest")
+                at = end
+            }
+        }
+        out.push("${line[at..]}\n")
+    }
+    let text: str = out.trim()
+    // The title is only in the front matter if the page doesn't start with a heading.
+    if text.starts_with("# ") { "$text\n" } else { "${"# ${page.title}\n\n$text".trim()}\n" }
+}
+
 /// HTML that's on every page, with its links written from the root of the site, as pages are in
 /// different folders. They start from the docs folder. `hrefs` is as in `link_pages`.
 pub fn link_from_root(site: Site, source: str, hrefs: Map<str, str>) -> str {
