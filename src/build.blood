@@ -116,7 +116,7 @@ pub fn build(cwd: str, conf: Config, verbose: bool) needs { std.sys.Fs, std.sys.
     let built = read_site(conf, at)?
     let links = Map.new<str, str>()
     for p in built.pages { links.insert(p.source.clone(), p.href.clone()) }
-    let site = Site { name: conf.name.clone(), url: conf.url.clone(), base: conf.base_path(), twitter: conf.twitter.clone(), social: conf.social.clone(), custom_css: built.files.contains(CUSTOM_CSS), edit_url: conf.edit_url.clone() }
+    let site = Site { name: conf.name.clone(), url: conf.url.clone(), base: conf.base_path(), twitter: conf.twitter.clone(), social: conf.social.clone(), custom_css: built.files.contains(CUSTOM_CSS), files: built.files.clone(), edit_url: conf.edit_url.clone() }
     for i in 0..built.pages.len() { built.pages[i].html = link_pages(site, built.pages[i], links) }
     if built.not_found is .Some(found) {
         let page = found.clone()

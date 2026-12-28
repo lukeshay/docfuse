@@ -5,6 +5,13 @@ pub const DEFAULT_CSS: str = "/docfuse.css"
 pub const DEFAULT_JS: str = "/docfuse.js"
 /// A site's own styles: used on every page if it's in `src`.
 pub const CUSTOM_CSS: str = "/custom.css"
+/// A site's own icon, and the attributes to link it with. Each one in `src` is linked, and browsers take
+/// the best they can show: an SVG if they can, or else the others.
+pub const ICONS: [(str, str); 3] = [
+    ("/favicon.ico", "sizes=\"32x32\""),
+    ("/favicon.png", "type=\"image/png\""),
+    ("/favicon.svg", "type=\"image/svg+xml\" sizes=\"any\""),
+]
 /// Web hosts show this page for an address that doesn't exist. It isn't listed with the others.
 pub const NOT_FOUND: str = "/404.html"
 
@@ -30,6 +37,8 @@ pub struct Site {
     pub twitter: str
     pub social: Vec<Social> = []
     pub custom_css: bool = false
+    /// Its files, for finding which of `ICONS` it has.
+    pub files: Vec<str> = []
     /// Where the docs folder can be edited, or nothing.
     pub edit_url: str = ""
 }
@@ -195,6 +204,8 @@ pub fn render(site: Site, pages: Vec<Page>, page: Page) -> str {
     let description = escape(page.description)
     let card = card(site, page)
     let custom = if site.custom_css { "    <link rel=\"stylesheet\" href=\"${site.link(CUSTOM_CSS)}\" />\n" } else { "" }
+    let icons = ""
+    for icon in ICONS { if site.files.contains(icon.0) { icons.push("    <link rel=\"icon\" href=\"${site.link(icon.0)}\" ${icon.1} />\n") } }
     let modified = std.time.format_civil(page.modified, "%e %B %Y").trim()
     let edit = edit_link(site, page)
     let html = """
@@ -208,7 +219,7 @@ pub fn render(site: Site, pages: Vec<Page>, page: Page) -> str {
     <meta name="description" content="$description" />
 
 $card
-    <link rel="stylesheet" href="${site.link(DEFAULT_CSS)}" />
+$icons    <link rel="stylesheet" href="${site.link(DEFAULT_CSS)}" />
 $custom    <script defer src="${site.link(DEFAULT_JS)}"></script>
   </head>
   <body>

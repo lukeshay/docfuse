@@ -147,6 +147,10 @@ Anything in your docs folder that isn't Markdown is copied to the site as it is.
 ![Our logo](images/logo.png)
 ```
 
+## Favicon
+
+To give your site an icon in browser tabs, add `favicon.svg`, `favicon.png` or `favicon.ico` to the top of your docs folder. If you add more than one, browsers use the SVG if they can.
+
 ## 404 page
 
 To choose what people see at an address that doesn't exist, add a file called `404.md` to your docs folder:
