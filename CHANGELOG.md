@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.4.0 (2026-12-28)
+
+### Features
+
+- set the order of pages and sections in config (#62) ([ec559c6](https://github.com/lukeshay/docfuse/commit/ec559c66c190c16bec267cbf44ea6d6ede1cd083))
+- name sections after their folders (#56) ([744f202](https://github.com/lukeshay/docfuse/commit/744f202fd793eb37019b7869a0641a9e19443531))
+- add links to the sidebar (#60) ([38703a5](https://github.com/lukeshay/docfuse/commit/38703a59cd51333419b9d8fba7d77f0784b5b364))
+- draw Mermaid diagrams (#59) ([d884670](https://github.com/lukeshay/docfuse/commit/d8846701950418895d0f1d9bc3cdeebff4b6a5bc))
+- add cards (#61) ([c0a1dfa](https://github.com/lukeshay/docfuse/commit/c0a1dfa23129341a6e74db25966b0edc7a31aeb0))
+- publish pages as Markdown and add a copy button (#58) ([7f96008](https://github.com/lukeshay/docfuse/commit/7f960086e23bc8a9618fce5705c32f426f4df6c1))
+- show page descriptions in search results (#57) ([b3011d6](https://github.com/lukeshay/docfuse/commit/b3011d6459d9bca0caac3d48b5e482cb40e86858))
+- highlight CSS, HTML and Markdown code (#54) ([6bce8bf](https://github.com/lukeshay/docfuse/commit/6bce8bf696565d0ca083e25c32aa403797d0cc33))
+- add steps and file trees (#53) ([deb3390](https://github.com/lukeshay/docfuse/commit/deb3390490405e6be5adc161abb8be366e1db7ff))
+- enlarge pictures when they're clicked (#52) ([4de2bbf](https://github.com/lukeshay/docfuse/commit/4de2bbf951a6052892e6e94731192d22191d9e1a))
+- pick up config changes in docfuse dev (#51) ([82d5aa9](https://github.com/lukeshay/docfuse/commit/82d5aa94227801f6d7980cee7d8b40140bed316d))
+- add custom HTML to the head of every page (#48) ([65222e2](https://github.com/lukeshay/docfuse/commit/65222e26bb458e4eb61b9b80f5b34fbb5e9c19a5))
+- add callouts that open and close (#50) ([266279b](https://github.com/lukeshay/docfuse/commit/266279b9c2e3c0cf0a2324c68ce1875291e2d4c0))
+- hide a page's table of contents or keep it out of search (#49) ([39dc126](https://github.com/lukeshay/docfuse/commit/39dc1262b5b2260e3105d12c4d9200ccbdd3b5e2))
+
+### Documentation
+
+- add an llms.txt (#55) ([5511b86](https://github.com/lukeshay/docfuse/commit/5511b865e7834b3ffcce361b17955e22e2806066))
+- explain how to add an llms.txt (#47) ([d585068](https://github.com/lukeshay/docfuse/commit/d58506886195ed523e6fef975551aefe17dd5c63))
+- change the icon to a blood drop (#45) ([7c17fa2](https://github.com/lukeshay/docfuse/commit/7c17fa236f9e9fa8561de182ee627b07fc17d855))
+- use the new code block features (#44) ([7f60590](https://github.com/lukeshay/docfuse/commit/7f60590ec0d85637e2ca0fbaed3dd03c8755af9e))
+
+[All changes](https://github.com/lukeshay/docfuse/compare/v0.3.0...v0.4.0)
+
 ## 0.3.0 (2026-12-28)
 
 ### Features
