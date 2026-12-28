@@ -27,6 +27,9 @@ pub struct Page {
     pub modified: std.time.DateTime
     /// The Markdown file it came from, from the root of `src`, such as `/01-basics/02-pages.md`.
     pub source: str = ""
+    /// Other addresses that go to it, like `href`.
+    pub redirects: Vec<str> = []
+    pub draft: bool = false
 }
 
 pub struct Site {
@@ -37,6 +40,11 @@ pub struct Site {
     pub twitter: str
     pub social: Vec<Social> = []
     pub custom_css: bool = false
+    /// Whether only the current section starts open.
+    pub collapse_sections: bool = false
+    /// A full address or a path from the root of the site, or nothing.
+    pub logo: str = ""
+    pub logo_dark: str = ""
     /// The HTML of the announcement on every page, or nothing.
     pub banner: str = ""
     /// Its files, for finding which of `ICONS` it has.
@@ -104,14 +112,19 @@ priv fn nav(site: Site, pages: Vec<Page>, current: str) -> str {
     let out = ""
     for section in sections(pages) {
         out.push("          <section>\n")
-        if !section.is_empty() { out.push("            <h2>${escape(section)}</h2>\n") }
+        if !section.is_empty() {
+            let open = if site.collapse_sections { "" } else { " open" }
+            for p in pages { if p.section == section && p.href == current { open = " open" } }
+            out.push("            <details$open>\n            <summary><h2>${escape(section)}</h2></summary>\n")
+        }
         out.push("            <ul>\n")
         for p in pages {
             if p.section != section { continue }
+            let draft = if p.draft { " <span class=\"draft\">Draft</span>" } else { "" }
             let mark = if p.href == current { " aria-current=\"page\"" } else { "" }
-            out.push("              <li><a href=\"${site.link(p.href)}\"$mark>${escape(p.title)}</a></li>\n")
+            out.push("              <li><a href=\"${site.link(p.href)}\"$mark>${escape(p.title)}$draft</a></li>\n")
         }
-        out.push("            </ul>\n          </section>\n")
+        out.push(if section.is_empty() { "            </ul>\n          </section>\n" } else { "            </ul>\n            </details>\n          </section>\n" })
     }
     out
 }
@@ -180,11 +193,53 @@ pub fn link_headings(html: str) -> str {
     out
 }
 
+/// The name is right beside the logo, so there's no need to describe it.
+priv fn logo(site: Site) -> str {
+    if site.logo.is_empty() { return "" }
+    let out = ""
+    let pictures: Vec<(str, str)> = [(site.logo.clone(), if site.logo_dark.is_empty() { "logo" } else { "logo logo-light" }), (site.logo_dark.clone(), "logo logo-dark")]
+    for p in pictures {
+        if p.0.is_empty() { continue }
+        let src = if p.0.contains("://") { escape(p.0) } else { site.link(p.0) }
+        out.push("<img class=\"${p.1}\" src=\"$src\" alt=\"\" />")
+    }
+    out
+}
+
 priv fn edit_link(site: Site, page: Page) -> str {
     if site.edit_url.is_empty() || page.href == NOT_FOUND { return "" }
     let url: str = if site.edit_url.ends_with("/") { site.edit_url[0..site.edit_url.len() - 1].clone() } else { site.edit_url.clone() }
     std.enc.push_percent(mut url, page.source, .Path)
     "              <a class=\"edit-link\" href=\"${escape(url)}\">Edit this page</a>\n"
+}
+
+/// A page at an old address that goes to `href`, for web hosts that only have files. The script keeps
+/// what's after a `?` or `#`, and the `<meta>` works without it.
+pub fn redirect_page(site: Site, page: Page) -> str {
+    // Percent-encoded, so it has nothing that could end the string or the script.
+    let plain = site.base.clone()
+    std.enc.push_percent(mut plain, page.href, .Path)
+    let link = site.link(page.href)
+    let title = escape(page.title)
+    let address = site.address(page.href)
+    let canonical = if address.is_empty() { "" } else { "    <link rel=\"canonical\" href=\"${escape(address)}\" />\n" }
+    let html = """
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>$title</title>
+    <script>location.replace("$plain" + location.search + location.hash);</script>
+    <meta http-equiv="refresh" content="0; url=$link" />
+    <meta name="robots" content="noindex" />
+$canonical  </head>
+  <body>
+    <p>This page is now at <a href="$link">$title</a>.</p>
+  </body>
+</html>
+
+"""
+    "${html.trim()}\n"
 }
 
 /// The whole HTML of `page`. `pages` has the ones to list, which it may not be in.
@@ -202,6 +257,7 @@ pub fn render(site: Site, pages: Vec<Page>, page: Page) -> str {
     }
     let home = if site.base.is_empty() { "/" } else { escape(site.base) }
     let name = escape(site.name)
+    let logo = logo(site)
     let banner = if site.banner.is_empty() { "" } else { "    <aside class=\"banner\" aria-label=\"Announcement\">\n${site.banner.trim()}\n    </aside>\n" }
     let title = escape(page.title)
     let description = escape(page.description)
@@ -230,11 +286,12 @@ $custom    <script defer src="${site.link(DEFAULT_JS)}"></script>
     <a class="skip-link" href="#content">Skip to content</a>
 $banner    <div class="layout">
       <header class="sidebar">
-        <a class="site-name" href="$home">$name</a>
+        <a class="site-name" href="$home">$logo<span>$name</span></a>
         <button class="menu-button" popovertarget="menu">Menu</button>
         <div class="menu" id="menu" popover>
           <nav class="site-nav" aria-label="Pages">
 $nav          </nav>
+          <script>$SECTIONS_SCRIPT</script>
         </div>
       </header>
       <div class="page">

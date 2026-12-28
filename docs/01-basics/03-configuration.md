@@ -24,6 +24,7 @@ out = "dist"
 [options]
 ordering = true
 check_links = true
+collapse_sections = false
 
 [serve]
 port = 7153
@@ -37,12 +38,15 @@ Only `name` is required.
 | `description`      |          | Summary for search engines and link previews, for pages without their own  |
 | `url`              |          | Where the site will be. See below                                          |
 | `image`            |          | Picture for the [link cards](02-pages.md#link-cards) of pages without their own |
+| `logo`             |          | Picture before the name in the sidebar. See [Logo](#logo)                   |
+| `logo_dark`        |          | Picture to use instead in dark mode                                        |
 | `banner`           |          | Announcement at the top of every page. See [Announcements](#announcements)  |
 | `edit_url`         |          | Where your docs folder can be edited. See [Edit links](#edit-links)         |
 | `build.src`        | `"docs"` | Folder your pages are in                                                   |
 | `build.out`        | `"dist"` | Folder to build the site in. Each build empties it first                   |
 | `options.ordering` | `true`   | Leaves the numbers at the start of file and folder names out of addresses  |
 | `options.check_links` | `true` | Stops the build if a link goes nowhere. See [Links](02-pages.md#links)  |
+| `options.collapse_sections` | `false` | Starts with only the current section of the sidebar open. See [Sections](../02-recipes/01-ordering.md#sections) |
 | `serve.port`       | `7153`   | Port for `docfuse dev` and `docfuse serve`                                 |
 
 If you change `docfuse.toml` while `docfuse dev` is running, restart it.
@@ -56,6 +60,28 @@ Docfuse has a JSON Schema for `docfuse.toml`, so your editor can suggest setting
 ```
 
 Each [release](https://github.com/lukeshay/docfuse/releases) has the schema for its version. `docfuse schema` prints the one for yours.
+
+## Logo
+
+To show a logo before your site's name, put it in your docs folder and set `logo` to its path from there:
+
+```toml
+logo = "images/logo.svg"
+logo_dark = "images/logo-dark.svg"
+```
+
+Leave out `logo_dark` if one works on both light and dark backgrounds. You can also use full addresses.
+
+If the logo already has your site's name in it, hide the text in [`custom.css`](04-styling.md) but keep it for screen readers:
+
+```css
+.logo ~ span {
+  position: absolute;
+  clip-path: inset(50%);
+}
+```
+
+This isn't the icon in browser tabs. For that, see [Favicon](02-pages.md#favicon).
 
 ## Announcements
 

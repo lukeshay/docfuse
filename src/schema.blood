@@ -38,6 +38,16 @@ pub const CONFIG_SCHEMA: str = r#"{
       "description": "Picture for the link cards of pages without their own: a path from the docs folder, or a full address.",
       "default": ""
     },
+    "logo": {
+      "type": "string",
+      "description": "Picture to show before the name in the sidebar: a path from the docs folder, or a full address.",
+      "default": ""
+    },
+    "logo_dark": {
+      "type": "string",
+      "description": "Picture to use instead of the logo in dark mode.",
+      "default": ""
+    },
     "banner": {
       "type": "string",
       "description": "Markdown for an announcement at the top of every page. Links start from the docs folder.",
@@ -164,6 +174,11 @@ pub const CONFIG_SCHEMA: str = r#"{
           "type": "boolean",
           "description": "Stops the build if a link goes nowhere.",
           "default": true
+        },
+        "collapse_sections": {
+          "type": "boolean",
+          "description": "Starts with only the current section of the sidebar open.",
+          "default": false
         }
       }
     },

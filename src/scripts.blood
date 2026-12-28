@@ -5,7 +5,57 @@ namespace docfuse
 /// Goes in each page's head, so that a saved color mode is used before anything is drawn.
 pub const COLOR_MODE_SCRIPT: str = r#"try { const mode = localStorage.getItem("docfuse-color-mode"); if (mode === "light" || mode === "dark") document.documentElement.dataset.colorMode = mode; } catch {}"#
 
+/// Goes right after the page list, so that sections the reader opened or closed don't move once they're
+/// seen. The section with the current page always starts open. It lasts as long as the tab does.
+pub const SECTIONS_SCRIPT: str = r#"(() => {
+  const key = "docfuse-sections";
+  let saved;
+  try { saved = JSON.parse(sessionStorage.getItem(key)); } catch {}
+  saved = Object(saved);
+  for (const section of document.querySelectorAll(".site-nav details")) {
+    const summary = section.querySelector("summary");
+    const name = summary.textContent;
+    if (Object.hasOwn(saved, name) && !section.querySelector("[aria-current]")) section.open = saved[name];
+    summary.addEventListener("click", () => {
+      saved[name] = !section.open;
+      try { sessionStorage.setItem(key, JSON.stringify(saved)); } catch {}
+    });
+  }
+})();"#
+
 pub const SCRIPT: str = r#"(() => {
+  // Tabs work without this. It keeps the ones with the same `syncKey` on the same tab, here and on other
+  // pages, and shows the tab that a link goes into.
+  const showTab = (tabs, label) => {
+    for (const input of tabs.querySelectorAll(":scope > input")) if (input.nextElementSibling.textContent === label) input.checked = true;
+  };
+  const synced = [...document.querySelectorAll(".tabs[data-sync]")];
+  for (const tabs of synced) {
+    const key = `docfuse-tabs-${tabs.dataset.sync}`;
+    try { showTab(tabs, localStorage.getItem(key)); } catch {}
+    tabs.addEventListener("change", (event) => {
+      if (event.target.parentElement !== tabs) return;
+      const label = event.target.nextElementSibling.textContent;
+      const top = tabs.getBoundingClientRect().top;
+      for (const other of synced) if (other.dataset.sync === tabs.dataset.sync) showTab(other, label);
+      // Ones above can change height. Keep this one where it was.
+      scrollBy({ top: tabs.getBoundingClientRect().top - top, behavior: "instant" });
+      try { localStorage.setItem(key, label); } catch {}
+    });
+  }
+  const showTarget = () => {
+    let target;
+    try { target = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch {}
+    let hidden = false;
+    for (let tab = target?.closest(".tab"); tab; tab = tab.parentElement.closest(".tab")) {
+      const input = tab.previousElementSibling?.previousElementSibling;
+      if (input && !input.checked) { input.checked = true; hidden = true; }
+    }
+    if (hidden) target.scrollIntoView();
+  };
+  addEventListener("hashchange", showTarget);
+  showTarget();
+
   // Browsers only allow copying on https:// and localhost.
   if (navigator.clipboard) {
     for (const code of document.querySelectorAll(".codeblock > code")) {
@@ -26,6 +76,43 @@ pub const SCRIPT: str = r#"(() => {
       });
       code.after(button);
     }
+  }
+
+  // The table of contents marks the section that's being read.
+  const toc = document.querySelector(".toc");
+  const sections = [...(toc?.querySelectorAll("a") ?? [])].map((link) => ({ link, heading: document.getElementById(link.getAttribute("href").slice(1)) })).filter(({ heading }) => heading);
+  if (sections.length) {
+    const page = document.documentElement;
+    let picked;
+    const pick = () => { picked = sections.find(({ link }) => link.hash === location.hash); };
+    const mark = () => {
+      const top = (parseFloat(getComputedStyle(page).scrollPaddingTop) || 0) + 16;
+      const end = page.scrollHeight - innerHeight;
+      // The last sections can't get to the top of the window, so near the end, look further down it.
+      const near = Math.min(innerHeight, end);
+      const down = near > 0 ? Math.max(0, 1 - (end - scrollY) / near) : 0;
+      const line = top + (innerHeight - top) * down;
+      const now = picked ?? sections.findLast(({ heading }) => heading.getClientRects().length && heading.getBoundingClientRect().top <= line);
+      for (const section of sections) {
+        if (section === now) section.link.setAttribute("aria-current", "location"); else section.link.removeAttribute("aria-current");
+      }
+      if (!now) return;
+      // Keep it in view if the list scrolls, without scrolling the page.
+      const list = toc.getBoundingClientRect();
+      const item = now.link.getBoundingClientRect();
+      if (item.top < list.top + 40) toc.scrollTop -= list.top + 40 - item.top;
+      if (item.bottom > list.bottom - 40) toc.scrollTop += item.bottom - list.bottom + 40;
+    };
+    let waiting = false;
+    const later = () => { if (!waiting) { waiting = true; requestAnimationFrame(() => { waiting = false; mark(); }); } };
+    addEventListener("scroll", later, { passive: true });
+    addEventListener("resize", later);
+    // A heading that was followed stays marked, wherever it ended up, until the reader scrolls.
+    addEventListener("hashchange", () => { pick(); later(); });
+    toc.addEventListener("click", (event) => { const link = event.target.closest("a"); if (link) { picked = sections.find((section) => section.link === link); later(); } });
+    for (const type of ["wheel", "touchmove", "keydown"]) addEventListener(type, () => { picked = undefined; }, { passive: true });
+    pick();
+    mark();
   }
 
   // Search. The index is only loaded once it's needed.

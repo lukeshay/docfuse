@@ -56,13 +56,37 @@ test "headings link to themselves" {
 }
 
 test "lines of code can be highlighted" {
-    assert markdown("```text {1,3-4} ins={3} title=\"{2}\"\na\n\n<c>\nd\n```") == "<pre class=\"codeblock\"><code class=\"language-text\"><span class=\"code-lines\"><span class=\"code-line line-mark\">a\n</span><span class=\"code-line\">\n</span><span class=\"code-line line-ins\">&lt;c&gt;\n</span><span class=\"code-line line-mark\">d\n</span></span></code></pre>\n"
+    assert markdown("```text {1,3-4} ins={3} other=\"{2}\"\na\n\n<c>\nd\n```") == "<pre class=\"codeblock\"><code class=\"language-text\"><span class=\"code-lines\"><span class=\"code-line line-mark\">a\n</span><span class=\"code-line\">\n</span><span class=\"code-line line-ins\">&lt;c&gt;\n</span><span class=\"code-line line-mark\">d\n</span></span></code></pre>\n"
     assert markdown("> 1. ~~~ {1}\n>    a\n>    ~~~").contains("<code><span class=\"code-lines\"><span class=\"code-line line-mark\">a\n</span></span></code>")
     assert markdown("```js del={ 1 - 1 }\nlet a\n```").contains("<span class=\"code-line line-del\"><span class=\"hl-keyword\">let</span> a\n</span>")
-    for plain in ["```text title=\"a b\"\na\n```", "```text x={1} {b} {2-1}\na\n```", "```text \na\n```", "```text {1\na\n```"] { assert markdown(plain) == "<pre class=\"codeblock\"><code class=\"language-text\">a\n</code></pre>\n" }
+    for plain in ["```text other=\"a b\"\na\n```", "```text x={1} {b} {2-1}\na\n```", "```text \na\n```", "```text {1\na\n```"] { assert markdown(plain) == "<pre class=\"codeblock\"><code class=\"language-text\">a\n</code></pre>\n" }
     // Only looks like the start of a block.
     assert markdown("````text\n```js {1} a\n````").contains(">```js {1} a\n</code>")
     assert markdown("```a b``` {1} c") == "<p><code>a b</code> {1} c</p>\n"
+}
+
+test "code can have a title, and a diff a language" {
+    assert markdown("```text title=\"a <b>\"\nx\n```\n\ny") == "<figure class=\"titled-code\"><figcaption>a &lt;b&gt;</figcaption><pre class=\"codeblock\"><code class=\"language-text\">x\n</code></pre></figure>\n<p>y</p>\n"
+    let want = "<code class=\"language-js\"><span class=\"code-lines\"><span class=\"code-line\">a\n</span><span class=\"code-line line-del\"><span class=\"hl-keyword\">let</span> b\n</span><span class=\"code-line line-ins\">c\n</span><span class=\"code-line\">\n</span></span></code>"
+    for lang in ["lang=js", "lang=\"js\""] { assert markdown("```diff $lang\n a\n-let b\n+c\n\n```").contains(want) }
+    assert markdown("```diff lang=text\n  a\n-   b\n+\n```").contains("\">a\n</span><span class=\"code-line line-del\">  b\n</span><span class=\"code-line line-ins\">\n")
+    // Only takes a space off if every other line has one.
+    assert markdown("```diff lang=text\na\n b\n+c\n```").contains("\">a\n</span><span class=\"code-line\"> b\n</span><span class=\"code-line line-ins\">c\n")
+    // One from Git stays a diff, and so does one without a language.
+    assert markdown("```diff lang=js\n@@ -1 +1 @@\n-a\n+b\n```").contains("language-diff") && markdown("```diff\n-a\n```").contains("-a")
+    assert markdown("```js lang=ts\n-a\n```").contains("language-js")
+}
+
+test "tabs work without a script" {
+    let out = markdown("<Tabs syncKey=\"k\">\n<TabItem label=\"A &amp; b\">\n\n*x*\n\n</TabItem>\n<TabItem label='C' icon=\"y\">\n\ny\n</TabItem>\n</Tabs>\n\nz\n")
+    assert out == "<div class=\"tabs\" data-sync=\"k\">\n<input type=\"radio\" name=\"tabs-1\" id=\"tabs-1-1\" checked /><label for=\"tabs-1-1\">A &amp; b</label>\n<div class=\"tab\">\n<p><em>x</em></p>\n</div>\n<input type=\"radio\" name=\"tabs-1\" id=\"tabs-1-2\" /><label for=\"tabs-1-2\">C</label>\n<div class=\"tab\">\n<p>y</p>\n</div>\n</div>\n<p>z</p>\n"
+    // On single lines, with and without blank lines around them.
+    assert markdown("<Tabs>\n<TabItem label=\"A\">x</TabItem>\n</Tabs>") == markdown("<Tabs>\n\n<TabItem label=\"A\">x</TabItem>\n\n</Tabs>")
+    // Inside each other, and in code.
+    let nested = markdown("<Tabs>\n<TabItem label=\"A\">\n\n<Tabs>\n<TabItem>\n\nx\n\n</TabItem>\n</Tabs>\n\n</TabItem>\n<TabItem label=\"B\">\n\ny\n\n</TabItem>\n</Tabs>")
+    assert nested.contains("tabs-2-2\">B</label>") && nested.contains("tabs-1-1\">Tab 1</label>") && !nested.contains("Tab>") && !nested.contains("TabItem")
+    assert markdown("`<Tabs>`\n\n    <Tabs></Tabs>\n").contains("&lt;Tabs&gt;&lt;/Tabs&gt;")
+    assert markdown("a\n\n</Tabs>\n").contains("</Tabs>")
 }
 
 test "text in code can be highlighted" {
@@ -75,7 +99,7 @@ test "text in code can be highlighted" {
     assert marked("ins=\"b\" \"abc\"", "abc") == "<mark class=\"text-mark\">a</mark><ins class=\"text-ins\">b</ins><mark class=\"text-mark\">c</mark>"
     // Each line on its own.
     assert marked("/^b$/", "a\nb") == "a\n<mark class=\"text-mark\">b</mark>"
-    for other in ["title=\"a\"", "/(/", "/x*/", "\"\"", "\"a", "src/a/b", "x=/a/", "\"A\""] { assert marked(other, "a") == "a" }
+    for other in ["other=\"a\"", "/(/", "/x*/", "\"\"", "\"a", "src/a/b", "x=/a/", "\"A\""] { assert marked(other, "a") == "a" }
     // Over several colors, and in a highlighted line.
     let out = markdown("```js {1} \"let a\"\nlet a\n```")
     assert out.contains("<span class=\"code-line line-mark\"><span class=\"hl-keyword\"><mark class=\"text-mark\">let</mark></span><mark class=\"text-mark\"> a</mark>\n</span>")

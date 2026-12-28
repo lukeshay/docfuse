@@ -16,6 +16,9 @@ pub struct Config {
     pub url: str = ""
     /// For the link cards of pages without their own.
     pub image: str = ""
+    /// Shown before the name in the sidebar, and what to use instead in dark mode.
+    pub logo: str = ""
+    pub logo_dark: str = ""
     /// Markdown to show at the top of every page.
     pub banner: str = ""
     /// Where the docs folder can be edited, such as `https://github.com/me/x/edit/main/docs`.
@@ -28,6 +31,8 @@ pub struct Config {
     pub ordering: bool = true
     /// Whether a link that goes nowhere stops the build.
     pub check_links: bool = true
+    /// Whether only the current section of the sidebar starts open.
+    pub collapse_sections: bool = false
     pub port: u16 = 7153
 }
 
@@ -91,6 +96,8 @@ pub fn Config.parse(source: str) -> Config fails { Error } {
     if options.get("ordering").is_some() { ordering = options.get_bool("ordering") ?? fail err("ordering must be true or false") }
     let check_links = true
     if options.get("check_links").is_some() { check_links = options.get_bool("check_links") ?? fail err("check_links must be true or false") }
+    let collapse_sections = false
+    if options.get("collapse_sections").is_some() { collapse_sections = options.get_bool("collapse_sections") ?? fail err("collapse_sections must be true or false") }
     let port: i64 = 7153
     if serve.get("port").is_some() { port = serve.get_int("port") ?? 0 }
     if port < 1 || port > 65535 { fail err("port must be a number from 1 to 65535") }
@@ -99,6 +106,8 @@ pub fn Config.parse(source: str) -> Config fails { Error } {
         description: text(root, "description", "")?,
         url: text(root, "url", "")?,
         image: text(root, "image", "")?,
+        logo: text(root, "logo", "")?,
+        logo_dark: text(root, "logo_dark", "")?,
         banner: text(root, "banner", "")?,
         edit_url: text(root, "edit_url", "")?.trim(),
         twitter: twitter_name(text(social, "twitter", "")?),
@@ -107,8 +116,10 @@ pub fn Config.parse(source: str) -> Config fails { Error } {
         out: text(build, "out", "dist")?,
         ordering,
         check_links,
+        collapse_sections,
         port: port.to_u16(),
     }
+    if conf.logo.is_empty() && !conf.logo_dark.is_empty() { fail err("logo_dark needs a logo too") }
     if conf.name.is_empty() { fail err("name is required") }
     if conf.src.is_empty() { fail err("src can't be empty") }
     if conf.out.is_empty() { fail err("out can't be empty") }
@@ -135,6 +146,8 @@ name = $quoted
 description = 'A new docfuse site'
 url = ''
 image = ''
+logo = ''
+logo_dark = ''
 banner = ''
 edit_url = ''
 
@@ -156,6 +169,7 @@ out = 'dist'
 [options]
 ordering = true
 check_links = true
+collapse_sections = false
 
 [serve]
 port = 7153

@@ -10,7 +10,7 @@ Commands:
   init           Create docfuse.toml, unless there already is one
   build          Build the site
   serve          Serve the built site
-  dev            Build and serve the site, and rebuild it when a page changes
+  dev            Build and serve the site, and reload it when a page changes
   schema         Print the JSON Schema for docfuse.toml
   version        Print the version
   help           Show this help
@@ -82,7 +82,7 @@ priv fn run() needs { Needs } fails { Error } {
         .Serve => serve(cwd, conf, a.verbose)?,
         .Dev => dev(cwd, conf, a.verbose)?,
         _ => {
-            build(cwd, conf, a.verbose)?
+            build(cwd, conf, a.verbose, false)?
             say("Built the docs in ${conf.src} to ${conf.out}")
         },
     }
