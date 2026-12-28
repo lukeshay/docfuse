@@ -13,7 +13,7 @@ Anything you write there wins over the default styles, so you never need `!impor
 
 Set any of these variables on `:root`. This changes the accent color and the heading font:
 
-```css
+```css title="docs/custom.css"
 :root {
   --accent: teal;
   --font-heading: Georgia, serif;
@@ -50,7 +50,7 @@ Sites follow the reader's light or dark setting. They can also pick one in the s
 
 To give a color for each, use `light-dark()`:
 
-```css
+```css title="docs/custom.css" "light-dark"
 :root {
   --accent: light-dark(teal, aquamarine);
 }
@@ -60,7 +60,7 @@ Use this instead of `prefers-color-scheme`, which doesn't know what the reader p
 
 To always use one, set `color-scheme`. This also removes the choice from the sidebar:
 
-```css
+```css title="docs/custom.css"
 :root {
   color-scheme: light;
 }
@@ -96,7 +96,7 @@ These classes are on every page:
 
 For example, to hide the date:
 
-```css
+```css title="docs/custom.css"
 .last-modified {
   display: none;
 }

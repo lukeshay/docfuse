@@ -10,7 +10,7 @@ This publishes your site each time you push to `main`.
 
 1. Set `url` in `docfuse.toml` to your site's address. For a repository, that's usually:
 
-   ```toml
+   ```toml title="docfuse.toml" "<user>" "<repository>"
    url = "https://<user>.github.io/<repository>"
    ```
 
@@ -18,7 +18,7 @@ This publishes your site each time you push to `main`.
 
 3. Add this file as `.github/workflows/docs.yml`:
 
-   ```yaml
+   ```yaml title=".github/workflows/docs.yml" "path: dist" "fetch-depth: 0"
    name: Docs
 
    on:
@@ -61,7 +61,7 @@ If your docs aren't in a Git repository, or a file has changes you haven't commi
 
 To hide the date, add this to [`custom.css`](../01-basics/04-styling.md):
 
-```css
+```css title="docs/custom.css"
 .last-modified {
   display: none;
 }

@@ -30,7 +30,7 @@ It's simplest to give all the pages in a folder the same section.
 
 Readers can close and open sections by clicking their names. They all start open. If you have a lot of pages, start with only the current page's section open:
 
-```toml
+```toml title="docfuse.toml" {2}
 [options]
 collapse_sections = true
 ```
@@ -41,7 +41,7 @@ The Previous and Next links follow the same order as the sidebar.
 
 To keep the numbers in addresses, turn ordering off in `docfuse.toml`:
 
-```toml
+```toml title="docfuse.toml" {2}
 [options]
 ordering = false
 ```

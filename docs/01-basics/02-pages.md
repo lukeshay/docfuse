@@ -19,7 +19,7 @@ The numbers put the pages in order and are left out of the address. See [Orderin
 
 Each page starts with its settings, between two `---` lines:
 
-```markdown
+```markdown title="docs/02-guides/01-setup.md" {1-5}
 ---
 title: Setup
 section: Guides
@@ -47,7 +47,7 @@ The title isn't shown on the page itself, so start with a heading.
 
 Moving or renaming a page's file changes its address. So that old links still work, list the addresses it used to have:
 
-```markdown
+```markdown title="docs/02-guides/01-setup.md" {3-5}
 ---
 title: Setup
 redirect_from:
@@ -222,7 +222,7 @@ HTML in a page is published as you wrote it, so only build docs from people you 
 
 Link to another page's Markdown file. Start from the file you're in:
 
-```markdown
+```markdown title="docs/02-guides/02-first-steps.md"
 [Setup](01-setup.md)
 [A page in another folder](../02-guides/01-setup.md)
 [A heading](01-setup.md#before-you-start)
@@ -260,7 +260,7 @@ To give your site an icon in browser tabs, add `favicon.svg`, `favicon.png` or `
 
 To choose what people see at an address that doesn't exist, add a file called `404.md` to your docs folder:
 
-```markdown
+```markdown title="docs/404.md"
 ---
 title: Page not found
 ---
@@ -278,7 +278,7 @@ It can appear at any address, so link to Markdown files as usual, and start the 
 
 When someone shares a page in a chat app or on social media, the app shows a card with the page's title and description. To add a picture, put it in your docs folder and set `image` to its path from there:
 
-```markdown
+```markdown title="docs/02-guides/01-setup.md" {4}
 ---
 title: Setup
 description: Get everything ready.

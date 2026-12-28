@@ -8,7 +8,7 @@ description: Every setting in docfuse.toml.
 
 Your site's settings are in `docfuse.toml`, in your project's folder. `docfuse init` creates it.
 
-```toml
+```toml title="docfuse.toml"
 name = "My Docs"
 description = "How to use my project"
 url = "https://example.com/my-docs"
@@ -55,7 +55,7 @@ If you change `docfuse.toml` while `docfuse dev` is running, restart it.
 
 Docfuse has a JSON Schema for `docfuse.toml`, so your editor can suggest settings and point out mistakes. If it uses [Taplo](https://taplo.tamasfe.dev), as the Even Better TOML extension for VS Code does, add this as the first line of the file:
 
-```toml
+```toml title="docfuse.toml"
 #:schema https://github.com/lukeshay/docfuse/releases/latest/download/docfuse.schema.json
 ```
 
@@ -65,7 +65,7 @@ Each [release](https://github.com/lukeshay/docfuse/releases) has the schema for 
 
 To show a logo before your site's name, put it in your docs folder and set `logo` to its path from there:
 
-```toml
+```toml title="docfuse.toml"
 logo = "images/logo.svg"
 logo_dark = "images/logo-dark.svg"
 ```
@@ -74,7 +74,7 @@ Leave out `logo_dark` if one works on both light and dark backgrounds. You can a
 
 If the logo already has your site's name in it, hide the text in [`custom.css`](04-styling.md) but keep it for screen readers:
 
-```css
+```css title="docs/custom.css"
 .logo ~ span {
   position: absolute;
   clip-path: inset(50%);
@@ -87,7 +87,7 @@ This isn't the icon in browser tabs. For that, see [Favicon](02-pages.md#favicon
 
 To tell everyone about something, such as a new version, set `banner`. It's shown at the top of every page:
 
-```toml
+```toml title="docfuse.toml"
 banner = "Version 2 is out! [See what's new](02-guides/03-version-2.md)"
 ```
 
@@ -119,7 +119,7 @@ You can use a full address instead, such as `https://git.example.com/me` for you
 
 To add an "Edit this page" link to every page, set `edit_url` to the address for editing your docs folder. On GitHub, that's:
 
-```toml
+```toml title="docfuse.toml" "<user>" "<repository>"
 edit_url = "https://github.com/<user>/<repository>/edit/main/docs"
 ```
 

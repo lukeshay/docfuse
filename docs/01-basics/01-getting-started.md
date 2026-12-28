@@ -8,7 +8,8 @@ description: Install docfuse and make your first site.
 
 ## Install docfuse
 
-On Linux or macOS:
+<Tabs>
+<TabItem label="Linux and macOS">
 
 ```bash
 curl -fsSL https://github.com/lukeshay/docfuse/releases/latest/download/install.sh | sh
@@ -16,17 +17,26 @@ curl -fsSL https://github.com/lukeshay/docfuse/releases/latest/download/install.
 
 This installs to `~/.local/bin`.
 
-With Homebrew, on Linux or an Apple silicon Mac:
+</TabItem>
+<TabItem label="Homebrew">
 
 ```bash
 brew install lukeshay/tap/docfuse
 ```
 
-On Windows, in PowerShell:
+This works on Linux and Apple silicon Macs.
+
+</TabItem>
+<TabItem label="Windows">
+
+In PowerShell:
 
 ```powershell
 irm https://github.com/lukeshay/docfuse/releases/latest/download/install.ps1 | iex
 ```
+
+</TabItem>
+</Tabs>
 
 There are builds for Linux (x64 and arm64), macOS on Apple silicon, and Windows (x64).
 
@@ -40,7 +50,7 @@ There are builds for Linux (x64 and arm64), macOS on Apple silicon, and Windows 
 
 2. Create a folder called `docs`, and in it a file called `01-index.md`. This is your home page:
 
-   ```markdown
+   ```markdown title="docs/01-index.md"
    ---
    title: My Docs
    ---
