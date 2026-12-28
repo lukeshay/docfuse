@@ -45,6 +45,13 @@ priv fn find_image(src: str, image: str) -> str needs { std.sys.Fs } fails { Err
     path
 }
 
+/// The file for an address someone wrote, such as `/guides/setup.html` for `guides/setup`.
+pub fn address_file(address: str) -> str {
+    let path = std.path.normalize("/$address")
+    if address.ends_with("/") { return if path == "/" { "/index.html" } else { "$path/index.html" } }
+    if file_name(path).contains(".") { path } else { "$path.html" }
+}
+
 priv fn read_page(conf: Config, src: str, path: str, rel: str, times: Map<str, i64>) -> Page needs { std.sys.Fs, std.sys.Clock } fails { Error } {
     let source = try { std.sys.Fs.read_text(path)? } catch {
         std.sys.IoError { kind, .. } => fail err("cannot read $path: ${why(kind)}"),
@@ -61,6 +68,8 @@ priv fn read_page(conf: Config, src: str, path: str, rel: str, times: Map<str, i
     let changed = stat.modified
     if times.lookup(rel) is .Some(seconds) { changed = std.time.Timestamp { ns: seconds * 1_000_000_000 } }
     let image = try { find_image(src, if doc.matter.image.is_empty() { conf.image } else { doc.matter.image })? } catch { Error { msg } => fail err("$path: $msg") }
+    let redirects: Vec<str> = []
+    for old in doc.matter.redirect_from { if !old.trim().is_empty() { redirects.push(address_file(old.trim().clone())) } }
     Page {
         title: doc.matter.title.clone(),
         description: if doc.matter.description.is_empty() { conf.description.clone() } else { doc.matter.description.clone() },
@@ -70,6 +79,7 @@ priv fn read_page(conf: Config, src: str, path: str, rel: str, times: Map<str, i
         image,
         modified: local_time(changed),
         source: rel.clone(),
+        redirects,
         draft: doc.matter.draft,
     }
 }
@@ -91,6 +101,15 @@ priv fn read_site(conf: Config, at: Folders, drafts: bool) -> Built needs { std.
         if seen.get_view(page.href) is .Some(other) { fail err("$other and $rel both make ${page.href}") }
         seen.insert(page.href.clone(), rel)
         if page.href == NOT_FOUND { built.not_found = .Some(page) } else { built.pages.push(page) }
+    }
+    for rel in built.files { if seen.get_view(rel).is_none() { seen.insert(rel.clone(), rel.clone()) } }
+    let all: Vec<Page> = built.pages.clone()
+    if built.not_found is .Some(page) { all.push(page.clone()) }
+    for page in all {
+        for old in page.redirects {
+            if seen.get_view(old) is .Some(other) { fail err("${page.source} redirects from $old, but $other is there") }
+            seen.insert(old.clone(), page.source.clone())
+        }
     }
     built.pages = by_section(built.pages)
     built
@@ -131,7 +150,9 @@ pub fn build(cwd: str, conf: Config, verbose: bool, drafts: bool) needs { std.sy
     if conf.check_links {
         let all: Vec<Page> = built.pages.clone()
         if built.not_found is .Some(page) { all.push(page.clone()) }
-        let broken = broken_links(site, all, built.files)
+        let places: Vec<str> = built.files.clone()
+        for p in all { for old in p.redirects { places.push(old.clone()) } }
+        let broken = broken_links(site, all, places)
         if !broken.is_empty() {
             let note = if built.drafts.is_empty() { "" } else { "\nThese pages are drafts, so they aren't in the site:\n  ${std.text.join(built.drafts, "\n  ")}" }
             fail err("some links go nowhere:\n  ${std.text.join(broken, "\n  ")}$note")
@@ -161,6 +182,7 @@ pub fn build(cwd: str, conf: Config, verbose: bool, drafts: bool) needs { std.sy
         let href: str = built.pages[i].href.clone()
         if verbose { std.sys.Stdio.eprintln("page $href") }
         save(file_in(at.out, href), render(site, built.pages, built.pages[i]))?
+        for old in built.pages[i].redirects { save(file_in(at.out, old), redirect_page(site, built.pages[i]))? }
     }
     if built.not_found is .Some(page) {
         if verbose { std.sys.Stdio.eprintln("page $NOT_FOUND") }

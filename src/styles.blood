@@ -209,9 +209,8 @@ pub const STYLES: str = r#"@layer docfuse {
   .toc a:hover { color: var(--text); }
   .toc .toc-sub { padding-left: 1rem; }
 
-  /* Browsers without this just don't mark the heading being read. */
-  .toc { scroll-target-group: auto; }
-  .toc a:target-current { color: var(--accent); }
+  /* The section being read. The script marks it. */
+  .toc a[aria-current] { color: var(--accent); }
 
   /* The page. */
 
@@ -250,6 +249,10 @@ pub const STYLES: str = r#"@layer docfuse {
   /* The code scrolls, not the block, so that the button stays in the corner. */
   .content .codeblock { position: relative; padding: 0; overflow: hidden; }
   .codeblock > code { display: block; padding: 1rem 1.125rem; overflow-x: auto; }
+
+  .titled-code { background: var(--surface); border-radius: var(--radius); }
+  .titled-code > figcaption { padding: 0.5rem 1.125rem; border-bottom: 1px solid var(--line); color: var(--muted); font: 0.8125rem/1.4 var(--font-mono); overflow-wrap: anywhere; }
+  .content .titled-code > pre { margin: 0; border-radius: 0 0 var(--radius) var(--radius); }
 
   .copy-button {
     position: absolute;

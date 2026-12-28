@@ -27,6 +27,8 @@ pub struct Page {
     pub modified: std.time.DateTime
     /// The Markdown file it came from, from the root of `src`, such as `/01-basics/02-pages.md`.
     pub source: str = ""
+    /// Other addresses that go to it, like `href`.
+    pub redirects: Vec<str> = []
     pub draft: bool = false
 }
 
@@ -185,6 +187,35 @@ priv fn edit_link(site: Site, page: Page) -> str {
     let url: str = if site.edit_url.ends_with("/") { site.edit_url[0..site.edit_url.len() - 1].clone() } else { site.edit_url.clone() }
     std.enc.push_percent(mut url, page.source, .Path)
     "              <a class=\"edit-link\" href=\"${escape(url)}\">Edit this page</a>\n"
+}
+
+/// A page at an old address that goes to `href`, for web hosts that only have files. The script keeps
+/// what's after a `?` or `#`, and the `<meta>` works without it.
+pub fn redirect_page(site: Site, page: Page) -> str {
+    // Percent-encoded, so it has nothing that could end the string or the script.
+    let plain = site.base.clone()
+    std.enc.push_percent(mut plain, page.href, .Path)
+    let link = site.link(page.href)
+    let title = escape(page.title)
+    let address = site.address(page.href)
+    let canonical = if address.is_empty() { "" } else { "    <link rel=\"canonical\" href=\"${escape(address)}\" />\n" }
+    let html = """
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>$title</title>
+    <script>location.replace("$plain" + location.search + location.hash);</script>
+    <meta http-equiv="refresh" content="0; url=$link" />
+    <meta name="robots" content="noindex" />
+$canonical  </head>
+  <body>
+    <p>This page is now at <a href="$link">$title</a>.</p>
+  </body>
+</html>
+
+"""
+    "${html.trim()}\n"
 }
 
 /// The whole HTML of `page`. `pages` has the ones to list, which it may not be in.

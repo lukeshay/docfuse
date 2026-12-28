@@ -12,23 +12,65 @@ pub fn file_for(base: str, path: str) -> Option<str> {
     if file_name(rel).contains(".") { .Some(rel) } else { .Some("$rel.html") }
 }
 
+/// Where pages from `docfuse dev` ask which build this is. Not a name that a page or file would have.
+const BUILD_PATH: str = "/__docfuse/build"
+
+/// Tells builds apart. A build writes the sitemap last, so this only changes once everything's there.
+priv fn build_id(out: str) -> str needs { std.sys.Fs } {
+    let stat = std.sys.Fs.stat(file_in(out, "/sitemap.xml")) ?? return ""
+    "${stat.modified.ns}"
+}
+
+/// Adds the script that reloads a page after a build. It's only in what's served, not in the built site.
+priv fn with_reload(html: str, base: str, id: str) -> str {
+    let script = """
+<script>(() => {
+  let busy = false;
+  const check = async () => {
+    if (busy || document.hidden) return;
+    busy = true;
+    try {
+      const response = await fetch("${escape(base)}$BUILD_PATH", { cache: "no-store" });
+      const id = response.ok ? await response.text() : "";
+      if (id && id !== "$id") location.reload();
+    } catch {}
+    busy = false;
+  };
+  setInterval(check, 500);
+  document.addEventListener("visibilitychange", check);
+})();</script>
+
+"""
+    let at = html.rfind("</body>") ?? html.len()
+    "${html[0..at]}${script.trim()}\n  ${html[at..]}"
+}
+
+/// A file as the body of a response, with the reload script if it's a page and `reload` is set.
+priv fn body_of(out: str, base: str, rel: str, reload: bool) -> Option<Vec<u8>> needs { std.sys.Fs } {
+    // Found before the page is read. If a build comes between the two, the page reloads once more.
+    let id = if reload && rel.ends_with(".html") { build_id(out) } else { "" }
+    if !id.is_empty() && (try std.sys.Fs.read_text(file_in(out, rel))).ok() is .Some(html) { return .Some(std.bytes.of_str(with_reload(html, base, id))) }
+    (try std.sys.Fs.read(file_in(out, rel))).ok()
+}
+
 /// The site's own 404 page, if it has one.
-priv fn not_found(out: str) -> http.Response needs { std.sys.Fs } {
-    let data = std.sys.Fs.read(file_in(out, NOT_FOUND)) ?? return http.Response.status(404)
+priv fn not_found(out: str, base: str, reload: bool) -> http.Response needs { std.sys.Fs } {
+    let data = body_of(out, base, NOT_FOUND, reload) ?? return http.Response.status(404)
     http.Response.bytes(404, move data).with_content_type("text/html; charset=utf-8")
 }
 
-priv layer Files(out: str, base: str, verbose: bool): http.App needs { std.sys.Fs, std.sys.Stdio } {
+priv layer Files(out: str, base: str, verbose: bool, reload: bool): http.App needs { std.sys.Fs, std.sys.Stdio } {
     fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } { b.add(http.Method.Get, "/", 0)? }
 
     /// Every request comes here, whether or not it matches a route.
     fn handle(mut req: http.Request) -> http.Response {
         if !(req.method() is .Get | .Head) { return http.Response.wrong_method("GET, HEAD") }
         let path = std.bytes.to_str(req.path()) ?? return http.Response.status(400)
-        let rel = file_for(base, path) ?? return not_found(out)
-        let data = std.sys.Fs.read(file_in(out, rel)) ?? {
+        let rel = file_for(base, path) ?? return not_found(out, base, reload)
+        if reload && rel == "$BUILD_PATH.html" { return http.Response.bytes(200, std.bytes.of_str(build_id(out))).with_content_type("text/plain").with_header("Cache-Control", "no-store") }
+        let data = body_of(out, base, rel, reload) ?? {
             if verbose { std.sys.Stdio.eprintln("404 $path") }
-            return not_found(out)
+            return not_found(out, base, reload)
         }
         if verbose { std.sys.Stdio.eprintln("200 $path") }
         let kind: str = std.mime.from_path(rel) ?? "application/octet-stream"
@@ -38,14 +80,15 @@ priv layer Files(out: str, base: str, verbose: bool): http.App needs { std.sys.F
 }
 
 /// Serves the built site until the process is stopped, calling `on_tick` four times a second.
-priv fn serve_with(cwd: str, conf: Config, verbose: bool, on_tick: () -> ()) needs { std.sys.Fs, std.sys.Stdio, std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error } {
+/// `reload` is whether open pages reload after a build.
+priv fn serve_with(cwd: str, conf: Config, verbose: bool, reload: bool, on_tick: () -> ()) needs { std.sys.Fs, std.sys.Stdio, std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error } {
     let at = folders(cwd, conf)?
     let base = conf.base_path()
     let listener = http.listen_on(http.ANY_ADDR, conf.port) ?? fail err("cannot listen on port ${conf.port}; is something else using it?")
     defer { std.sys.Net.close(move listener) ?? () }
     std.sys.Stdio.write_out("Listening on http://localhost:${conf.port}$base/ ...\n") ?? ()
     try {
-        provide { Files(at.out, base, verbose) } {
+        provide { Files(at.out, base, verbose, reload) } {
             http.serve_on(listener, http.ServeOptions { tick_ms: .Some(250) }, |_ms: u64| -> http.TickAction { on_tick(); .Continue })?
         }
     } catch {
@@ -55,7 +98,7 @@ priv fn serve_with(cwd: str, conf: Config, verbose: bool, on_tick: () -> ()) nee
 }
 
 pub fn serve(cwd: str, conf: Config, verbose: bool) needs { std.sys.Fs, std.sys.Stdio, std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error } {
-    serve_with(cwd, conf, verbose, { => () })?
+    serve_with(cwd, conf, verbose, false, { => () })?
 }
 
 /// Every file in `src` with its size and modified time. Two equal ones mean nothing changed.
@@ -79,7 +122,7 @@ pub fn dev(cwd: str, conf: Config, verbose: bool) needs { std.os.Libc, std.sys.F
     if watcher.attach(at.src).is_none() { fail err("cannot watch ${at.src}") }
     let last = snapshot(at)
     build(cwd, conf, verbose, true)?
-    serve_with(cwd, conf, verbose, { =>
+    serve_with(cwd, conf, verbose, true, { =>
         let events: Vec<watch.Event> = []
         let lost: Vec<watch.Overflow> = []
         watcher.next_batch(mut events, 0) ?? 0

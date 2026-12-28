@@ -36,11 +36,29 @@ description: Get everything ready.
 | `description` | Summary for search engines and link previews. Defaults to the one in `docfuse.toml` |
 | `image`       | Picture for the page's link card. See [Link cards](#link-cards)                     |
 | `path`        | Address to use instead of the one from the file name, such as `help/faq.html`      |
+| `redirect_from` | Old addresses that go to this page. See [Moving a page](#moving-a-page)           |
 | `draft`       | `true` leaves the page out of your site. See [Drafts](#drafts)                      |
 
 The settings are YAML. You can also use TOML between two `+++` lines, or JSON between two `;;;` lines.
 
 The title isn't shown on the page itself, so start with a heading.
+
+## Moving a page
+
+Moving or renaming a page's file changes its address. So that old links still work, list the addresses it used to have:
+
+```markdown
+---
+title: Setup
+redirect_from:
+  - guides/install.html
+  - getting-started.html
+---
+```
+
+Each one gets a small page that sends people to the new address, and tells search engines about it. This works on any web host. For only one address, you can write `redirect_from: guides/install.html`.
+
+If there's already a page or file at an old address, the build stops.
 
 ## Drafts
 
@@ -106,6 +124,36 @@ To match text that varies, use a regular expression between slashes, such as `/i
 
 All of this works in any language, and `mark=` is the same as leaving out `ins=` or `del=`. It's the syntax that [Starlight](https://starlight.astro.build/guides/authoring-content/#expressive-code-features) uses.
 
+To name the file that code is in, or anything else, give it a title:
+
+````markdown
+```js title="src/greet.js"
+let answer = 42;
+```
+````
+
+```js title="src/greet.js"
+let answer = 42;
+```
+
+To show a change in a language's own colors, use `diff` with `lang`. The `+` and `-` aren't copied with the code:
+
+````markdown
+```diff lang="js"
+  function greet(name) {
+-   return "Hello " + name;
++   return `Hello ${name}!`;
+  }
+```
+````
+
+```diff lang="js"
+  function greet(name) {
+-   return "Hello " + name;
++   return `Hello ${name}!`;
+  }
+```
+
 Each code block has a button to copy it. Browsers only allow this on `https://` sites and `localhost`.
 
 To make something stand out, use one of GitHub's callouts:
@@ -140,7 +188,7 @@ If a link or an image goes to a page, heading or file that isn't in your site, t
 
 ## Table of contents
 
-On wide screens, each page lists its `##` and `###` headings on the right. A page without any has no list.
+On wide screens, each page lists its `##` and `###` headings on the right and marks the one being read. A page without any has no list.
 
 ## Search
 
