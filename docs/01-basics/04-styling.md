@@ -77,6 +77,7 @@ These classes are on every page:
 | `.site-name`     | Site name                           |
 | `.logo`          | Logo beside the name, if you set one |
 | `.site-nav`      | Page list                           |
+| `.nav-links`     | Your links below the page list      |
 | `.social-links`  | Links to your accounts              |
 | `.color-mode`    | Light or dark choice                |
 | `.search-button` | Button that opens search            |

@@ -146,6 +146,7 @@ pub fn build(cwd: str, conf: Config, verbose: bool, drafts: bool) needs { std.sy
     for p in built.pages { links.insert(p.source.clone(), p.href.clone()) }
     let site = Site { name: conf.name.clone(), url: conf.url.clone(), base: conf.base_path(), twitter: conf.twitter.clone(), social: conf.social.clone(), custom_css: built.files.contains(CUSTOM_CSS), collapse_sections: conf.collapse_sections, files: built.files.clone(), edit_url: conf.edit_url.clone(), head: conf.head.clone(), logo: logos[0].clone(), logo_dark: logos[1].clone() }
     site.banner = link_from_root(site, markdown(conf.banner), links)
+    site.links = link_from_root(site, nav_links(conf.links), links)
     for i in 0..built.pages.len() { built.pages[i].html = link_pages(site, built.pages[i], links) }
     if built.not_found is .Some(found) {
         let page = found.clone()
@@ -155,9 +156,9 @@ pub fn build(cwd: str, conf: Config, verbose: bool, drafts: bool) needs { std.sy
     if conf.check_links {
         let all: Vec<Page> = built.pages.clone()
         if built.not_found is .Some(page) { all.push(page.clone()) }
-        if !site.banner.is_empty() {
+        if !site.banner.is_empty() || !site.links.is_empty() {
             let name = "/$CONFIG_NAME"
-            all.push(Page { title: "", description: "", section: "", href: name.clone(), html: site.banner.clone(), modified: local_time(std.sys.Clock.wall()), source: name.clone() })
+            all.push(Page { title: "", description: "", section: "", href: name.clone(), html: "${site.banner}${site.links}", modified: local_time(std.sys.Clock.wall()), source: name.clone() })
         }
         let places: Vec<str> = built.files.clone()
         for p in all { for old in p.redirects { places.push(old.clone()) } }

@@ -13,6 +13,9 @@ name = "My Docs"
 description = "How to use my project"
 url = "https://example.com/my-docs"
 
+[links]
+Changelog = "https://github.com/example/my-project/releases"
+
 [social]
 github = "example/my-project"
 twitter = "@example"
@@ -43,6 +46,7 @@ Only `name` is required.
 | `banner`           |          | Announcement at the top of every page. See [Announcements](#announcements)  |
 | `head`             |          | HTML for the `<head>` of every page. See [Analytics and other tags](#analytics-and-other-tags) |
 | `edit_url`         |          | Where your docs folder can be edited. See [Edit links](#edit-links)         |
+| `links`            |          | More links for the sidebar. See [Sidebar links](#sidebar-links)            |
 | `build.src`        | `"docs"` | Folder your pages are in                                                   |
 | `build.out`        | `"dist"` | Folder to build the site in. Each build empties it first                   |
 | `options.ordering` | `true`   | Leaves the numbers at the start of file and folder names out of addresses  |
@@ -108,6 +112,19 @@ head = '''
 Three single quotes let it have several lines, and double quotes of its own. Put it above the first `[section]` in the file. It's added as you wrote it, after Docfuse's own styles and script.
 
 For styles, it's easier to use [`custom.css`](04-styling.md).
+
+## Sidebar links
+
+To link to something outside your pages, such as an API reference or a changelog, add it to `[links]`. The links go below your pages in the sidebar, in the order you write them:
+
+```toml title="docfuse.toml"
+[links]
+"API reference" = "https://api.example.com"
+Changelog = "https://github.com/example/my-project/releases"
+Handbook = "files/handbook.pdf"
+```
+
+Names with spaces need quotes. An address is a full one, or a path from your docs folder.
 
 ## Social links
 

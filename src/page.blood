@@ -42,6 +42,8 @@ pub struct Site {
     pub base: str
     pub twitter: str
     pub social: Vec<Social> = []
+    /// The HTML of the links below the pages in the sidebar, or nothing.
+    pub links: str = ""
     pub custom_css: bool = false
     /// Whether only the current section starts open.
     pub collapse_sections: bool = false
@@ -113,6 +115,13 @@ priv fn sections(pages: Vec<Page>) -> Vec<str> {
     out
 }
 
+/// Links as items of the sidebar.
+pub fn nav_links(links: Vec<(str, str)>) -> str {
+    let out = ""
+    for link in links { out.push("              <li><a href=\"${escape(link.1)}\"${if is_external(link.1) { " class=\"external\"" } else { "" }}>${escape(link.0)}</a></li>\n") }
+    out
+}
+
 priv fn nav(site: Site, pages: Vec<Page>, current: str) -> str {
     let out = ""
     for section in sections(pages) {
@@ -131,6 +140,7 @@ priv fn nav(site: Site, pages: Vec<Page>, current: str) -> str {
         }
         out.push(if section.is_empty() { "            </ul>\n          </section>\n" } else { "            </ul>\n            </details>\n          </section>\n" })
     }
+    if !site.links.is_empty() { out.push("          <section class=\"nav-links\">\n            <ul>\n${site.links}            </ul>\n          </section>\n") }
     out
 }
 

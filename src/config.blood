@@ -28,6 +28,8 @@ pub struct Config {
     /// The account to credit in link previews, such as `@docfuse`.
     pub twitter: str = ""
     pub social: Vec<Social> = []
+    /// Links below the pages in the sidebar, by name.
+    pub links: Vec<(str, str)> = []
     pub src: str = "docs"
     pub out: str = "dist"
     pub ordering: bool = true
@@ -81,6 +83,19 @@ priv fn social_links(social: toml.Value) -> Vec<Social> fails { Error } {
     out
 }
 
+/// The `[links]`, in the order they're in the file.
+priv fn sidebar_links(links: toml.Value) -> Vec<(str, str)> fails { Error } {
+    let out: Vec<(str, str)> = []
+    if links is .Table { entries } {
+        for entry in entries {
+            let address: str = text(links, entry.key, "")?.trim()
+            if address.is_empty() { fail err("the link ${entry.key} needs an address") }
+            out.push((entry.key.clone(), address))
+        }
+    }
+    out
+}
+
 /// `@name` from a username or the address of a profile.
 priv fn twitter_name(account: str) -> str {
     let name = ""
@@ -115,6 +130,7 @@ pub fn Config.parse(source: str) -> Config fails { Error } {
         edit_url: text(root, "edit_url", "")?.trim(),
         twitter: twitter_name(text(social, "twitter", "")?),
         social: social_links(social)?,
+        links: sidebar_links(table(root, "links")?)?,
         src: text(build, "src", "docs")?,
         out: text(build, "out", "dist")?,
         ordering,
@@ -154,6 +170,8 @@ logo_dark = ''
 banner = ''
 head = ''
 edit_url = ''
+
+[links]
 
 [social]
 twitter = ''

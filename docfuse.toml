@@ -4,6 +4,9 @@ url = 'https://lukeshay.github.io/docfuse'
 logo = 'favicon.svg'
 edit_url = 'https://github.com/lukeshay/docfuse/edit/main/docs'
 
+[links]
+Releases = 'https://github.com/lukeshay/docfuse/releases'
+
 [social]
 twitter = ''
 facebook = ''

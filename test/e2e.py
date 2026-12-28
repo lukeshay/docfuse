@@ -110,6 +110,15 @@ def test_build(tmp):
     write(root, "docs/02-guide/01-start.md", start.replace("title:", "image: nope.png\ntitle:"))
     code, _, err = run(root, "build")
     check("a missing image is an error", code == 1 and "01-start.md" in err and "nope.png" in err, err)
+    write(root, "docs/02-guide/01-start.md", start)
+    write(root, "docfuse.toml", conf + "[links]\n'API & more' = 'https://example.com/api?a&b'\nEnd = '02-guide/10-end.md'\nPicture = 'img/a b.png'\n")
+    code, _, err = run(root, "build")
+    check("the sidebar has extra links", code == 0 and all('<li><a href="https://example.com/api?a&amp;b" class="external">API &amp; more</a></li>\n              <li><a href="/base/the/end.html">End</a></li>\n              <li><a href="/base/img/a%20b.png">Picture</a></li>\n' in read(root, f"site/{p}") for p in ["index.html", "guide/start.html"]), err or read(root, "site/index.html"))
+    for bad in ["Lost = 'nope.html'", "Lost = ''", "Lost = 1"]:
+        write(root, "docfuse.toml", conf + f"[links]\n{bad}\n")
+        code, _, err = run(root, "build")
+        check(f"{bad} is an error", code == 1 and "docfuse.toml" in err, err)
+    write(root, "docfuse.toml", conf)
     write(root, "docs/02-guide/01-start.md", start + "\n[Home](../01-index.md#welcome) [End](10-end.md)\n")
     run(root, "build")
     check("links to Markdown files go to their pages", '<a href="/base/index.html#welcome">Home</a> <a href="/base/the/end.html">End</a>' in read(root, "site/guide/start.html"))
@@ -289,7 +298,7 @@ def test_schema(tmp):
 
     def same(node, value):
         if node["type"] == "object":
-            return sorted(node["properties"]) == sorted(value) and all(same(node["properties"][k], value[k]) for k in value)
+            return sorted(node.get("properties", {})) == sorted(value) and all(same(node["properties"][k], value[k]) for k in value)
         return type(value) is kinds[node["type"]] and value == node.get("default", value)
 
     check("the schema has the same settings and defaults as a new config", same(schema, config), out)
