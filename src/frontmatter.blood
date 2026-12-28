@@ -7,6 +7,8 @@ pub struct Matter {
     pub path: str = ""
     pub section: str = ""
     pub image: str = ""
+    /// Addresses that go to this page, such as ones it used to have.
+    pub redirect_from: Vec<str> = []
 }
 
 pub struct Doc {
@@ -46,13 +48,38 @@ pub fn parse_doc(source: str) -> Doc fails { Error } {
 
 priv fn from_toml(head: str) -> Matter fails { Error } {
     let v = try { toml.parse(head)? } catch { toml.Error { line, msg, .. } => fail err("front matter line $line: $msg") }
-    Matter { title: text(v, "title", "")?, description: text(v, "description", "")?, path: text(v, "path", "")?, section: text(v, "section", "")?, image: text(v, "image", "")? }
+    let old: Vec<str> = []
+    if v.get("redirect_from") is .Some(value) {
+        match value {
+            .Array { items } => for item in items { if item is .Str { v } { old.push(v.clone()) } else { fail err("front matter: redirect_from must be text, or a list of it") } },
+            _ => old.push(text(v, "redirect_from", "")?),
+        }
+    }
+    Matter { redirect_from: old, title: text(v, "title", "")?, description: text(v, "description", "")?, path: text(v, "path", "")?, section: text(v, "section", "")?, image: text(v, "image", "")? }
 }
 
 /// JSON is also YAML.
 priv fn from_yaml(head: str) -> Matter fails { Error } {
     let doc = try { yaml.parse(head)? } catch { yaml.Error { line, msg, .. } => fail err("front matter line $line: $msg") }
-    Matter { title: field(doc, "title")?, description: field(doc, "description")?, path: field(doc, "path")?, section: field(doc, "section")?, image: field(doc, "image")? }
+    Matter { redirect_from: texts(doc, "redirect_from")?, title: field(doc, "title")?, description: field(doc, "description")?, path: field(doc, "path")?, section: field(doc, "section")?, image: field(doc, "image")? }
+}
+
+/// Text, or a list of it.
+priv fn texts(doc: yaml.Doc, key: str) -> Vec<str> fails { Error } {
+    let out: Vec<str> = []
+    let map = doc.root_id() ?? return out
+    let found = doc.get(map, key) ?? return out
+    let node = doc.resolve(found) ?? fail err("front matter: bad alias for $key")
+    if doc.is_null(node) { return out }
+    if doc.as_str(node) is .Some(one) { out.push(one.clone()); return out }
+    let next = doc.first_child(node)
+    if !(doc.kind(node) is .Seq) { fail err("front matter: $key must be text, or a list of it") }
+    while next is .Some(id) {
+        let item = doc.resolve(id) ?? fail err("front matter: bad alias for $key")
+        out.push(doc.as_str(item) ?? fail err("front matter: $key must be text, or a list of it"))
+        next = doc.next_child(node, id)
+    }
+    out
 }
 
 priv fn field(doc: yaml.Doc, key: str) -> str fails { Error } {

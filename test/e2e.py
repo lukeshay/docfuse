@@ -121,6 +121,19 @@ def test_build(tmp):
     check("it's not listed or linked", not re.findall(r'aria-current|rel="(?:prev|next)"', lost) and not any("404.html" in read(root, f"site/{p}") for p in ["index.html", "guide/start.html", "the/end.html", "sitemap.xml"]))
     os.remove(os.path.join(root, "docs/404.md"))
     run(root, "build")
+    write(root, "docs/02-guide/01-start.md", start.replace("title:", "redirect_from: [old/a b, 'gone/', /x.html]\ntitle:"))
+    write(root, "docs/02-guide/10-end.md", "+++\ntitle = 'End'\nsection = 'Guide'\npath = 'the/end.html'\nredirect_from = 'end.html'\n+++\n\n[Old](../x.html)\n")
+    code, _, err = run(root, "build")
+    old = [read(root, f"site/{p}") for p in ["old/a b.html", "gone/index.html", "x.html"]]
+    check("old addresses go to the page", code == 0 and old[0] == old[1] == old[2] and 'content="0; url=/base/guide/start.html"' in old[0] and 'location.replace("/base/guide/start.html"' in old[0] and 'rel="canonical" href="https://example.com/base/guide/start.html"' in old[0] and "/base/the/end.html" in read(root, "site/end.html"), err or old[0])
+    check("they're not listed", "/x.html" not in read(root, "site/sitemap.xml") + read(root, "site/index.html") + read(root, "site/search.json"))
+    for taken in ["index.html", "img/a b.png", "end.html"]:
+        write(root, "docs/02-guide/01-start.md", start.replace("title:", f"redirect_from: {taken}\ntitle:"))
+        code, _, err = run(root, "build")
+        check(f"{taken} can't be redirected", code == 1 and taken in err, err)
+    write(root, "docs/02-guide/01-start.md", start)
+    write(root, "docs/02-guide/10-end.md", "+++\ntitle = 'End'\nsection = 'Guide'\npath = 'the/end.html'\n+++\n")
+    run(root, "build")
     check("no edit_url, no edit link", "edit-link" not in page)
     for slash in ["", "/"]:
         write(root, "docfuse.toml", f"edit_url = 'https://git.example.com/a&b/edit/docs{slash}'\n" + conf)
@@ -260,8 +273,12 @@ def test_server(tmp):
         code, _, err = run(root, "serve")
         check("a port in use is an error", code == 1 and str(port) in err, err)
 
+        build = get(port, "/base/__docfuse/build")
+        check("dev pages reload after a build", build[0] == 200 and build[2].isdigit() and build[2] in get(port, "/base/")[2] and build[2] in get(port, "/base/nope")[2], build)
+        check("but not in what's built", "__docfuse" not in read(root, "site/index.html"))
         write(root, "docs/02-guide/01-start.md", "---\ntitle: Start\n---\n\nEdited\n")
         check("a change in a subfolder rebuilds", until(lambda: b"Edited" in get(port, "/base/guide/start")[2]))
+        check("and the build has a new id", until(lambda: get(port, "/base/__docfuse/build")[2] not in [b"", build[2]]))
         write(root, "docs/03-new/a.md", "---\ntitle: New\n---\n")
         check("a new folder rebuilds", until(lambda: get(port, "/base/new/a")[0] == 200))
         write(root, "docs/01-index.md", "broken")

@@ -84,6 +84,7 @@ These classes are on every page:
 | `.heading-link`  | `#` link beside a heading           |
 | `.content`       | Your Markdown                       |
 | `.callout`       | Callout, also `.callout-note` and so on |
+| `.titled-code`  | Code block with a title              |
 | `.tabs`         | Group of tabs, each with a `.tab`   |
 | `.copy-button`   | Copy button on a code block         |
 | `.page-links`    | Previous and next links             |
