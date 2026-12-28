@@ -53,6 +53,11 @@ pub const CONFIG_SCHEMA: str = r#"{
       "description": "Markdown for an announcement at the top of every page. Links start from the docs folder.",
       "default": ""
     },
+    "head": {
+      "type": "string",
+      "description": "HTML to add to the <head> of every page, such as for analytics.",
+      "default": ""
+    },
     "edit_url": {
       "type": "string",
       "description": "Address for editing the docs folder. Adds an \"Edit this page\" link to every page.",

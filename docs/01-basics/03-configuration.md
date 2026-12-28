@@ -41,6 +41,7 @@ Only `name` is required.
 | `logo`             |          | Picture before the name in the sidebar. See [Logo](#logo)                   |
 | `logo_dark`        |          | Picture to use instead in dark mode                                        |
 | `banner`           |          | Announcement at the top of every page. See [Announcements](#announcements)  |
+| `head`             |          | HTML for the `<head>` of every page. See [Analytics and other tags](#analytics-and-other-tags) |
 | `edit_url`         |          | Where your docs folder can be edited. See [Edit links](#edit-links)         |
 | `build.src`        | `"docs"` | Folder your pages are in                                                   |
 | `build.out`        | `"dist"` | Folder to build the site in. Each build empties it first                   |
@@ -92,6 +93,21 @@ banner = "Version 2 is out! [See what's new](02-guides/03-version-2.md)"
 ```
 
 It can have any Markdown that fits on a line. Links start from your docs folder. Remove the setting to take the banner down.
+
+## Analytics and other tags
+
+To add something to the `<head>` of every page, such as analytics or a tag that proves the site is yours, set `head` to its HTML:
+
+```toml title="docfuse.toml"
+head = '''
+<script defer src="https://stats.example.com/script.js"></script>
+<meta name="google-site-verification" content="abc123" />
+'''
+```
+
+Three single quotes let it have several lines, and double quotes of its own. Put it above the first `[section]` in the file. It's added as you wrote it, after Docfuse's own styles and script.
+
+For styles, it's easier to use [`custom.css`](04-styling.md).
 
 ## Social links
 
