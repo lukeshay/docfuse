@@ -75,12 +75,23 @@ pub const STYLES: str = r#"@layer docfuse {
   }
 
   .site-name {
-    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-width: 0;
     color: var(--text);
     font: 700 1.125rem/1.3 var(--font-heading);
     text-decoration: none;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  }
+  .site-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .logo { flex: none; width: auto; height: 1.75rem; max-width: 10rem; object-fit: contain; }
+  .logo-dark { display: none; }
+  :root[data-color-mode="dark"] .logo-light { display: none; }
+  :root[data-color-mode="dark"] .logo-dark { display: block; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-color-mode="light"]) .logo-light { display: none; }
+    :root:not([data-color-mode="light"]) .logo-dark { display: block; }
   }
 
   .menu-button {
@@ -345,7 +356,8 @@ pub const STYLES: str = r#"@layer docfuse {
     }
 
     .sidebar { display: block; height: 100dvh; padding: 3rem 0; overflow-y: auto; border: 0; }
-    .site-name { display: block; font-size: 1.25rem; white-space: normal; }
+    .site-name { font-size: 1.25rem; }
+    .site-name > span { white-space: normal; overflow-wrap: anywhere; }
     .menu-button { display: none; }
     .search-button { width: 100%; margin-top: 1.5rem; }
     .search-button kbd { display: block; }

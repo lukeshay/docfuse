@@ -114,9 +114,11 @@ priv fn sitemap(conf: Config, pages: Vec<Page>, today: str) -> str {
 pub fn build(cwd: str, conf: Config, verbose: bool) needs { std.sys.Fs, std.sys.Clock, std.sys.Stdio, std.sys.Process } fails { Error } {
     let at = folders(cwd, conf)?
     let built = read_site(conf, at)?
+    let logos: Vec<str> = []
+    for logo in [conf.logo.clone(), conf.logo_dark.clone()] { logos.push(try { find_image(at.src, logo)? } catch { Error { msg } => fail err("$CONFIG_NAME: $msg") }) }
     let links = Map.new<str, str>()
     for p in built.pages { links.insert(p.source.clone(), p.href.clone()) }
-    let site = Site { name: conf.name.clone(), url: conf.url.clone(), base: conf.base_path(), twitter: conf.twitter.clone(), social: conf.social.clone(), custom_css: built.files.contains(CUSTOM_CSS), files: built.files.clone(), edit_url: conf.edit_url.clone() }
+    let site = Site { name: conf.name.clone(), url: conf.url.clone(), base: conf.base_path(), twitter: conf.twitter.clone(), social: conf.social.clone(), custom_css: built.files.contains(CUSTOM_CSS), files: built.files.clone(), edit_url: conf.edit_url.clone(), logo: logos[0].clone(), logo_dark: logos[1].clone() }
     for i in 0..built.pages.len() { built.pages[i].html = link_pages(site, built.pages[i], links) }
     if built.not_found is .Some(found) {
         let page = found.clone()

@@ -37,6 +37,9 @@ pub struct Site {
     pub twitter: str
     pub social: Vec<Social> = []
     pub custom_css: bool = false
+    /// A full address or a path from the root of the site, or nothing.
+    pub logo: str = ""
+    pub logo_dark: str = ""
     /// Its files, for finding which of `ICONS` it has.
     pub files: Vec<str> = []
     /// Where the docs folder can be edited, or nothing.
@@ -178,6 +181,19 @@ pub fn link_headings(html: str) -> str {
     out
 }
 
+/// The name is right beside the logo, so there's no need to describe it.
+priv fn logo(site: Site) -> str {
+    if site.logo.is_empty() { return "" }
+    let out = ""
+    let pictures: Vec<(str, str)> = [(site.logo.clone(), if site.logo_dark.is_empty() { "logo" } else { "logo logo-light" }), (site.logo_dark.clone(), "logo logo-dark")]
+    for p in pictures {
+        if p.0.is_empty() { continue }
+        let src = if p.0.contains("://") { escape(p.0) } else { site.link(p.0) }
+        out.push("<img class=\"${p.1}\" src=\"$src\" alt=\"\" />")
+    }
+    out
+}
+
 priv fn edit_link(site: Site, page: Page) -> str {
     if site.edit_url.is_empty() || page.href == NOT_FOUND { return "" }
     let url: str = if site.edit_url.ends_with("/") { site.edit_url[0..site.edit_url.len() - 1].clone() } else { site.edit_url.clone() }
@@ -200,6 +216,7 @@ pub fn render(site: Site, pages: Vec<Page>, page: Page) -> str {
     }
     let home = if site.base.is_empty() { "/" } else { escape(site.base) }
     let name = escape(site.name)
+    let logo = logo(site)
     let title = escape(page.title)
     let description = escape(page.description)
     let card = card(site, page)
@@ -227,7 +244,7 @@ $custom    <script defer src="${site.link(DEFAULT_JS)}"></script>
     <a class="skip-link" href="#content">Skip to content</a>
     <div class="layout">
       <header class="sidebar">
-        <a class="site-name" href="$home">$name</a>
+        <a class="site-name" href="$home">$logo<span>$name</span></a>
         <button class="menu-button" popovertarget="menu">Menu</button>
         <div class="menu" id="menu" popover>
           <nav class="site-nav" aria-label="Pages">

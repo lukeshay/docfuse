@@ -74,6 +74,7 @@ These classes are on every page:
 | ---------------- | ----------------------------------- |
 | `.sidebar`       | Site name and page list             |
 | `.site-name`     | Site name                           |
+| `.logo`          | Logo beside the name, if you set one |
 | `.site-nav`      | Page list                           |
 | `.social-links`  | Links to your accounts              |
 | `.color-mode`    | Light or dark choice                |
