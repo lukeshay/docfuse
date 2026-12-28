@@ -7,7 +7,7 @@
 - Pages are Markdown files in `docs`. Each one starts with front matter, which must have a `title`. `section` sets the sidebar heading it's listed under.
 - Pages are listed by file name, so names start with a number, such as `01-index.md`. The number isn't in the address: `docs/02-guides/01-setup.md` becomes `/guides/setup`.
 - Link between pages by file, such as `[Setup](02-guides/01-setup.md)`. A link that goes nowhere stops the build.
-- Pages are GitHub's Markdown and HTML. `<Tabs>`, `<Steps>` and `<FileTree>` are built in, but pages aren't MDX: there are no imports or other components.
+- Pages are GitHub's Markdown and HTML. `<Tabs>`, `<Steps>`, `<FileTree>`, `<CardGrid>`, `<LinkCard>` and `<Card>` are built in, but pages aren't MDX: there are no imports or other components.
 
 The pages below are the Markdown that https://lukeshay.github.io/docfuse is built from.
 

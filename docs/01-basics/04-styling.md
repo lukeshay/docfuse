@@ -89,6 +89,8 @@ These classes are on every page:
 | `.steps`        | Numbered steps                      |
 | `.file-tree`    | List of files                       |
 | `.titled-code`  | Code block with a title              |
+| `.card`         | Card, also `.link-card`             |
+| `.card-grid`    | Cards side by side                  |
 | `.tabs`         | Group of tabs, each with a `.tab`   |
 | `.zoomed`       | Window that shows a picture larger  |
 | `.copy-button`   | Copy button on a code block         |

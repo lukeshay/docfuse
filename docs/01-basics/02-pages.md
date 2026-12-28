@@ -286,6 +286,40 @@ What's after a name is a note about it, and bold makes a file stand out. Folders
 
 As with tabs, leave a blank line before and after each list.
 
+## Cards
+
+To send readers to other pages, such as from your home page, use link cards. `<CardGrid>` puts them side by side:
+
+```markdown
+<CardGrid>
+<LinkCard title="Configuration" description="Every setting in docfuse.toml." href="03-configuration.md" />
+<LinkCard title="Styling" description="Change how your site looks." href="04-styling.md" />
+</CardGrid>
+```
+
+<CardGrid>
+<LinkCard title="Configuration" description="Every setting in docfuse.toml." href="03-configuration.md" />
+<LinkCard title="Styling" description="Change how your site looks." href="04-styling.md" />
+</CardGrid>
+
+The description is optional. As with other links, use the page's Markdown file.
+
+For a card with your own Markdown in it, use `<Card>`. Leave a blank line after `<Card>` and before `</Card>`:
+
+```markdown
+<Card title="Before you start">
+
+Install docfuse with **Homebrew** or the install script.
+
+</Card>
+```
+
+<Card title="Before you start">
+
+Install docfuse with **Homebrew** or the install script.
+
+</Card>
+
 ## HTML
 
 HTML in a page is published as you wrote it, so only build docs from people you trust.

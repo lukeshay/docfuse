@@ -199,6 +199,16 @@ test "steps and file trees" {
     for plain in ["`<Steps>`", "<Steps>\n\n1. a", "    <FileTree></FileTree>"] { assert !markdown(plain).contains("<div") }
 }
 
+test "cards hold text or link to pages" {
+    let link = "<div class=\"card link-card\">\n<p class=\"card-title\"><a href=\"b.md\">A &gt; &amp; b</a></p>\n<p>c</p>\n</div>"
+    let tag = "<LinkCard title=\"A > & b\" description='c' href=\"b.md\" />"
+    assert markdown(tag) == "$link\n"
+    assert markdown("<CardGrid>\n$tag\n$tag\n</CardGrid>\n\nz") == "<div class=\"card-grid\">\n$link\n$link\n</div>\n<p>z</p>\n"
+    assert markdown("<LinkCard\n  title=\"A > &amp; b\"\n  description=\"c\"\n  href=\"b.md\"\n/>") == "$link\n"
+    assert markdown("<Card title=\"T\">\n\n**b**\n\n</Card>") == "<div class=\"card\">\n<p class=\"card-title\">T</p>\n\n<p><strong>b</strong></p>\n</div>\n"
+    for plain in ["`<Card>`", "<Card title=\"a\">\n\nb", "<LinkCard title=\"a", "```\n<CardGrid></CardGrid>\n```", "<CardGrid>"] { assert !markdown(plain).contains("class=\"card") }
+}
+
 test "links have the base path and are escaped" {
     let site = Site { name: "n", url: "", base: "/b", twitter: "" }
     assert site.link("/a b/c&d.html") == "/b/a%20b/c&amp;d.html"

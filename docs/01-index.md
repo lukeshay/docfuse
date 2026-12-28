@@ -18,7 +18,12 @@ docfuse dev
 - **It's easy to restyle.** Add one CSS file to change the colors, the fonts or everything.
 - **You see changes as you write.** The site is rebuilt each time you save, and your browser reloads.
 
-To make your first site, read [Getting Started](01-basics/01-getting-started.md).
+<CardGrid>
+<LinkCard title="Getting Started" description="Install docfuse and make your first site." href="01-basics/01-getting-started.md" />
+<LinkCard title="Pages" description="Write pages, group them into sections, and link between them." href="01-basics/02-pages.md" />
+<LinkCard title="Styling" description="Change colors, fonts and sizes, or add your own CSS." href="01-basics/04-styling.md" />
+<LinkCard title="GitHub Pages" description="Publish your site each time you push." href="02-recipes/02-github-pages.md" />
+</CardGrid>
 
 ## Roadmap
 

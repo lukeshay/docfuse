@@ -1,0 +1,53 @@
+/// Cards, written as in Astro Starlight: `<LinkCard title="..." description="..." href="..." />` goes to a
+/// page, `<Card title="...">` holds Markdown, and `<CardGrid>` puts the ones in it side by side.
+namespace docfuse
+
+/// Past the end of the tag at `start`, or 0. Its attributes can have a `>` in them.
+priv fn tag_end(html: str, start: u64) -> u64 {
+    let quote: u8 = ' '
+    for i in start..html.len() {
+        let c = html.byte(i)
+        if quote != ' ' { if c == quote { quote = ' ' } } else if c == '"' || c == '\'' { quote = c } else if c == '>' { return i + 1 }
+    }
+    0
+}
+
+/// `html` with `start..end` replaced. Markdown can put a paragraph around tags that share a line, or that
+/// take several, so that goes too.
+priv fn swap(html: str, start: u64, end: u64, with: str) -> str {
+    let before = html[0..start]
+    let after = html[end..]
+    if before.ends_with("<p>") { before = before[0..before.len() - 3] }
+    if after.starts_with("</p>") { after = after[4..] }
+    "$before$with$after"
+}
+
+pub fn cards(source: str) -> str {
+    let html = source.clone()
+    loop {
+        let start = (next_tag(html, "LinkCard", 0) ?? break).0
+        let end = tag_end(html, start)
+        if end == 0 { break }
+        let tag = html[start..end].clone()
+        let about = escape(unescape(tag_value(tag, "description")))
+        let text = if about.is_empty() { "" } else { "\n<p>$about</p>" }
+        html = swap(html, start, end, "<div class=\"card link-card\">\n<p class=\"card-title\"><a href=\"${escape(unescape(tag_value(tag, "href")))}\">${escape(unescape(tag_value(tag, "title")))}</a></p>$text\n</div>")
+    }
+    loop {
+        let start = (next_tag(html, "Card", 0) ?? break).0
+        let end = tag_end(html, start)
+        if end == 0 { break }
+        let close = html.find_from("</Card>", end) ?? break
+        let title = escape(unescape(tag_value(html[start..end].clone(), "title")))
+        let heading = if title.is_empty() { "" } else { "<p class=\"card-title\">$title</p>\n" }
+        html = swap(html, close, close + "</Card>".len(), "</div>")
+        html = swap(html, start, end, "<div class=\"card\">\n$heading")
+    }
+    loop {
+        let open = html.find("<CardGrid>") ?? break
+        let close = html.find_from("</CardGrid>", open) ?? break
+        html = swap(html, close, close + "</CardGrid>".len(), "</div>")
+        html = swap(html, open, open + "<CardGrid>".len(), "<div class=\"card-grid\">")
+    }
+    html
+}

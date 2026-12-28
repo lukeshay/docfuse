@@ -2,7 +2,7 @@
 namespace docfuse
 
 /// The value of an attribute in a tag, as it is in the HTML, or nothing.
-priv fn tag_value(tag: str, name: str) -> str {
+pub fn tag_value(tag: str, name: str) -> str {
     for quote in ["\"", "'"] {
         let open = " $name=$quote"
         let start = (tag.replace("\n", " ").find(open) ?? continue) + open.len()
@@ -13,7 +13,7 @@ priv fn tag_value(tag: str, name: str) -> str {
 }
 
 /// Where the next `<name>` tag is, whatever its attributes, and where its content starts.
-priv fn next_tag(html: str, name: str, from: u64) -> Option<(u64, u64)> {
+pub fn next_tag(html: str, name: str, from: u64) -> Option<(u64, u64)> {
     let at = from
     loop {
         let start = html.find_from("<$name", at) ?? return .None
