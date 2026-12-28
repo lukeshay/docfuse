@@ -1,7 +1,11 @@
 namespace docfuse
 
 /// Quotes that start with `[!NOTE]` or another of GitHub's kinds, on a line of its own, become callouts.
-pub fn callouts(html: str) -> str {
+///
+/// As in Obsidian, ones with a `-` right after that start closed and ones with a `+` start open, and what
+/// comes next on the line is the title.
+pub fn callouts(source: str) -> str {
+    let html = source.clone()
     let kinds: Vec<(str, str)> = [("NOTE", "Note"), ("TIP", "Tip"), ("IMPORTANT", "Important"), ("WARNING", "Warning"), ("CAUTION", "Caution")]
     let open = "<blockquote>\n<p>[!"
     let out = ""
@@ -15,6 +19,19 @@ pub fn callouts(html: str) -> str {
         let word: str = html[name..close].upper()
         let title = ""
         for kind in kinds { if kind.0 == word { title = kind.1.clone() } }
+        let fold = if html[close + 1..].starts_with("-") { "" } else if html[close + 1..].starts_with("+") { " open" } else { "no" }
+        let end = quote_end(html, start)
+        if !title.is_empty() && fold != "no" && end > 0 {
+            let line = std.num.min(html.find_from("\n", close) ?? html.len(), std.num.min(html.find_from("<br", close) ?? html.len(), html.find_from("</p>", close) ?? html.len()))
+            let given: str = html[close + 2..line].trim()
+            out.push("<details class=\"callout callout-${title.lower()}\"$fold>\n<summary class=\"callout-title\">${if given.is_empty() { title } else { given }}</summary>\n")
+            html = "${html[0..end]}</details>${html[end + "</blockquote>".len()..]}"
+            at = line
+            if html[at..].starts_with("<br") { at = (html.find_from(">", at) ?? break) + 1 }
+            if html[at..].starts_with("\n") { at += 1 }
+            if html[at..].starts_with("</p>\n") { at += 5 } else { out.push("<p>") }
+            continue
+        }
         let rest = html[close + 1..]
         let alone = rest.starts_with("\n") || rest.starts_with("</p>") || rest.starts_with("<br")
         if title.is_empty() || !alone { out.push(html[at..name]); at = name; continue }
@@ -26,4 +43,18 @@ pub fn callouts(html: str) -> str {
     }
     out.push(html[at..])
     out
+}
+
+/// Where the `</blockquote>` for the one at `start` is, or 0.
+priv fn quote_end(html: str, start: u64) -> u64 {
+    let depth: u64 = 0
+    let at = start
+    loop {
+        let close = html.find_from("</blockquote>", at) ?? return 0
+        let open = html.find_from("<blockquote", at) ?? html.len()
+        if open < close { depth += 1; at = open + 1; continue }
+        if depth <= 1 { return close }
+        depth -= 1
+        at = close + 1
+    }
 }

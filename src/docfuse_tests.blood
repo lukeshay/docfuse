@@ -148,6 +148,10 @@ test "quotes can be callouts" {
     assert markdown("> [!NOTE]\n> a\n> b\n\nc") == "$note<p>a\nb</p>\n</blockquote>\n<p>c</p>\n"
     assert markdown("> [!note]\n>\n> - a") == "$note<ul>\n<li>a</li>\n</ul>\n</blockquote>\n"
     assert markdown("> [!NOTE]  \n> a") == "$note<p>a</p>\n</blockquote>\n"
+    let fold = "<details class=\"callout callout-tip\""
+    assert markdown("> [!TIP]- Why `x`?\n> a\n> > b\n\nc") == "$fold>\n<summary class=\"callout-title\">Why <code>x</code>?</summary>\n<p>a</p>\n<blockquote>\n<p>b</p>\n</blockquote>\n</details>\n<p>c</p>\n"
+    assert markdown("> [!TIP]+\n>\n> a") == "$fold open>\n<summary class=\"callout-title\">Tip</summary>\n<p>a</p>\n</details>\n"
+    assert markdown("> [!TIP]-\n> > [!NOTE]\n> > a") == "$fold>\n<summary class=\"callout-title\">Tip</summary>\n$note<p>a</p>\n</blockquote>\n</details>\n"
     for plain in ["> [!NOTE] a", "> [!NOPE]\n> a", "> a\n> [!NOTE]", "[!NOTE]", "```\n> [!NOTE]\n```"] { assert !markdown(plain).contains("callout") }
 }
 

@@ -332,6 +332,10 @@ pub const STYLES: str = r#"@layer docfuse {
   .content blockquote { padding-left: 1.125rem; border-left: 2px solid var(--line); color: var(--muted); }
   .content .callout { --tone: light-dark(#1d5a9e, #8cc2ff); padding: 0.875rem 1.125rem; background: var(--surface); border-left: 3px solid var(--tone); border-radius: 0 var(--radius) var(--radius) 0; color: inherit; }
   .content .callout-title { margin-bottom: 0.25rem; color: var(--tone); font-weight: 650; }
+  .content summary.callout-title { margin-bottom: 0; cursor: pointer; }
+  .content details[open] > summary.callout-title { margin-bottom: 0.25rem; }
+  .content details.callout > :last-child { margin-bottom: 0; }
+  @media print { details.callout::details-content { content-visibility: visible; height: auto; } }
   .content .callout-tip { --tone: light-dark(#1b6b3a, #8fd6a4); }
   .content .callout-important { --tone: light-dark(#7a35ab, #cba6ff); }
   .content .callout-warning { --tone: light-dark(#8a4b00, #f0b37e); }

@@ -168,6 +168,18 @@ To make something stand out, use one of GitHub's callouts:
 
 The kinds are `NOTE`, `TIP`, `IMPORTANT`, `WARNING` and `CAUTION`.
 
+To let readers open and close one, add a `-` after the kind, or a `+` for it to start open. You can also give it a title:
+
+```markdown
+> [!TIP]- Why start with a number?
+> It puts the pages in order. The number isn't in the address.
+```
+
+> [!TIP]- Why start with a number?
+> It puts the pages in order. The number isn't in the address.
+
+This is how Obsidian writes them. GitHub shows these as ordinary quotes.
+
 ## Tabs
 
 To show one of several versions at a time, such as the command for each package manager, use tabs:
