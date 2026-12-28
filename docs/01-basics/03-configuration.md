@@ -24,6 +24,7 @@ out = "dist"
 [options]
 ordering = true
 check_links = true
+collapse_sections = false
 
 [serve]
 port = 7153
@@ -42,6 +43,7 @@ Only `name` is required.
 | `build.out`        | `"dist"` | Folder to build the site in. Each build empties it first                   |
 | `options.ordering` | `true`   | Leaves the numbers at the start of file and folder names out of addresses  |
 | `options.check_links` | `true` | Stops the build if a link goes nowhere. See [Links](02-pages.md#links)  |
+| `options.collapse_sections` | `false` | Starts with only the current section of the sidebar open. See [Sections](../02-recipes/01-ordering.md#sections) |
 | `serve.port`       | `7153`   | Port for `docfuse dev` and `docfuse serve`                                 |
 
 If you change `docfuse.toml` while `docfuse dev` is running, restart it.

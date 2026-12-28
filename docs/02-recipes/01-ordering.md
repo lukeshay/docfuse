@@ -28,6 +28,13 @@ The sidebar groups pages by the `section` in their front matter, not by folder. 
 
 It's simplest to give all the pages in a folder the same section.
 
+Readers can close and open sections by clicking their names. They all start open. If you have a lot of pages, start with only the current page's section open:
+
+```toml
+[options]
+collapse_sections = true
+```
+
 The Previous and Next links follow the same order as the sidebar.
 
 ## Keep the numbers

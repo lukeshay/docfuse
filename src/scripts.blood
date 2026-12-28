@@ -5,6 +5,24 @@ namespace docfuse
 /// Goes in each page's head, so that a saved color mode is used before anything is drawn.
 pub const COLOR_MODE_SCRIPT: str = r#"try { const mode = localStorage.getItem("docfuse-color-mode"); if (mode === "light" || mode === "dark") document.documentElement.dataset.colorMode = mode; } catch {}"#
 
+/// Goes right after the page list, so that sections the reader opened or closed don't move once they're
+/// seen. The section with the current page always starts open. It lasts as long as the tab does.
+pub const SECTIONS_SCRIPT: str = r#"(() => {
+  const key = "docfuse-sections";
+  let saved;
+  try { saved = JSON.parse(sessionStorage.getItem(key)); } catch {}
+  saved = Object(saved);
+  for (const section of document.querySelectorAll(".site-nav details")) {
+    const summary = section.querySelector("summary");
+    const name = summary.textContent;
+    if (Object.hasOwn(saved, name) && !section.querySelector("[aria-current]")) section.open = saved[name];
+    summary.addEventListener("click", () => {
+      saved[name] = !section.open;
+      try { sessionStorage.setItem(key, JSON.stringify(saved)); } catch {}
+    });
+  }
+})();"#
+
 pub const SCRIPT: str = r#"(() => {
   // Browsers only allow copying on https:// and localhost.
   if (navigator.clipboard) {

@@ -37,6 +37,8 @@ pub struct Site {
     pub twitter: str
     pub social: Vec<Social> = []
     pub custom_css: bool = false
+    /// Whether only the current section starts open.
+    pub collapse_sections: bool = false
     /// Its files, for finding which of `ICONS` it has.
     pub files: Vec<str> = []
     /// Where the docs folder can be edited, or nothing.
@@ -102,14 +104,18 @@ priv fn nav(site: Site, pages: Vec<Page>, current: str) -> str {
     let out = ""
     for section in sections(pages) {
         out.push("          <section>\n")
-        if !section.is_empty() { out.push("            <h2>${escape(section)}</h2>\n") }
+        if !section.is_empty() {
+            let open = if site.collapse_sections { "" } else { " open" }
+            for p in pages { if p.section == section && p.href == current { open = " open" } }
+            out.push("            <details$open>\n            <summary><h2>${escape(section)}</h2></summary>\n")
+        }
         out.push("            <ul>\n")
         for p in pages {
             if p.section != section { continue }
             let mark = if p.href == current { " aria-current=\"page\"" } else { "" }
             out.push("              <li><a href=\"${site.link(p.href)}\"$mark>${escape(p.title)}</a></li>\n")
         }
-        out.push("            </ul>\n          </section>\n")
+        out.push(if section.is_empty() { "            </ul>\n          </section>\n" } else { "            </ul>\n            </details>\n          </section>\n" })
     }
     out
 }
@@ -232,6 +238,7 @@ $custom    <script defer src="${site.link(DEFAULT_JS)}"></script>
         <div class="menu" id="menu" popover>
           <nav class="site-nav" aria-label="Pages">
 $nav          </nav>
+          <script>$SECTIONS_SCRIPT</script>
         </div>
       </header>
       <div class="page">
