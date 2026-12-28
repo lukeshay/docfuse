@@ -30,6 +30,9 @@ pub struct Page {
     /// Other addresses that go to it, like `href`.
     pub redirects: Vec<str> = []
     pub draft: bool = false
+    /// Whether it has a table of contents, and whether search finds it.
+    pub toc: bool = true
+    pub search: bool = true
 }
 
 pub struct Site {
@@ -246,7 +249,7 @@ $canonical  </head>
 pub fn render(site: Site, pages: Vec<Page>, page: Page) -> str {
     let nav = nav(site, pages, page.href)
     let social = social(site.social)
-    let toc = toc(page.html)
+    let toc = if page.toc { toc(page.html) } else { "" }
     let content = link_headings(page.html)
     let prev = ""
     let next = ""

@@ -38,6 +38,8 @@ description: Get everything ready.
 | `path`        | Address to use instead of the one from the file name, such as `help/faq.html`      |
 | `redirect_from` | Old addresses that go to this page. See [Moving a page](#moving-a-page)           |
 | `draft`       | `true` leaves the page out of your site. See [Drafts](#drafts)                      |
+| `toc`         | `false` hides the page's [table of contents](#table-of-contents)                     |
+| `search`      | `false` leaves the page out of your site's [search](#search)                         |
 
 The settings are YAML. You can also use TOML between two `+++` lines, or JSON between two `;;;` lines.
 
@@ -236,13 +238,15 @@ If a link or an image goes to a page, heading or file that isn't in your site, t
 
 ## Table of contents
 
-On wide screens, each page lists its `##` and `###` headings on the right and marks the one being read. A page without any has no list.
+On wide screens, each page lists its `##` and `###` headings on the right and marks the one being read. A page without any has no list. To hide it on a page that does, add `toc: false` to the front matter.
 
 ## Search
 
 Every site has search, over all your pages and their headings. Open it with the button in the sidebar, `/` or Ctrl+K (Cmd+K on a Mac).
 
 It runs in the reader's browser and doesn't use any other service. `docfuse build` writes what it looks through to `search.json`.
+
+To leave a page out, add `search: false` to its front matter. The page is still in the sidebar, and other search engines can still find it.
 
 ## Images and other files
 

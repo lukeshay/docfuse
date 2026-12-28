@@ -68,6 +68,6 @@ pub fn search_entries(site: Site, page: Page) -> Vec<Entry> {
 
 pub fn search_index(site: Site, pages: Vec<Page>) -> str {
     let out: Vec<Entry> = []
-    for p in pages { for e in search_entries(site, p) { out.push(e.clone()) } }
+    for p in pages { if p.search { for e in search_entries(site, p) { out.push(e.clone()) } } }
     std.json.encode(out)
 }

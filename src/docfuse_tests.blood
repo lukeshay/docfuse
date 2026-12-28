@@ -41,8 +41,16 @@ test "front matter formats" {
         let d = parse_doc(source)?
         assert d.matter.title == "T" && d.matter.section == "S" && d.matter.path == "" && d.body == "body"
     }
+    for source in ["---\ntitle: T\ntoc: false\nsearch: false\ndraft: true\n---", "+++\ntitle = 'T'\ntoc = false\nsearch = false\ndraft = true\n+++"] {
+        let m = parse_doc(source)?.matter
+        assert !m.toc && !m.search && m.draft
+    }
+    for source in ["---\ntitle: T\ntoc:\n---", "+++\ntitle = 'T'\n+++"] {
+        let m = parse_doc(source)?.matter
+        assert m.toc && m.search && !m.draft
+    }
     assert parse_doc("---\ntitle: 2024\n---")?.matter.title == "2024"
-    for bad in ["", "# Hi", "---\ntitle: T", "---\nsection: S\n---\n", "---\n---\n", "---\ntitle: [a]\n---\n", "---\ntitle: \"a\n---\n"] { assert (try parse_doc(bad)).is_err() }
+    for bad in ["", "# Hi", "---\ntitle: T", "---\nsection: S\n---\n", "---\n---\n", "---\ntitle: [a]\n---\n", "---\ntitle: \"a\n---\n", "---\ntitle: a\ntoc: maybe\n---\n", "+++\ntitle = 'a'\nsearch = 1\n+++\n"] { assert (try parse_doc(bad)).is_err() }
 }
 
 test "code is escaped, and can link names" {

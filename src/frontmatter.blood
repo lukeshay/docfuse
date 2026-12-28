@@ -11,6 +11,9 @@ pub struct Matter {
     pub redirect_from: Vec<str> = []
     /// Only shown by `docfuse dev`.
     pub draft: bool = false
+    /// Whether it has a table of contents, and whether search finds it.
+    pub toc: bool = true
+    pub search: bool = true
 }
 
 pub struct Doc {
@@ -57,15 +60,18 @@ priv fn from_toml(head: str) -> Matter fails { Error } {
             _ => old.push(text(v, "redirect_from", "")?),
         }
     }
-    let draft = false
-    if v.get("draft").is_some() { draft = v.get_bool("draft") ?? fail err("front matter: draft must be true or false") }
-    Matter { redirect_from: old, draft, title: text(v, "title", "")?, description: text(v, "description", "")?, path: text(v, "path", "")?, section: text(v, "section", "")?, image: text(v, "image", "")? }
+    Matter { redirect_from: old, draft: toml_flag(v, "draft", false)?, toc: toml_flag(v, "toc", true)?, search: toml_flag(v, "search", true)?, title: text(v, "title", "")?, description: text(v, "description", "")?, path: text(v, "path", "")?, section: text(v, "section", "")?, image: text(v, "image", "")? }
+}
+
+priv fn toml_flag(v: toml.Value, key: str, missing: bool) -> bool fails { Error } {
+    if v.get(key).is_none() { return missing }
+    v.get_bool(key) ?? fail err("front matter: $key must be true or false")
 }
 
 /// JSON is also YAML.
 priv fn from_yaml(head: str) -> Matter fails { Error } {
     let doc = try { yaml.parse(head)? } catch { yaml.Error { line, msg, .. } => fail err("front matter line $line: $msg") }
-    Matter { redirect_from: texts(doc, "redirect_from")?, draft: flag(doc, "draft")?, title: field(doc, "title")?, description: field(doc, "description")?, path: field(doc, "path")?, section: field(doc, "section")?, image: field(doc, "image")? }
+    Matter { redirect_from: texts(doc, "redirect_from")?, draft: flag(doc, "draft", false)?, toc: flag(doc, "toc", true)?, search: flag(doc, "search", true)?, title: field(doc, "title")?, description: field(doc, "description")?, path: field(doc, "path")?, section: field(doc, "section")?, image: field(doc, "image")? }
 }
 
 /// Text, or a list of it.
@@ -86,11 +92,11 @@ priv fn texts(doc: yaml.Doc, key: str) -> Vec<str> fails { Error } {
     out
 }
 
-priv fn flag(doc: yaml.Doc, key: str) -> bool fails { Error } {
-    let map = doc.root_id() ?? return false
-    let found = doc.get(map, key) ?? return false
+priv fn flag(doc: yaml.Doc, key: str, missing: bool) -> bool fails { Error } {
+    let map = doc.root_id() ?? return missing
+    let found = doc.get(map, key) ?? return missing
     let node = doc.resolve(found) ?? fail err("front matter: bad alias for $key")
-    if doc.is_null(node) { return false }
+    if doc.is_null(node) { return missing }
     doc.as_bool(node) ?? fail err("front matter: $key must be true or false")
 }
 

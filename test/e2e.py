@@ -158,6 +158,10 @@ def test_build(tmp):
     code, _, err = run(root, "build")
     check("its links are checked", code == 1 and "docfuse.toml: " in err and "nope.md" in err, err)
     write(root, "docfuse.toml", conf)
+    write(root, "docs/02-guide/01-start.md", start.replace("title:", "toc: false\nsearch: false\ntitle:"))
+    run(root, "build")
+    check("a page can hide its contents and stay out of search", 'class="toc"' in page and 'class="toc"' not in read(root, "site/guide/start.html") and "start.html" not in read(root, "site/search.json") and "start.html" in read(root, "site/index.html") and "start.html" in read(root, "site/sitemap.xml"))
+    write(root, "docs/02-guide/01-start.md", start)
     check("no edit_url, no edit link", "edit-link" not in page)
     for slash in ["", "/"]:
         write(root, "docfuse.toml", f"edit_url = 'https://git.example.com/a&b/edit/docs{slash}'\n" + conf)
