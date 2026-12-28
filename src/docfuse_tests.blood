@@ -97,6 +97,18 @@ test "tabs work without a script" {
     assert markdown("a\n\n</Tabs>\n").contains("</Tabs>")
 }
 
+test "only pages with diagrams load Mermaid" {
+    let site = Site { name: "n", url: "", base: "/b", twitter: "" }
+    let p = page("a", "")
+    p.html = markdown("```mermaid title=\"x\"\ngraph TD\n  A-->B\n```")
+    assert p.html.contains("<code class=\"language-mermaid\">graph TD\n  A--&gt;B\n</code>")
+    assert mermaid_script(site, p).contains("https://cdn.jsdelivr.net/npm/mermaid@") && mermaid_script(site, p).contains("integrity=\"sha384-")
+    site.files = [MERMAID.clone()]
+    assert mermaid_script(site, p) == "    <script defer src=\"/b/mermaid.min.js\"></script>\n"
+    p.html = markdown("`mermaid`\n\n```js\nmermaid\n```")
+    assert mermaid_script(site, p) == ""
+}
+
 test "text in code can be highlighted" {
     assert marked("\"a\" ins='b c' del=/d+/", "a b c a ddd") == "<mark class=\"text-mark\">a</mark> <ins class=\"text-ins\">b c</ins> <mark class=\"text-mark\">a</mark> <del class=\"text-del\">ddd</del>"
     // Characters that HTML or Markdown would change, and more than one byte.

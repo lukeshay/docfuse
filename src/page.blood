@@ -15,6 +15,12 @@ pub const ICONS: [(str, str); 3] = [
 /// Web hosts show this page for an address that doesn't exist. It isn't listed with the others.
 pub const NOT_FOUND: str = "/404.html"
 
+/// Draws diagrams. Only pages with one load it: from here if a site has its own copy, or else from a
+/// public server. To update it, change the version and what `openssl dgst -sha384 -binary | base64` gives.
+pub const MERMAID: str = "/mermaid.min.js"
+const MERMAID_URL: str = "https://cdn.jsdelivr.net/npm/mermaid@13.0.0/dist/mermaid.min.js"
+const MERMAID_HASH: str = "sha384-TxQHtmX41zT7+Usuq2Lc2q3Scx8O5jnvSSzQp9Gc4i6ikEsihcZ8gi3eLehP3b5F"
+
 pub struct Page {
     pub title: str
     pub description: str
@@ -166,6 +172,13 @@ pub fn toc(html: str) -> str {
     "      <nav class=\"toc\" aria-label=\"On this page\">\n        <h2>On this page</h2>\n        <ul>\n$items        </ul>\n      </nav>\n"
 }
 
+/// The script that draws the page's diagrams, if it has any.
+pub fn mermaid_script(site: Site, page: Page) -> str {
+    if !page.html.contains("<code class=\"language-mermaid\">") { return "" }
+    if site.files.contains(MERMAID) { return "    <script defer src=\"${site.link(MERMAID)}\"></script>\n" }
+    "    <script defer src=\"$MERMAID_URL\" integrity=\"$MERMAID_HASH\" crossorigin=\"anonymous\"></script>\n"
+}
+
 /// A heading can hold links, which can't go inside another link.
 priv fn without_tags(html: str) -> str {
     let out = ""
@@ -268,6 +281,7 @@ pub fn render(site: Site, pages: Vec<Page>, page: Page) -> str {
     let description = escape(page.description)
     let card = card(site, page)
     let custom = if site.custom_css { "    <link rel=\"stylesheet\" href=\"${site.link(CUSTOM_CSS)}\" />\n" } else { "" }
+    let mermaid = mermaid_script(site, page)
     let icons = ""
     for icon in ICONS { if site.files.contains(icon.0) { icons.push("    <link rel=\"icon\" href=\"${site.link(icon.0)}\" ${icon.1} />\n") } }
     let modified = std.time.format_civil(page.modified, "%e %B %Y").trim()
@@ -288,7 +302,7 @@ $card
     <script>$COLOR_MODE_SCRIPT</script>
 $icons    <link rel="stylesheet" href="${site.link(DEFAULT_CSS)}" />
 $custom    <script defer src="${site.link(DEFAULT_JS)}"></script>
-$head  </head>
+$mermaid$head  </head>
   <body>
     <a class="skip-link" href="#content">Skip to content</a>
 $banner    <div class="layout">

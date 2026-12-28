@@ -290,6 +290,26 @@ As with tabs, leave a blank line before and after each list.
 
 HTML in a page is published as you wrote it, so only build docs from people you trust.
 
+## Diagrams
+
+To draw a diagram, write it in [Mermaid](https://mermaid.js.org) in a `mermaid` code block:
+
+````markdown
+```mermaid
+flowchart LR
+  A[Markdown] --> B(docfuse build) --> C[Your site]
+```
+````
+
+```mermaid
+flowchart LR
+  A[Markdown] --> B(docfuse build) --> C[Your site]
+```
+
+Diagrams follow the reader's light or dark setting. If there's a mistake in one, its code is shown instead, and the browser's console says what's wrong.
+
+Mermaid is a big script, so only pages with a diagram load it. It comes from a public server, jsDelivr. To use your own copy, put [`mermaid.min.js`](https://cdn.jsdelivr.net/npm/mermaid@13.0.0/dist/mermaid.min.js) at the top of your docs folder.
+
 ## Links
 
 Link to another page's Markdown file. Start from the file you're in:

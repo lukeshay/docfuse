@@ -154,6 +154,39 @@ pub const SCRIPT: str = r#"(() => {
     mark();
   }
 
+  // Diagrams. Without this, or if there's a mistake in one, its code is shown.
+  const diagrams = [...document.querySelectorAll("code.language-mermaid")].map((code) => ({ pre: code.parentElement, text: code.textContent }));
+  if (diagrams.length) {
+    const prefersDark = matchMedia("(prefers-color-scheme: dark)");
+    let drawn = 0;
+    let shown;
+    const draw = async () => {
+      const scheme = getComputedStyle(document.documentElement).colorScheme;
+      const theme = scheme === "dark" || (scheme !== "light" && prefersDark.matches) ? "dark" : "default";
+      if (!window.mermaid || theme === shown) return;
+      shown = theme;
+      mermaid.initialize({ startOnLoad: false, suppressErrorRendering: true, theme });
+      for (const diagram of diagrams) {
+        try {
+          const { svg } = await mermaid.render(`diagram-${++drawn}`, diagram.text);
+          if (theme !== shown) return;
+          if (!diagram.box) {
+            diagram.box = document.createElement("div");
+            diagram.box.className = "diagram";
+            diagram.pre.after(diagram.box);
+          }
+          diagram.box.innerHTML = svg;
+        } catch (error) {
+          console.error("docfuse: a diagram has a mistake.", error);
+        }
+      }
+    };
+    // Its script comes after this one, so that the rest doesn't wait for it.
+    if (document.readyState === "complete") draw(); else addEventListener("DOMContentLoaded", draw);
+    prefersDark.addEventListener("change", draw);
+    new MutationObserver(draw).observe(document.documentElement, { attributeFilter: ["data-color-mode"] });
+  }
+
   // Search. The index is only loaded once it's needed.
   const make = (tag, className, text) => {
     const element = document.createElement(tag);
