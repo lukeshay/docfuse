@@ -79,9 +79,9 @@ priv layer Files(out: str, base: str, verbose: bool, reload: bool): http.App nee
     }
 }
 
-/// Serves the built site until the process is stopped, calling `on_tick` four times a second.
+/// Serves the built site until the process is stopped or `on_tick` says to, calling `on_tick` four times a second.
 /// `reload` is whether open pages reload after a build.
-priv fn serve_with(cwd: str, conf: Config, verbose: bool, reload: bool, on_tick: () -> ()) needs { std.sys.Fs, std.sys.Stdio, std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error } {
+priv fn serve_with(cwd: str, conf: Config, verbose: bool, reload: bool, on_tick: () -> http.TickAction) needs { std.sys.Fs, std.sys.Stdio, std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error } {
     let at = folders(cwd, conf)?
     let base = conf.base_path()
     let listener = http.listen_on(http.ANY_ADDR, conf.port) ?? fail err("cannot listen on port ${conf.port}; is something else using it?")
@@ -89,7 +89,7 @@ priv fn serve_with(cwd: str, conf: Config, verbose: bool, reload: bool, on_tick:
     std.sys.Stdio.write_out("Listening on http://localhost:${conf.port}$base/ ...\n") ?? ()
     try {
         provide { Files(at.out, base, verbose, reload) } {
-            http.serve_on(listener, http.ServeOptions { tick_ms: .Some(250) }, |_ms: u64| -> http.TickAction { on_tick(); .Continue })?
+            http.serve_on(listener, http.ServeOptions { tick_ms: .Some(250) }, |_ms: u64| -> http.TickAction { on_tick() })?
         }
     } catch {
         std.sys.IoError { kind, .. } => fail err("the server stopped: ${why(kind)}"),
@@ -98,7 +98,7 @@ priv fn serve_with(cwd: str, conf: Config, verbose: bool, reload: bool, on_tick:
 }
 
 pub fn serve(cwd: str, conf: Config, verbose: bool) needs { std.sys.Fs, std.sys.Stdio, std.sys.Net, std.sys.Poll, std.sys.Clock } fails { Error } {
-    serve_with(cwd, conf, verbose, false, { => () })?
+    serve_with(cwd, conf, verbose, false, { => http.TickAction.Continue })?
 }
 
 /// Every file in `src` with its size and modified time. Two equal ones mean nothing changed.
@@ -113,25 +113,47 @@ priv fn snapshot(at: Folders) -> str needs { std.sys.Fs } {
     out
 }
 
-/// Builds, serves, and builds again whenever something in `src` changes.
-pub fn dev(cwd: str, conf: Config, verbose: bool) needs { std.os.Libc, std.sys.Fs, std.sys.Stdio, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Process } fails { Error } {
-    let at = folders(cwd, conf)?
-    let watcher = watch.Watch.open(watch.Config.new()) ?? fail err("cannot watch for changes")
-    defer watch.Watch.close(move watcher)
-    // Watched before the first build, so a change during it isn't missed.
-    if watcher.attach(at.src).is_none() { fail err("cannot watch ${at.src}") }
-    let last = snapshot(at)
-    build(cwd, conf, verbose, true)?
-    serve_with(cwd, conf, verbose, true, { =>
-        let events: Vec<watch.Event> = []
-        let lost: Vec<watch.Overflow> = []
-        watcher.next_batch(mut events, 0) ?? 0
-        if events.is_empty() && watcher.take_overflow(mut lost) == 0 { return }
-        // Not every event is a change: on macOS, copying a file out of `src` can count as one.
-        let now = snapshot(at)
-        if now != last {
-            last = now
-            try { build(cwd, conf, verbose, true)?; std.sys.Stdio.eprintln("Rebuilt") } catch { Error { msg } => std.sys.Stdio.eprintln("docfuse: $msg") }
-        }
-    })?
+/// Tells versions of `docfuse.toml` apart. Empty while an editor is replacing it.
+priv fn config_stamp(cwd: str) -> str needs { std.sys.Fs } {
+    let s = std.sys.Fs.stat(join_path(cwd, CONFIG_NAME)) ?? return ""
+    "${s.len} ${s.modified.ns}"
+}
+
+/// Whether the server has to start again to go from one config to the other.
+priv fn needs_restart(a: Config, b: Config) -> bool { a.src != b.src || a.out != b.out || a.port != b.port || a.base_path() != b.base_path() }
+
+/// Builds, serves, and builds again whenever something in `src` or the config changes.
+pub fn dev(cwd: str, first: Config, verbose: bool) needs { std.os.Libc, std.sys.Fs, std.sys.Stdio, std.sys.Net, std.sys.Poll, std.sys.Clock, std.sys.Process } fails { Error } {
+    let conf = first.clone()
+    let stamp = config_stamp(cwd)
+    let built = false
+    loop {
+        let running = conf.clone()
+        let at = folders(cwd, conf)?
+        let watcher = watch.Watch.open(watch.Config.new()) ?? fail err("cannot watch for changes")
+        defer watch.Watch.close(move watcher)
+        // Watched before the first build, so a change during it isn't missed.
+        if watcher.attach(at.src).is_none() { fail err("cannot watch ${at.src}") }
+        let last = snapshot(at)
+        if !built { build(cwd, conf, verbose, true)?; built = true }
+        serve_with(cwd, running, verbose, true, { =>
+            let events: Vec<watch.Event> = []
+            let lost: Vec<watch.Overflow> = []
+            watcher.next_batch(mut events, 0) ?? 0
+            let changed = false
+            let stamp_now = config_stamp(cwd)
+            if !stamp_now.is_empty() && stamp_now != stamp {
+                stamp = stamp_now
+                try { conf = read_config(cwd)?; changed = true } catch { Error { msg } => std.sys.Stdio.eprintln("docfuse: $msg") }
+            }
+            if !events.is_empty() || watcher.take_overflow(mut lost) > 0 {
+                // Not every event is a change: on macOS, copying a file out of `src` can count as one.
+                let now = snapshot(at)
+                if now != last { last = now; changed = true }
+            }
+            if !changed { return http.TickAction.Continue }
+            try { build(cwd, conf, verbose, true)?; std.sys.Stdio.eprintln("Rebuilt") } catch { Error { msg } => { std.sys.Stdio.eprintln("docfuse: $msg"); return http.TickAction.Continue } }
+            if needs_restart(running, conf) { .Stop } else { .Continue }
+        })?
+    }
 }

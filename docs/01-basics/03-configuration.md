@@ -49,7 +49,7 @@ Only `name` is required.
 | `options.collapse_sections` | `false` | Starts with only the current section of the sidebar open. See [Sections](../02-recipes/01-ordering.md#sections) |
 | `serve.port`       | `7153`   | Port for `docfuse dev` and `docfuse serve`                                 |
 
-If you change `docfuse.toml` while `docfuse dev` is running, restart it.
+`docfuse dev` picks up changes to `docfuse.toml` as you save. If you change `url` or `port`, it prints the new address to open.
 
 ## Editor support
 

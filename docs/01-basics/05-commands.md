@@ -9,7 +9,7 @@ description: Every docfuse command and option.
 | Command           | What it does                                                    |
 | ----------------- | --------------------------------------------------------------- |
 | `docfuse init`    | Creates `docfuse.toml`, unless there already is one             |
-| `docfuse dev`     | Builds and serves the site, and rebuilds and reloads it when a page changes |
+| `docfuse dev`     | Builds and serves the site, and rebuilds and reloads it when a page or the config changes |
 | `docfuse build`   | Builds the site                                                 |
 | `docfuse serve`   | Serves the site you last built                                  |
 | `docfuse schema`  | Prints the [JSON Schema](03-configuration.md#editor-support) for `docfuse.toml` |
