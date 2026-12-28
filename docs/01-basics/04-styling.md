@@ -46,7 +46,9 @@ Set any of these variables on `:root`. This changes the accent color and the hea
 
 ## Light and dark
 
-Sites follow the reader's light or dark setting. To give a color for each, use `light-dark()`:
+Sites follow the reader's light or dark setting. They can also pick one in the sidebar, and their browser remembers it.
+
+To give a color for each, use `light-dark()`:
 
 ```css
 :root {
@@ -54,7 +56,9 @@ Sites follow the reader's light or dark setting. To give a color for each, use `
 }
 ```
 
-To always use one, set `color-scheme`:
+Use this instead of `prefers-color-scheme`, which doesn't know what the reader picked. For anything that isn't a color, use `:root[data-color-mode="dark"]`, which is only there if they picked dark.
+
+To always use one, set `color-scheme`. This also removes the choice from the sidebar:
 
 ```css
 :root {
@@ -72,6 +76,7 @@ These classes are on every page:
 | `.site-name`     | Site name                           |
 | `.site-nav`      | Page list                           |
 | `.social-links`  | Links to your accounts              |
+| `.color-mode`    | Light or dark choice                |
 | `.search-button` | Button that opens search            |
 | `.search`        | Search box and its results          |
 | `.menu-button`   | Button for the list on small screens |

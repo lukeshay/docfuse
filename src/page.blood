@@ -208,6 +208,7 @@ pub fn render(site: Site, pages: Vec<Page>, page: Page) -> str {
     <meta name="description" content="$description" />
 
 $card
+    <script>$COLOR_MODE_SCRIPT</script>
     <link rel="stylesheet" href="${site.link(DEFAULT_CSS)}" />
 $custom    <script defer src="${site.link(DEFAULT_JS)}"></script>
   </head>
