@@ -45,17 +45,20 @@ pub fn section_name(folder: str) -> str {
     "${name[0..1].upper()}${name[1..]}"
 }
 
-/// What a folder's `section.toml` calls it, or its own name if there's none.
-priv fn folder_section(src: str, folder: str) -> str needs { std.sys.Fs } fails { Error } {
-    let usual = section_name(folder)
+/// What's in a folder's `section.toml`. Its name is the folder's own if there's no other.
+priv struct Section { name: str, order: Vec<str> }
+
+priv fn read_section(src: str, folder: str) -> Section needs { std.sys.Fs } fails { Error } {
+    let out = Section { name: section_name(folder), order: [] }
     let rel = if folder == "/" { "/$SECTION_NAME" } else { "$folder/$SECTION_NAME" }
     let path = file_in(src, rel)
-    if !(std.sys.Fs.exists(path) ?? false) { return usual }
+    if !(std.sys.Fs.exists(path) ?? false) { return out }
     let source = std.sys.Fs.read_text(path) ?? fail err("cannot read $path")
     let conf = try { toml.parse(source)? } catch { toml.Error { line, msg, .. } => fail err("$path: line $line: $msg") }
-    if conf.get("name").is_none() { return usual }
-    let name: str = (conf.get_str("name") ?? fail err("$path: name must be a string")).trim()
-    name
+    if conf.get("name").is_some() { out.name = (conf.get_str("name") ?? fail err("$path: name must be a string")).trim() }
+    out.order = try { order_names(conf)? } catch { Error { msg } => fail err("$path: $msg") }
+    if folder == "/" && !out.order.is_empty() { fail err("$path: the order for the top of the docs folder goes in $CONFIG_NAME") }
+    out
 }
 
 priv fn local_time(t: std.time.Timestamp) -> std.time.DateTime needs { std.sys.Clock } { std.time.local(t) ?? std.time.utc(t) }
@@ -116,6 +119,10 @@ priv fn read_site(conf: Config, at: Folders, drafts: bool) -> Built needs { std.
     let built = Built { pages: [], files: [] }
     let seen: Map<str, str> = Map.new()
     let names: Map<str, str> = Map.new()
+    let orders: Map<str, Vec<str>> = Map.new()
+    orders.insert("/", conf.order.clone())
+    // Every page's file, with the drafts.
+    let sources: Vec<str> = []
     let entries = try { std.fs_ops.walk_dir(at.src)? } catch {
         std.sys.IoError { kind, .. } => fail err("cannot read ${at.src}: ${why(kind)}"),
     }
@@ -123,14 +130,16 @@ priv fn read_site(conf: Config, at: Folders, drafts: bool) -> Built needs { std.
     for entry in entries {
         if entry.is_dir || within(at.out, entry.path) { continue }
         let rel = below(at.src, entry.path)
-        if file_name(rel) == SECTION_NAME { continue }
-        if !rel.ends_with(".md") { built.files.push(rel); continue }
-        let page = read_page(conf, at.src, entry.path, rel, times)?
-        if page.section.is_empty() {
+        if file_name(rel) == SECTION_NAME {
             let folder = std.path.parent(rel) ?? "/"
-            if names.get_view(folder).is_none() { names.insert(folder.clone(), folder_section(at.src, folder)?) }
-            page.section = names.lookup(folder) ?? ""
+            let section = read_section(at.src, folder)?
+            names.insert(folder.clone(), section.name.clone())
+            if folder != "/" { orders.insert(folder, section.order.clone()) }
+            continue
         }
+        if !rel.ends_with(".md") { built.files.push(rel); continue }
+        sources.push(rel.clone())
+        let page = read_page(conf, at.src, entry.path, rel, times)?
         if page.draft && !drafts { built.drafts.push(rel); continue }
         if seen.get_view(page.href) is .Some(other) { fail err("$other and $rel both make ${page.href}") }
         seen.insert(page.href.clone(), rel)
@@ -145,7 +154,22 @@ priv fn read_site(conf: Config, at: Folders, drafts: bool) -> Built needs { std.
             seen.insert(old.clone(), page.source.clone())
         }
     }
-    built.pages = by_section(built.pages)
+    let places = Map.new<str, u64>()
+    for i in 0..built.pages.len() {
+        let page = built.pages[i].clone()
+        places.insert(page.source.clone(), i)
+        let folder = std.path.parent(page.source) ?? "/"
+        if page.section.is_empty() { built.pages[i].section = names.lookup(folder) ?? section_name(folder) }
+    }
+    for folder in orders.keys() {
+        let missing = missing_name(sources, folder, orders.lookup(folder) ?? [])
+        if missing.is_empty() { continue }
+        let at = if folder == "/" { CONFIG_NAME.clone() } else { "${folder[1..]}/$SECTION_NAME" }
+        fail err("$at: order has $missing, but there's no page or folder called that beside it")
+    }
+    let sorted: Vec<Page> = []
+    for source in in_order(sources, orders) { if places.lookup(source) is .Some(i) { sorted.push(built.pages[i].clone()) } }
+    built.pages = by_section(sorted)
     built
 }
 

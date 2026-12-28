@@ -150,6 +150,18 @@ def test_build(tmp):
         write(root, "docs/02-guide/section.toml", bad)
         check(f"{bad} is an error", "section.toml" in headings(), headings())
     os.remove(os.path.join(root, "docs/02-guide/section.toml"))
+    write(root, "docs/03-how-to/section.toml", 'order = ["deep", "b"]\n')
+    conf = read(root, "docfuse.toml")
+    write(root, "docfuse.toml", "order = ['how-to', 'guide']\n" + conf)
+    check("sections and pages can have an order", headings() == ["Deep", "How to", "Guide"], headings())
+    write(root, "docfuse.toml", "order = ['how-to', 'nope']\n" + conf)
+    check("an unknown name in it is an error", "docfuse.toml" in headings() and "nope" in headings(), headings())
+    write(root, "docfuse.toml", conf)
+    write(root, "docs/03-how-to/section.toml", 'order = ["lost"]\n')
+    check("in a section too", "03-how-to/section.toml" in headings() and "lost" in headings(), headings())
+    write(root, "docs/section.toml", 'order = ["guide"]\n')
+    check("the top's order is in docfuse.toml", "goes in docfuse.toml" in headings(), headings())
+    os.remove(os.path.join(root, "docs/section.toml"))
     shutil.rmtree(os.path.join(root, "docs/03-how-to"))
     write(root, "docs/02-guide/01-start.md", start.replace("title:", "redirect_from: [old/a b, 'gone/', /x.html]\ntitle:"))
     write(root, "docs/02-guide/10-end.md", "+++\ntitle = 'End'\nsection = 'Guide'\npath = 'the/end.html'\nredirect_from = 'end.html'\n+++\n\n[Old](../x.html)\n")
@@ -315,7 +327,7 @@ def test_schema(tmp):
     run(root, "init")
     config = tomllib.loads(read(root, "docfuse.toml"))
     config["description"] = ""  # The one it writes is only an example.
-    kinds = {"string": str, "boolean": bool, "integer": int}
+    kinds = {"string": str, "boolean": bool, "integer": int, "array": list}
 
     def same(node, value):
         if node["type"] == "object":

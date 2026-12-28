@@ -1,0 +1,73 @@
+/// The `order` of a folder's pages and folders, from its `section.toml`, or from docfuse.toml for the ones at
+/// the top.
+namespace docfuse
+
+/// The names in `order`, or none if it isn't set.
+pub fn order_names(v: toml.Value) -> Vec<str> fails { Error } {
+    let out: Vec<str> = []
+    let value = v.get("order") ?? return out
+    if !(value is .Array { .. }) { fail err("order must be a list of file and folder names") }
+    if value is .Array { items } {
+        for item in items { if item is .Str { v } { out.push(v.clone()) } else { fail err("order must be a list of file and folder names") } }
+    }
+    out
+}
+
+/// The file or folder in `start` that `file` is or is in.
+priv fn child_name(file: str, start: str) -> str {
+    let rest: str = file[start.len()..].clone()
+    let end = rest.find("/") ?? rest.len()
+    rest[0..end].clone()
+}
+
+/// Whether `name` in an `order` means a file or folder called `part`. The number and `.md` can be left out.
+priv fn is_named(part: str, name: str) -> bool {
+    let plain: str = if name.ends_with(".md") { name[0..name.len() - 3].clone() } else if name.ends_with("/") { name[0..name.len() - 1].clone() } else { name.clone() }
+    let own: str = if part.ends_with(".md") { part[0..part.len() - 3].clone() } else { part.clone() }
+    own == plain || drop_order(own) == plain
+}
+
+/// A number that sorts as text.
+priv fn sortable(n: u64) -> str {
+    let digits = "${n}"
+    "${"0000000000"[digits.len()..]}$digits"
+}
+
+/// Changes the order of `files`, paths from the docs folder that are sorted by name. `orders` has each
+/// folder's `order`. What isn't in one keeps its place after what is.
+pub fn in_order(files: Vec<str>, orders: Map<str, Vec<str>>) -> Vec<str> {
+    // Where each file and folder first is, so that what's in a folder stays together.
+    let first = Map.new<str, u64>()
+    let keys: Vec<(str, u64)> = []
+    for i in 0..files.len() {
+        let key = ""
+        let folder = "/"
+        let rel: str = files[i][1..].clone()
+        for part in rel.split("/") {
+            let path = if folder == "/" { "/$part" } else { "$folder/$part" }
+            if first.lookup(path).is_none() { first.insert(path.clone(), i) }
+            let rank: u64 = 999_999
+            if orders.lookup(folder) is .Some(names) {
+                for n in 0..names.len() { if is_named(part, names[n]) { rank = n; break } }
+            }
+            key.push("${sortable(rank)}${sortable(first.lookup(path) ?? i)}")
+            folder = path
+        }
+        keys.push((key, i))
+    }
+    keys.sort_by(|a: (str, u64), b: (str, u64)| -> std.Ordering { a.0.cmp(b.0) })
+    let out: Vec<str> = []
+    for key in keys { out.push(files[key.1].clone()) }
+    out
+}
+
+/// The first name in a folder's `order` that isn't there, or nothing.
+pub fn missing_name(files: Vec<str>, folder: str, names: Vec<str>) -> str {
+    let start = if folder == "/" { "/" } else { "$folder/" }
+    for name in names {
+        let found = false
+        for file in files { if file.starts_with(start) && is_named(child_name(file, start), name) { found = true; break } }
+        if !found { return name.clone() }
+    }
+    ""
+}

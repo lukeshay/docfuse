@@ -6,6 +6,7 @@
 - `docfuse dev` previews the site at http://localhost:7153 and reloads it on each change. `docfuse build` writes the finished site to `dist`, and empties that folder first.
 - Pages are Markdown files in `docs`. Each one starts with front matter, which must have a `title`. Each folder is a section of the sidebar, named after the folder. To rename it, add a `section.toml` with a `name` to the folder.
 - Pages are listed by file name, so names start with a number, such as `01-index.md`. The number isn't in the address: `docs/02-guides/01-setup.md` becomes `/guides/setup`.
+- To set the order without numbers, list names in `order`, such as `order = ["setup", "first-steps"]`: in `docfuse.toml` for the top of the docs folder, and in a folder's `section.toml` for what's in it.
 - Link between pages by file, such as `[Setup](02-guides/01-setup.md)`. A link that goes nowhere stops the build.
 - Pages are GitHub's Markdown and HTML. `<Tabs>`, `<Steps>`, `<FileTree>`, `<CardGrid>`, `<LinkCard>` and `<Card>` are built in, but pages aren't MDX: there are no imports or other components.
 

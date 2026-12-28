@@ -5,7 +5,7 @@ description: Put pages and sections in the order you want.
 
 # Ordering
 
-Pages are listed by file name. To choose the order, start each file and folder name with a number and a dash:
+Pages are listed by file name. To choose the order, [list them](#without-numbers), or start each file and folder name with a number and a dash:
 
 <FileTree>
 
@@ -23,11 +23,29 @@ The numbers aren't part of the address, so you can renumber pages without changi
 
 If you have more than nine, use the same number of digits in each, such as `01` to `12`. Otherwise `10` comes before `2`.
 
+## Without numbers
+
+To keep numbers out of your file names, list the names in order instead. For what's at the top of your docs folder, which are usually your main sections, set `order` in `docfuse.toml`:
+
+```toml title="docfuse.toml"
+order = ["guides", "reference"]
+```
+
+For what's in a folder, set it in the folder's [`section.toml`](../01-basics/03-configuration.md#sections):
+
+```toml title="docs/guides/section.toml"
+order = ["setup", "first-steps"]
+```
+
+You don't have to list everything. The rest come after, by file name. If a name isn't there, such as after you rename a file, the build stops and tells you.
+
+You can also use both. `order` wins over the numbers, and names in it can leave them out.
+
 ## Sections
 
 Each folder is a section of the sidebar. It's named after the folder, without the number: `02-getting-started` becomes "Getting started".
 
-To name it something else, add a [`section.toml`](../01-basics/03-configuration.md#section-names) to the folder.
+To name it something else, add a [`section.toml`](../01-basics/03-configuration.md#sections) to the folder.
 
 To put a single page in another section, set `section` in its front matter. Pages with the same section are listed together, whatever folder they're in.
 

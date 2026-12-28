@@ -38,6 +38,21 @@ test "folders name their sections" {
     for c in cases { assert section_name(c.0) == c.1 }
 }
 
+test "folders can have an order" {
+    let files: Vec<str> = ["/01-index.md", "/a/01-x.md", "/a/02-y.md", "/a/deep/z.md", "/a/w.md", "/b.md", "/b/q.md", "/c/r.md"]
+    let orders: Map<str, Vec<str>> = Map.new()
+    assert std.text.join(in_order(files, orders), " ") == std.text.join(files, " ")
+    orders.insert("/", ["c", "b", "index.md"])
+    assert std.text.join(in_order(files, orders), " ") == "/c/r.md /b.md /b/q.md /01-index.md /a/01-x.md /a/02-y.md /a/deep/z.md /a/w.md"
+    orders.insert("/a", ["w", "deep/", "02-y"])
+    orders.insert("/", [])
+    assert std.text.join(in_order(files, orders), " ") == "/01-index.md /a/w.md /a/deep/z.md /a/02-y.md /a/01-x.md /b.md /b/q.md /c/r.md"
+    assert missing_name(files, "/a", ["w", "01-x.md", "deep", "nope"]) == "nope" && missing_name(files, "/", ["a", "b", "index"]) == ""
+    assert missing_name(files, "/", ["x"]) == "x" && missing_name(files, "/a", ["01-y"]) == "01-y"
+    assert Config.parse("name='x'\norder=['b', 'a']")?.order == ["b", "a"]
+    for bad in ["order='a'", "order=[1]"] { assert (try Config.parse("name='x'\n$bad")).is_err() }
+}
+
 test "front matter formats" {
     for source in [
         "---\ntitle: T\nsection: S\n---\nbody", "\n---yaml\ntitle: 'T'\nsection: S\n---\nbody", "+++\ntitle = 'T'\nsection = 'S'\n+++\nbody",

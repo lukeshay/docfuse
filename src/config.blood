@@ -37,6 +37,8 @@ pub struct Config {
     pub check_links: bool = true
     /// Whether only the current section of the sidebar starts open.
     pub collapse_sections: bool = false
+    /// The pages and folders at the top of `src`, in the order to list them.
+    pub order: Vec<str> = []
     pub port: u16 = 7153
 }
 
@@ -136,6 +138,7 @@ pub fn Config.parse(source: str) -> Config fails { Error } {
         ordering,
         check_links,
         collapse_sections,
+        order: order_names(root)?,
         port: port.to_u16(),
     }
     if conf.logo.is_empty() && !conf.logo_dark.is_empty() { fail err("logo_dark needs a logo too") }
@@ -170,6 +173,7 @@ logo_dark = ''
 banner = ''
 head = ''
 edit_url = ''
+order = []
 
 [links]
 

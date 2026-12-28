@@ -30,7 +30,7 @@ description: Get everything ready.
 | Setting       | What it does                                                                       |
 | ------------- | ---------------------------------------------------------------------------------- |
 | `title`       | Name in the sidebar and the browser tab. Required                                  |
-| `section`     | Sidebar heading to list the page under, if not its folder's. See [Section names](03-configuration.md#section-names)|
+| `section`     | Sidebar heading to list the page under, if not its folder's. See [Sections](03-configuration.md#sections)|
 | `description` | Summary for search results and link previews. Defaults to the one in `docfuse.toml` |
 | `image`       | Picture for the page's link card. See [Link cards](#link-cards)                     |
 | `path`        | Address to use instead of the one from the file name, such as `help/faq.html`      |

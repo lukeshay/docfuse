@@ -66,6 +66,14 @@ pub const CONFIG_SCHEMA: str = r#"{
         "https://github.com/<user>/<repository>/edit/main/docs"
       ]
     },
+    "order": {
+      "type": "array",
+      "description": "Names of the folders and pages at the top of the docs folder, in the order to list them. The rest come after, by file name.",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
     "links": {
       "type": "object",
       "description": "Links to show below the pages in the sidebar: each one's name, and a full address or a path from the docs folder.",

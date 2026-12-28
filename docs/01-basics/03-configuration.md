@@ -45,6 +45,7 @@ Only `name` is required.
 | `banner`           |          | Announcement at the top of every page. See [Announcements](#announcements)  |
 | `head`             |          | HTML for the `<head>` of every page. See [Analytics and other tags](#analytics-and-other-tags) |
 | `edit_url`         |          | Where your docs folder can be edited. See [Edit links](#edit-links)         |
+| `order`            |          | Names of your main folders and pages, in the order to list them. See [Ordering](../02-recipes/01-ordering.md#without-numbers) |
 | `links`            |          | More links for the sidebar. See [Sidebar links](#sidebar-links)            |
 | `build.src`        | `"docs"` | Folder your pages are in                                                   |
 | `build.out`        | `"dist"` | Folder to build the site in. Each build empties it first                   |
@@ -112,19 +113,21 @@ Three single quotes let it have several lines, and double quotes of its own. Put
 
 For styles, it's easier to use [`custom.css`](04-styling.md).
 
-## Section names
+## Sections
 
-Each folder of pages is a section of the sidebar, named after the folder. To name it something else, add a file called `section.toml` to that folder:
+Each folder of pages is a section of the sidebar. To change its name or the order of its pages, add a file called `section.toml` to that folder:
 
 ```toml title="docs/02-guides/section.toml"
 name = "How-to guides"
+order = ["setup", "first-steps"]
 ```
 
 | Setting | Default           | What it does                                                              |
 | ------- | ----------------- | ------------------------------------------------------------------------- |
 | `name`  | The folder's name | Name of the section. If it's empty, the pages are listed without a heading |
+| `order` | By file name      | Names of the pages and folders in it, in the order to list them. See [Ordering](../02-recipes/01-ordering.md#without-numbers) |
 
-The default leaves out the number and starts with a capital, so `02-getting-started` is "Getting started". See [Ordering](../02-recipes/01-ordering.md#sections) for how sections are sorted.
+The default name leaves out the number and starts with a capital, so `02-getting-started` is "Getting started". See [Ordering](../02-recipes/01-ordering.md#sections) for how sections are sorted.
 
 ## Sidebar links
 
