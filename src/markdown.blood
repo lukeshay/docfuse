@@ -11,20 +11,27 @@ pub fn markdown(source: str) -> str {
         let open = html.find_from(">", start + 5) ?? break
         let end = html.find_from("</code></pre>", open) ?? break
         out.push(html[at..start])
-        out.push("<pre class=\"codeblock\">")
         let tag: str = html[start + 5..open + 1].clone()
         let marks = read_marks("")
+        let body: str = html[open + 1..end].clone()
         let prefix = "<code class=\"language-"
         if tag.starts_with(prefix) && tag.ends_with("\">") {
             let (lang, meta) = split_info(tag[prefix.len()..tag.len() - 2].clone())
             tag = if lang.is_empty() { "<code>" } else { "$prefix$lang\">" }
             marks = read_marks(unescape(meta))
+            if lang == "diff" && !marks.lang.is_empty() && split_diff(body, mut marks) is .Some(plain) {
+                body = plain.clone()
+                tag = "$prefix${escape(marks.lang)}\">"
+            }
         }
+        if !marks.title.is_empty() { out.push("<figure class=\"titled-code\"><figcaption>${escape(marks.title)}</figcaption>") }
+        out.push("<pre class=\"codeblock\">")
         out.push(tag)
-        let code = code_html(html[open + 1..end].clone(), tag)
+        let code = code_html(body, tag)
         if !marks.texts.is_empty() { code = mark_texts(code, marks.texts) }
         out.push(if marks.lines.len() == 0 { code } else { mark_lines(code, marks.lines) })
         at = end
+        if !marks.title.is_empty() { at += "</code></pre>".len(); out.push("</code></pre></figure>") }
     }
     out.push(html[at..])
     ungap(out)
