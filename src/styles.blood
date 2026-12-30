@@ -307,6 +307,18 @@ pub const STYLES: str = r#"@layer docfuse {
   .diagram { margin: 0 0 1.25rem; overflow-x: auto; text-align: center; }
   .titled-code > .diagram { margin: 0; padding: 1rem; }
 
+  .formula-block { display: block; padding-block: 0.25rem; overflow: auto hidden; text-align: center; }
+  .formula-block:not(:has(.katex)) { text-align: start; white-space: pre-wrap; }
+  /* So that a formula's number, from \tag, is after it and not on top when it's wide. */
+  .formula-block .katex-html { width: max-content; min-width: 100%; }
+  .formula-block .katex-html:has(> .katex-tag) { padding-inline: 3em; }
+  .formula-wide { display: inline-block; max-width: 100%; overflow: auto hidden; vertical-align: bottom; }
+  /* KaTeX's own styles aren't in a layer, so they'd win. */
+  .formula-block > .katex-display { margin: 0 !important; }
+  .codeblock:has(+ .formula-block) { display: none; }
+  .codeblock + .formula-block { margin: 0 0 1.25rem; }
+  .titled-code > .formula-block { margin: 0; padding: 1rem; }
+
   .copy-button {
     position: absolute;
     top: 0.5rem;
@@ -427,6 +439,7 @@ pub const STYLES: str = r#"@layer docfuse {
   .tree-folder { --icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 3.5a1 1 0 0 1 1-1h3.3l1.7 1.7h6a1 1 0 0 1 1 1v7.3a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z"/></svg>'); }
 
   .content :is(img, video, svg) { max-width: 100%; height: auto; border-radius: var(--radius); }
+  .content .formula svg { max-width: none; border-radius: 0; }
   .can-zoom { cursor: zoom-in; }
   .zoomed { max-width: none; max-height: none; width: 100vw; height: 100dvh; padding: 1.5rem; background: var(--background); border: 0; cursor: zoom-out; }
   .zoomed[open] { display: grid; place-items: center; }

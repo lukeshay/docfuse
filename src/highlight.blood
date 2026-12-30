@@ -4,11 +4,11 @@ namespace docfuse
 /// The name `syntax` has for a language, or nothing if it can't be highlighted.
 pub fn lexer_name(lang: str) -> str {
     let name = lang.lower()
-    if !web_language(name).is_empty() { return web_language(name) }
+    if !own_language(name).is_empty() { return own_language(name) }
     match name {
         "ini" | "dotenv" => "toml",
         // Close enough: common keywords, strings, numbers and comments.
-        "go" | "golang" | "java" | "csharp" | "cs" | "php" | "ruby" | "rb" | "dart" | "scala" | "zig" | "powershell" | "ps1" | "dockerfile" => "generic",
+        "go" | "golang" | "java" | "csharp" | "cs" | "php" | "ruby" | "rb" | "dart" | "scala" | "zig" | "dockerfile" => "generic",
         _ => if syntax.lang_from_name(name) is .Plain { "" } else { name },
     }
 }
@@ -53,9 +53,9 @@ pub fn highlight(source: str, lang: str, links: Vec<(str, str)>) -> Option<str> 
     }
     code.push(source[at..])
 
-    let web = !web_language(name).is_empty()
-    let lexer = syntax.start(if web { "generic" } else { name })
-    let parts = if web { web_spans(code, name) } else { [] }
+    let own = !own_language(name).is_empty()
+    let lexer = syntax.start(if own { "generic" } else { name })
+    let parts = if own { own_spans(code, name) } else { [] }
     let part: u64 = 0
     let spans: Vec<syntax.Span> = []
     let out = ""
@@ -63,7 +63,7 @@ pub fn highlight(source: str, lang: str, links: Vec<(str, str)>) -> Option<str> 
     let next: u64 = 0
     while line < code.len() {
         let end = code.find_from("\n", line) ?? code.len()
-        if web {
+        if own {
             spans = []
             let at = line
             while part < parts.len() && parts[part].start < end {
