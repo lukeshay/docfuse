@@ -1,0 +1,293 @@
+/// The changelog: a page made from a file such as CHANGELOG.md, and an RSS feed of its releases. The file is
+/// written for GitHub, so its links can go to anything in the repository.
+namespace docfuse
+
+pub const CHANGELOG: str = "/changelog.html"
+pub const FEED: str = "/changelog.xml"
+
+pub struct Release {
+    pub name: str
+    pub date: Option<std.time.Date> = .None
+}
+
+/// Reads the text of a heading such as `[1.2.0] - 2026-01-31`, `v1.2.0 (2026-01-31)` or `Unreleased`. Any
+/// other heading is `.None`.
+pub fn read_release(heading: str) -> Option<Release> {
+    let words: Vec<str> = []
+    for word in heading.replace("[", " ").replace("]", " ").replace("(", " ").replace(")", " ").replace(",", " ").split(" ") { if !word.is_empty() { words.push(word.clone()) } }
+    if words.is_empty() { return .None }
+    let first = words[0].lower()
+    if first == "unreleased" { return .Some(Release { name: words[0].clone() }) }
+    let at: u64 = if words.len() > 1 && (first == "version" || first == "release") { 1 } else { 0 }
+    let name: str = words[at].clone()
+    let date: Option<std.time.Date> = .None
+    for word in words[at..] { if date.is_none() { date = (try std.time.parse_date(word)).ok() } }
+    let number = without_v(name)
+    if number.is_empty() || !is_digit(number.byte(0)) { return .None }
+    // A project without version numbers can have dates instead. `1. Setup` isn't a release.
+    let dated = (try std.time.parse_date(name)).is_ok()
+    if number == name && !dated && (!number.contains(".") || number.ends_with(".")) { return .None }
+    .Some(Release { name, date })
+}
+
+priv fn without_v(name: str) -> str { if name.starts_with("v") || name.starts_with("V") { name[1..].clone() } else { name.clone() } }
+
+/// Some text as an id, such as `1-2-0` for `1.2.0`.
+priv fn id_of(text: str) -> str {
+    let out = ""
+    let lower = text.lower()
+    let at: u64 = 0
+    while at < lower.len() {
+        let next = at + 1
+        while !lower.is_char_boundary(next) { next += 1 }
+        let c = lower.byte(at)
+        if c >= 128 || is_digit(c) || (c >= 'a' && c <= 'z') { out.push(lower[at..next]) } else if !out.is_empty() && !out.ends_with("-") { out.push("-") }
+        at = next
+    }
+    if out.ends_with("-") { out[0..out.len() - 1].clone() } else { out }
+}
+
+/// The id that GitHub gives a heading, which the file's own links use. `1.2.0 - 2026-01-31` is `120---2026-01-31`.
+priv fn github_id(text: str) -> str {
+    let out = ""
+    let lower = text.lower()
+    let at: u64 = 0
+    while at < lower.len() {
+        let next = at + 1
+        while !lower.is_char_boundary(next) { next += 1 }
+        let c = lower.byte(at)
+        if c == ' ' { out.push("-") } else if c >= 128 || c == '-' || c == '_' || is_digit(c) || (c >= 'a' && c <= 'z') { out.push(lower[at..next]) }
+        at = next
+    }
+    out
+}
+
+/// Whether some HTML ends inside a quote or a list. A heading there isn't one of the file's own.
+priv fn ends_inside(html: str) -> bool {
+    for tag in ["blockquote", "li"] {
+        let open: i64 = 0
+        let at: u64 = 0
+        while next_tag(html, tag, at) is .Some(found) { open += 1; at = found.1 }
+        at = 0
+        while (try html.find_from("</$tag>", at)).ok() is .Some(found) { open -= 1; at = found + 1 }
+        if open > 0 { return true }
+    }
+    false
+}
+
+/// A heading that has an id: where it is, and what's in it.
+priv struct Heading { start: u64, end: u64, level: str, id: str, inner: str }
+
+/// The next one that isn't in a quote or a list. `from` can't be in one either.
+priv fn next_heading_from(html: str, from: u64) -> Option<Heading> {
+    let at = from
+    loop {
+        let start = html.find_from("<h", at) ?? return .None
+        at = start + 2
+        if at >= html.len() || html.byte(at) < '1' || html.byte(at) > '6' || !html[at + 1..].starts_with(" id=\"") || ends_inside(html[from..start]) { continue }
+        let level: str = html[at..at + 1].clone()
+        let id_end = html.find_from("\"", start + 8) ?? return .None
+        let open = html.find_from(">", id_end) ?? return .None
+        let close = html.find_from("</h$level>", open) ?? return .None
+        return .Some(Heading { start, end: close + 5, level, id: html[start + 8..id_end].clone(), inner: html[open + 1..close].clone() })
+    }
+}
+
+/// The changelog's HTML. Each release is an `h2` with its version as its id, which also starts the ids of
+/// the headings below it. Markdown would number the many called "Features", and a new release would change them all.
+pub fn changelog_html(source: str) -> str {
+    let html = markdown(source)
+    let out = ""
+    let at: u64 = 0
+    let titled = false
+    let release = ""
+    let seen = Set.new<str>()
+    // The new ids, by the ones on GitHub, and how many times each of those has been used.
+    let ids = Map.new<str, str>()
+    let uses = Map.new<str, u64>()
+    while next_heading_from(html, at) is .Some(h) {
+        let level: str = h.level.clone()
+        let id: str = h.id.clone()
+        let inner: str = h.inner.clone()
+        if level == "1" || level == "2" {
+            release = ""
+            if read_release(plain_text(inner)) is .Some(r) {
+                // Some tools make the big releases an `h1`.
+                level = "2"
+                release = id_of(without_v(r.name))
+                id = release.clone()
+                // Without a link, the brackets are only text.
+                inner = inner.replace("[${escape(r.name)}]", escape(r.name))
+            } else if level == "1" { titled = true }
+        } else if !release.is_empty() {
+            let own = id_of(plain_text(inner))
+            if !own.is_empty() { id = "$release-$own" }
+        }
+        let plain = id.clone()
+        let n: u64 = 0
+        while seen.contains(id) { n += 1; id = "$plain-$n" }
+        seen.insert(id.clone())
+        let old = github_id(plain_text(h.inner))
+        let count = uses.lookup(old) ?? 0
+        uses.insert(old.clone(), count + 1)
+        ids.insert(if count == 0 { old } else { "$old-$count" }, id.clone())
+        out.push("${html[at..h.start]}<h$level id=\"$id\">$inner</h$level>")
+        at = h.end
+    }
+    out.push(html[at..])
+    if !titled { out = "<h1>Changelog</h1>\n$out" }
+    html = out
+    out = ""
+    at = 0
+    while next_attr(html, "a", "href", at) is .Some(attr) {
+        let link = ""
+        std.enc.push_percent_decode_lossy(mut link, html[attr.start..attr.end])
+        out.push(html[at..attr.start])
+        at = attr.start
+        if link.starts_with("#") && ids.lookup(link[1..]) is .Some(id) { out.push("#$id"); at = attr.end }
+    }
+    out.push(html[at..])
+    out
+}
+
+/// Where a file can be edited, or nothing if `edit_url` doesn't tell. `rel` is its path from the docs folder,
+/// `src`, such as `/../CHANGELOG.md`. Each `..` takes a folder off the end of `edit_url`, if it's the same one.
+pub fn repository_address(edit_url: str, src: str, rel: str) -> str {
+    if edit_url.is_empty() { return "" }
+    let url: str = if edit_url.ends_with("/") { edit_url[0..edit_url.len() - 1].clone() } else { edit_url.clone() }
+    let folder = src.clone()
+    let rest = rel.clone()
+    while rest.starts_with("/../") {
+        let end = "/"
+        std.enc.push_percent(mut end, file_name(folder), .Path)
+        if end == "/" || !url.ends_with(end) { return "" }
+        url = url[0..url.len() - end.len()].clone()
+        folder = parent_folder(folder)
+        rest = rest[3..].clone()
+    }
+    if rest == "/.." { return "" }
+    std.enc.push_percent(mut url, rest, .Path)
+    url
+}
+
+/// The changelog's HTML with its links to other files changed to go to the site, or else to the repository.
+/// If that's not known either, only their text stays: what an old release linked to may be long gone, so
+/// that's no reason to stop. `hrefs` has the address of each page and file by its full path.
+pub fn link_changelog(site: Site, source: str, at: Folders, hrefs: Map<str, str>) -> str {
+    let html = source.clone()
+    let kinds: Vec<(str, str, str)> = [("a", "href", "blob"), ("img", "src", "raw")]
+    for kind in kinds {
+        let out = ""
+        let pos: u64 = 0
+        while next_attr(html, kind.0, kind.1, pos) is .Some(attr) {
+            let link = unescape(html[attr.start..attr.end].clone())
+            let (path, rest) = split_link(link)
+            if is_external(link) || path.is_empty() { out.push(html[pos..attr.start]); pos = attr.start; continue }
+            let plain = ""
+            std.enc.push_percent_decode_lossy(mut plain, path)
+            while plain.starts_with("/") { plain = plain[1..].clone() }
+            let file = join_path(parent_folder(at.changelog), plain)
+            let to = ""
+            if hrefs.lookup(file) is .Some(href) { to = "${site.link(href)}${escape(rest)}" } else {
+                let edit = repository_address(site.edit_url, at.src, below(at.src, file))
+                // On GitHub and GitLab, a file's own page only differs in this.
+                if edit.contains("/edit/") {
+                    let cut = edit.find("/edit/") ?? 0
+                    let view = if plain.ends_with("/") { "tree" } else { kind.2.clone() }
+                    to = escape("${edit[0..cut]}/$view/${edit[cut + 6..]}$rest")
+                }
+            }
+            if !to.is_empty() { out.push("${html[pos..attr.start]}$to"); pos = attr.end; continue }
+            let start = html[0..attr.start].rfind("<") ?? break
+            let end = (html.find_from(">", attr.end) ?? break) + 1
+            out.push(html[pos..start])
+            pos = end
+            if kind.0 == "img" { out.push(escape(unescape(tag_value(html[start..end].clone(), "alt")))); continue }
+            let close = html.find_from("</a>", end) ?? continue
+            out.push(html[end..close])
+            pos = close + 4
+        }
+        out.push(html[pos..])
+        html = out
+    }
+    html
+}
+
+/// The page's HTML with only the headings that the table of contents and search should have: for the
+/// changelog, not the ones within a release.
+pub fn outline(page: Page) -> str { if page.changelog { page.html.replace("<h3 id=\"", "<h3 data-id=\"") } else { page.html.clone() } }
+
+/// The link to the feed, for every page's `<head>`.
+pub fn feed_tag(site: Site) -> str {
+    if !site.feed { return "" }
+    "    <link rel=\"alternate\" type=\"application/rss+xml\" title=\"${escape(site.name)} changelog\" href=\"${site.link(FEED)}\" />\n"
+}
+
+/// The changelog's content, with a link to the feed below its title.
+pub fn with_feed_link(site: Site, page: Page, content: str) -> str {
+    if !site.feed || !page.changelog { return content.clone() }
+    let at = (content.find("</h1>") ?? return content.clone()) + 5
+    "${content[0..at]}\n<p class=\"feed-link\"><a href=\"${site.link(FEED)}\" type=\"application/rss+xml\">RSS feed</a></p>${content[at..]}"
+}
+
+/// Some HTML from the changelog with full addresses in its links, as a feed is read elsewhere.
+priv fn with_addresses(site: Site, source: str) -> str {
+    let host = (site.url.find("://") ?? 0) + 3
+    let origin = site.url[0..site.url.find_from("/", host) ?? site.url.len()].clone()
+    let html = source.clone()
+    let kinds: Vec<(str, str)> = [("a", "href"), ("img", "src")]
+    for kind in kinds {
+        let out = ""
+        let at: u64 = 0
+        while next_attr(html, kind.0, kind.1, at) is .Some(attr) {
+            out.push(html[at..attr.start])
+            at = attr.start
+            let link = html[attr.start..attr.end]
+            if link.starts_with("#") { out.push(escape(site.address(CHANGELOG))) } else if link.starts_with("/") && !link.starts_with("//") { out.push(escape(origin)) }
+        }
+        out.push(html[at..])
+        html = out
+    }
+    html
+}
+
+/// Text for XML, which can't have most control characters, even escaped.
+priv fn xml(text: str) -> str {
+    let out = escape(text).replace("\u{fffe}", "").replace("\u{ffff}", "")
+    for c in 0..32 {
+        if c == 9 || c == 10 || c == 13 { continue }
+        let bytes: Vec<u8> = [c.to_u8()]
+        out = out.replace(std.bytes.to_str(bytes) ?? continue, "")
+    }
+    out
+}
+
+/// An RSS feed with the releases in the changelog's finished HTML. The site needs a `url`.
+pub fn changelog_feed(site: Site, html: str) -> str {
+    let page = xml(site.address(CHANGELOG))
+    let name = xml(site.name)
+    let out = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\">\n  <channel>\n    <title>$name changelog</title>\n    <link>$page</link>\n    <description>What changed in each version of $name</description>\n    <atom:link href=\"${xml(site.address(FEED))}\" rel=\"self\" type=\"application/rss+xml\" />\n"
+    let at: u64 = 0
+    while next_heading_from(html, at) is .Some(h) {
+        at = h.end
+        if h.level != "2" { continue }
+        let release = read_release(plain_text(h.inner)) ?? continue
+        if release.name.lower() == "unreleased" { continue }
+        let end = html.len()
+        let from = h.end
+        while next_heading_from(html, from) is .Some(next) {
+            from = next.end
+            if next.level == "1" || next.level == "2" { end = next.start; break }
+        }
+        let link = "$page#${xml(h.id)}"
+        out.push("    <item>\n      <title>${xml(release.name)}</title>\n      <link>$link</link>\n      <guid>$link</guid>\n")
+        if release.date is .Some(d) {
+            // The start of the day in UTC, as the file only has the date.
+            let day = std.time.DateTime { date: d, ..std.time.utc(std.time.Timestamp { ns: 0 }) }
+            out.push("      <pubDate>${std.time.format_civil(day, "%a, %d %b %Y %T")} +0000</pubDate>\n")
+        }
+        out.push("      <description>${xml(with_addresses(site, html[h.end..end].trim()))}</description>\n    </item>\n")
+    }
+    out.push("  </channel>\n</rss>\n")
+    out
+}

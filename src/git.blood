@@ -27,11 +27,12 @@ pub fn parse_log(log: str) -> Map<str, i64> {
     out
 }
 
-/// The time of the last commit to each file in `dir`, in seconds. Files with changes that aren't
-/// committed aren't in it, and nor is anything if `dir` isn't in a repository.
-pub fn commit_times(dir: str) -> Map<str, i64> needs { std.sys.Process } {
-    let times = parse_log(git(dir, ["log", "--format=%x01%ct", "--name-only", "--relative", "--no-renames", "--no-show-signature", "--", "."]))
+/// The time of the last commit to each file in `dir`, in seconds, or only to the one at `path` if it isn't
+/// `.`. Files with changes that aren't committed aren't in it, and nor is anything if `dir` isn't in a
+/// repository.
+pub fn commit_times(dir: str, path: str) -> Map<str, i64> needs { std.sys.Process } {
+    let times = parse_log(git(dir, ["log", "--format=%x01%ct", "--name-only", "--relative", "--no-renames", "--no-show-signature", "--", path.clone()]))
     if times.len() == 0 { return times }
-    for line in git(dir, ["diff", "--name-only", "--relative", "HEAD", "--", "."]).lines() { times.remove("/$line") }
+    for line in git(dir, ["diff", "--name-only", "--relative", "HEAD", "--", path.clone()]).lines() { times.remove("/$line") }
     times
 }

@@ -4,6 +4,7 @@
     blood build docfuse.main -o ./docfuse && python3 test/e2e.py
 """
 import datetime, json, os, re, shutil, socket, subprocess, sys, tempfile, time, tomllib, urllib.error, urllib.request
+import email.utils, xml.etree.ElementTree
 
 EXE = ".exe" if sys.platform == "win32" else ""
 BIN = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "docfuse").removesuffix(EXE) + EXE
@@ -271,6 +272,95 @@ def test_dates(tmp):
     check("or if it has changed since", got == ["20 November 2021", today(), today()], got)
 
 
+def test_changelog(tmp):
+    root, _ = site(tmp, "log")
+    conf = read(root, "docfuse.toml")
+    run(root, "build")
+    check("no changelog, no page or feed", not any("changelog" in read(root, "site/" + p) for p in ["index.html", "sitemap.xml"]) and not os.path.exists(os.path.join(root, "site/changelog.html")))
+    on = "changelog = 'CHANGELOG.md'\nedit_url = 'https://github.com/u/r/edit/main/docs'\n" + conf
+    write(root, "docfuse.toml", on)
+    code, _, err = run(root, "build")
+    check("a missing changelog is an error", code == 1 and "docfuse.toml" in err and "CHANGELOG.md" in err and "exist" in err, err)
+    log = """# Changelog
+
+All changes. See [1.2.0](#120---2026-01-31).
+
+## [Unreleased]
+
+### Added
+
+- Soon
+
+## [1.2.0] - 2026-01-31
+
+### Added
+
+- `a < b` & "c" \x1b [start](docs/02-guide/01-start.md#go) [picture](docs/img/a%20b.png) [gone](docs/gone.md) [license](LICENSE) ![shot](shots/a.png) [up](#110-2025-12-01)
+
+### Fixed
+
+> ## Quoted
+
+## [1.1.0](https://github.com/u/r/compare/v1.0.0...v1.1.0) (2025-12-01)
+
+### Added
+
+- Text
+
+## 1.0.0
+
+First
+
+[1.2.0]: https://github.com/u/r/compare/v1.1.0...v1.2.0
+"""
+    write(root, "CHANGELOG.md", log.replace("\n", "\r\n"))
+    write(root, "docs/02-guide/01-start.md", "---\ntitle: Start\n---\n\n## Go\n\n[New](../../CHANGELOG.md#1-2-0) [Feed](../changelog.xml)\n")
+    code, _, err = run(root, "build")
+    check("the changelog builds", code == 0 and err == "", err)
+    page = read(root, "site/changelog.html")
+    start = read(root, "site/guide/start.html")
+    toc = page[page.find('<nav class="toc"'):]
+    check("the contents list its releases", re.findall(r'<a href="#([^"]+)">([^<]+)</a>', toc) == [("unreleased", "Unreleased"), ("1-2-0", "1.2.0 - 2026-01-31"), ("quoted", "Quoted"), ("1-1-0", "1.1.0 (2025-12-01)"), ("1-0-0", "1.0.0")], toc)
+    ids = re.findall(r' id="([^"]+)"', page[page.find("<main"):page.find("</main>")])
+    check("each heading has its own id", len(ids) == len(set(ids)) and {"1-2-0-added", "1-1-0-added"} <= set(ids), ids)
+    for want in ['<a href="/base/guide/start.html#go">start</a>', '<a href="/base/img/a%20b.png">picture</a>', '<a href="https://github.com/u/r/blob/main/docs/gone.md">gone</a>', '<a href="https://github.com/u/r/blob/main/LICENSE">license</a>', '<img src="https://github.com/u/r/raw/main/shots/a.png" alt="shot" />', '<a href="#1-1-0">up</a>', 'href="https://github.com/u/r/edit/main/CHANGELOG.md">Edit this page</a>', 'type="application/rss+xml">RSS feed</a>']:
+        check(f"the changelog has {want}", want in page, page)
+    check("pages can link to it", '<a href="/base/changelog.html#1-2-0">New</a>' in start, start)
+    check("it's in the sidebar, after the sections", start.find("<h2>Guide</h2>") < start.find('<li><a href="/base/changelog.html">Changelog</a></li>') < start.find("</nav>"), start)
+    check("but isn't a page to read next", 'rel="next"' not in read(root, "site/the/end.html") and 'rel="prev"' not in page)
+    check("every page has the feed", all('<link rel="alternate" type="application/rss+xml" title="Fish &amp; Chips changelog" href="/base/changelog.xml" />' in p for p in [page, start]) and "RSS feed" not in start)
+    check("search has one entry for each release", [e["heading"] for e in json.loads(read(root, "site/search.json")) if "changelog" in e["href"]] == ["", "Unreleased", "1.2.0 - 2026-01-31", "Quoted", "1.1.0 (2025-12-01)", "1.0.0"])
+    check("it's published as Markdown", "[start](https://example.com/base/guide/start.md#go)" in read(root, "site/changelog.md"), read(root, "site/changelog.md"))
+    check("it's in the sitemap", "https://example.com/base/changelog.html" in read(root, "site/sitemap.xml"))
+    feed = xml.etree.ElementTree.fromstring(read(root, "site/changelog.xml"))
+    items = feed.findall("channel/item")
+    check("the feed is RSS", feed.tag == "rss" and feed.get("version") == "2.0" and feed.findtext("channel/title") == "Fish & Chips changelog" and feed.findtext("channel/link") == "https://example.com/base/changelog.html" and feed.findtext("channel/description"))
+    check("it has each release", [(i.findtext("title"), i.findtext("link"), i.findtext("guid")) for i in items] == [(v, *[f"https://example.com/base/changelog.html#{v.replace('.', '-')}"] * 2) for v in ["1.2.0", "1.1.0", "1.0.0"]], items)
+    dates = [i.findtext("pubDate") for i in items]
+    check("with its date", dates == ["Sat, 31 Jan 2026 00:00:00 +0000", "Mon, 01 Dec 2025 00:00:00 +0000", None] and email.utils.parsedate_to_datetime(dates[0]).date() == datetime.date(2026, 1, 31), dates)
+    text = items[0].findtext("description")
+    links = re.findall(r'(?:href|src)="([^"]+)"', text)
+    check("and its changes, with full links", "<code>a &lt; b</code> &amp; &quot;c&quot;" in text and "Quoted</h2>\n</blockquote>" in text and "1.1.0 (" not in text and len(links) == 6 and all(x.startswith("https://") for x in links) and "https://example.com/base/changelog.html#1-1-0" in links, text)
+    write(root, "docfuse.toml", on.replace("main/docs", "main/pages"))
+    run(root, "build")
+    page = read(root, "site/changelog.html")
+    check("links that can't be worked out are text", "gone</a> license shot <a" in page and "edit-link" not in page and "edit-link" in read(root, "site/index.html"), page)
+    write(root, "docfuse.toml", on.replace("url = 'https://example.com/base'", "url = ''"))
+    write(root, "docs/02-guide/01-start.md", "---\ntitle: Start\n---\n")
+    code, _, err = run(root, "build")
+    check("without a url there's no feed", code == 0 and "changelog.xml" not in tree(os.path.join(root, "site")) and "rss" not in read(root, "site/changelog.html"), err)
+    write(root, "docfuse.toml", on)
+    for path, text in {"docs/changelog.md": "---\ntitle: Mine\n---\n", "docs/changelog.html": "mine", "docs/changelog.xml": "mine", "docs/old.md": "---\ntitle: Old\nredirect_from: changelog\n---\n"}.items():
+        write(root, path, text)
+        code, _, err = run(root, "build")
+        check(f"{path} can't take its place", code == 1 and "/changelog." in err and "CHANGELOG.md" in err, err)
+        os.remove(os.path.join(root, path))
+    write(root, "docs/changes.md", "## 1.0.0\n\n[Home](01-index.md)\n")
+    write(root, "docfuse.toml", on.replace("CHANGELOG.md", "docs/changes.md"))
+    code, _, err = run(root, "build")
+    check("it can be in the docs folder", code == 0 and '<a href="/base/index.html">Home</a>' in read(root, "site/changelog.html") and "changes.html" not in tree(os.path.join(root, "site")), err)
+
+
 def test_mistakes(tmp):
     root, _ = site(tmp, "bad")
     run(root, "build")
@@ -379,6 +469,11 @@ def test_server(tmp):
         conf = read(root, "docfuse.toml")
         write(root, "docfuse.toml", "banner = 'Hello there'\n" + conf)
         check("a change to the config rebuilds", until(lambda: b"Hello there" in get(port, "/base/")[2]))
+        write(root, "CHANGELOG.md", "## 1.0.0\n\nOne\n")
+        write(root, "docfuse.toml", "changelog = 'CHANGELOG.md'\nbanner = 'Hello there'\n" + conf)
+        check("the config can add a changelog", until(lambda: b"One" in get(port, "/base/changelog")[2]))
+        write(root, "CHANGELOG.md", "## 1.1.0\n\nTwo\n")
+        check("a change to the changelog rebuilds", until(lambda: b"Two" in get(port, "/base/changelog")[2]))
         write(root, "docfuse.toml", "name = ")
         check("a mistake in it is reported", until(lambda: "docfuse.toml: line 1" in open(log.name).read()), open(log.name).read())
         write(root, "docs/01-index.md", "---\ntitle: Home\n---\n\nStill here\n")
@@ -407,7 +502,7 @@ def test_own_llms_txt(tmp):
 if __name__ == "__main__":
     tmp = os.path.realpath(tempfile.mkdtemp())
     try:
-        for test in [test_build, test_dates, test_mistakes, test_init, test_schema, test_own_llms_txt, test_server]:
+        for test in [test_build, test_dates, test_changelog, test_mistakes, test_init, test_schema, test_own_llms_txt, test_server]:
             test(tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

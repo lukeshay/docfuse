@@ -6,6 +6,8 @@ const SECTION_NAME: str = "section.toml"
 pub struct Folders {
     pub src: str
     pub out: str
+    /// The changelog's file, or nothing.
+    pub changelog: str = ""
 }
 
 /// Where to read and write. A build deletes `out` first, so this refuses one that holds anything else.
@@ -13,7 +15,9 @@ pub fn folders(cwd: str, conf: Config) -> Folders fails { Error } {
     let src = join_path(cwd, conf.src)
     let out = join_path(cwd, conf.out)
     if within(out, cwd) || within(out, src) { fail err("$CONFIG_NAME: out can't contain the project or src, because each build empties it") }
-    Folders { src, out }
+    let changelog: str = if conf.changelog.is_empty() { "" } else { join_path(cwd, conf.changelog) }
+    if !changelog.is_empty() && within(out, changelog) { fail err("$CONFIG_NAME: the changelog can't be in out, because each build empties it") }
+    Folders { src, out, changelog }
 }
 
 pub struct Built {
@@ -25,7 +29,7 @@ pub struct Built {
     pub drafts: Vec<str> = []
 }
 
-priv fn is_digit(c: u8) -> bool { c >= '0' && c <= '9' }
+pub fn is_digit(c: u8) -> bool { c >= '0' && c <= '9' }
 
 /// Drops each `01-` that starts a file or folder name.
 pub fn drop_order(path: str) -> str {
@@ -114,6 +118,32 @@ priv fn read_page(conf: Config, src: str, path: str, rel: str, times: Map<str, i
     }
 }
 
+/// The changelog as a page. It has no front matter, and nothing else in it stops a build.
+priv fn read_changelog(conf: Config, at: Folders) -> Page needs { std.sys.Fs, std.sys.Clock, std.sys.Process } fails { Error } {
+    let path = at.changelog
+    let source = try { std.sys.Fs.read_text(path)? } catch {
+        std.sys.IoError { kind, .. } => fail err("$CONFIG_NAME: cannot read the changelog, $path: ${why(kind)}"),
+        std.Malformed { .. } => fail err("$path is not UTF-8"),
+    }
+    let text: str = if source.starts_with("\u{feff}") { source[3..].clone() } else { source.clone() }
+    let changed = (std.sys.Fs.stat(path) ?? fail err("cannot read $path")).modified
+    let name = file_name(path)
+    if commit_times(parent_folder(path), name).lookup("/$name") is .Some(seconds) { changed = std.time.Timestamp { ns: seconds * 1_000_000_000 } }
+    Page {
+        title: "Changelog",
+        description: conf.description.clone(),
+        section: "",
+        href: CHANGELOG.clone(),
+        html: changelog_html(text.replace("\r\n", "\n")),
+        markdown: text,
+        image: try { find_image(at.src, conf.image)? } catch { Error { msg } => fail err("$CONFIG_NAME: $msg") },
+        modified: local_time(changed),
+        source: "/$name",
+        changelog: true,
+        edit_url: repository_address(conf.edit_url, at.src, below(at.src, path)),
+    }
+}
+
 /// Reads all of `src` before anything is deleted, so a mistake in a page leaves the last build alone.
 priv fn read_site(conf: Config, at: Folders, drafts: bool) -> Built needs { std.sys.Fs, std.sys.Clock, std.sys.Process } fails { Error } {
     let built = Built { pages: [], files: [] }
@@ -126,9 +156,9 @@ priv fn read_site(conf: Config, at: Folders, drafts: bool) -> Built needs { std.
     let entries = try { std.fs_ops.walk_dir(at.src)? } catch {
         std.sys.IoError { kind, .. } => fail err("cannot read ${at.src}: ${why(kind)}"),
     }
-    let times = commit_times(at.src)
+    let times = commit_times(at.src, ".")
     for entry in entries {
-        if entry.is_dir || within(at.out, entry.path) { continue }
+        if entry.is_dir || within(at.out, entry.path) || entry.path == at.changelog { continue }
         let rel = below(at.src, entry.path)
         if file_name(rel) == SECTION_NAME {
             let folder = std.path.parent(rel) ?? "/"
@@ -144,6 +174,15 @@ priv fn read_site(conf: Config, at: Folders, drafts: bool) -> Built needs { std.
         if seen.get_view(page.href) is .Some(other) { fail err("$other and $rel both make ${page.href}") }
         seen.insert(page.href.clone(), rel)
         if page.href == NOT_FOUND { built.not_found = .Some(page) } else { built.pages.push(page) }
+    }
+    if !conf.changelog.is_empty() {
+        if seen.get_view(CHANGELOG) is .Some(other) { fail err("$other and ${conf.changelog} both make $CHANGELOG") }
+        seen.insert(CHANGELOG.clone(), conf.changelog.clone())
+        if conf.has_feed() {
+            if seen.get_view(FEED) is .Some(other) { fail err("$other and ${conf.changelog} both make $FEED") }
+            seen.insert(FEED.clone(), conf.changelog.clone())
+        }
+        for rel in built.files { if seen.get_view(rel) is .Some(other) && other == conf.changelog { fail err("$rel is in the docs folder, but ${conf.changelog} makes it too") } }
     }
     for rel in built.files { if seen.get_view(rel).is_none() { seen.insert(rel.clone(), rel.clone()) } }
     let all: Vec<Page> = built.pages.clone()
@@ -170,6 +209,7 @@ priv fn read_site(conf: Config, at: Folders, drafts: bool) -> Built needs { std.
     let sorted: Vec<Page> = []
     for source in in_order(sources, orders) { if places.lookup(source) is .Some(i) { sorted.push(built.pages[i].clone()) } }
     built.pages = by_section(sorted)
+    if !conf.changelog.is_empty() { built.pages.push(read_changelog(conf, at)?) }
     built
 }
 
@@ -199,11 +239,21 @@ pub fn build(cwd: str, conf: Config, verbose: bool, drafts: bool) needs { std.sy
     let logos: Vec<str> = []
     for logo in [conf.logo.clone(), conf.logo_dark.clone()] { logos.push(try { find_image(at.src, logo)? } catch { Error { msg } => fail err("$CONFIG_NAME: $msg") }) }
     let links = Map.new<str, str>()
-    for p in built.pages { links.insert(p.source.clone(), p.href.clone()) }
-    let site = Site { name: conf.name.clone(), url: conf.url.clone(), base: conf.base_path(), twitter: conf.twitter.clone(), social: conf.social.clone(), custom_css: built.files.contains(CUSTOM_CSS), collapse_sections: conf.collapse_sections, files: built.files.clone(), edit_url: conf.edit_url.clone(), head: conf.head.clone(), logo: logos[0].clone(), logo_dark: logos[1].clone() }
+    // The same for the changelog's own links: by path from its folder, and by full path with the other files.
+    let own_links = Map.new<str, str>()
+    let own_files = Map.new<str, str>()
+    for p in built.pages {
+        let path: str = if p.changelog { at.changelog.clone() } else { file_in(at.src, p.source) }
+        links.insert(if p.changelog { below(at.src, path) } else { p.source.clone() }, p.href.clone())
+        if at.changelog.is_empty() { continue }
+        own_links.insert(below(parent_folder(at.changelog), path), p.href.clone())
+        own_files.insert(path, p.href.clone())
+    }
+    if !at.changelog.is_empty() { for rel in built.files { own_files.insert(file_in(at.src, rel), rel.clone()) } }
+    let site = Site { name: conf.name.clone(), url: conf.url.clone(), base: conf.base_path(), twitter: conf.twitter.clone(), social: conf.social.clone(), custom_css: built.files.contains(CUSTOM_CSS), collapse_sections: conf.collapse_sections, files: built.files.clone(), edit_url: conf.edit_url.clone(), head: conf.head.clone(), logo: logos[0].clone(), logo_dark: logos[1].clone(), feed: conf.has_feed() }
     site.banner = link_from_root(site, markdown(conf.banner), links)
     site.links = link_from_root(site, nav_links(conf.links), links)
-    for i in 0..built.pages.len() { built.pages[i].html = link_pages(site, built.pages[i], links) }
+    for i in 0..built.pages.len() { built.pages[i].html = if built.pages[i].changelog { link_changelog(site, built.pages[i].html, at, own_files) } else { link_pages(site, built.pages[i], links) } }
     if built.not_found is .Some(found) {
         let page = found.clone()
         page.html = link_pages(site, page, links)
@@ -217,6 +267,7 @@ pub fn build(cwd: str, conf: Config, verbose: bool, drafts: bool) needs { std.sy
             all.push(Page { title: "", description: "", section: "", href: name.clone(), html: "${site.banner}${site.links}", modified: local_time(std.sys.Clock.wall()), source: name.clone() })
         }
         let places: Vec<str> = built.files.clone()
+        if site.feed { places.push(FEED.clone()) }
         for p in all { for old in p.redirects { places.push(old.clone()) } }
         let broken = broken_links(site, all, places)
         if !broken.is_empty() {
@@ -248,7 +299,8 @@ pub fn build(cwd: str, conf: Config, verbose: bool, drafts: bool) needs { std.sy
         let href: str = built.pages[i].href.clone()
         if verbose { std.sys.Stdio.eprintln("page $href") }
         save(file_in(at.out, href), render(site, built.pages, built.pages[i]))?
-        save(file_in(at.out, markdown_address(href)), published_markdown(site, built.pages[i], links))?
+        save(file_in(at.out, markdown_address(href)), published_markdown(site, built.pages[i], if built.pages[i].changelog { own_links.clone() } else { links.clone() }))?
+        if site.feed && built.pages[i].changelog { save(file_in(at.out, FEED), changelog_feed(site, built.pages[i].html))? }
         for old in built.pages[i].redirects { save(file_in(at.out, old), redirect_page(site, built.pages[i]))? }
     }
     if built.not_found is .Some(page) {

@@ -25,6 +25,7 @@ test "a build can't empty the project" {
     let ok = folders("/p", Config { name: "n" })?
     assert ok.src == "/p/docs" && ok.out == "/p/dist"
     for out in [".", "..", "/", "docs", "./docs/", "docs/..", "/p"] { assert (try folders("/p", Config { name: "n", out: out.clone() })).is_err() }
+    for log in ["dist/a.md", "dist"] { assert (try folders("/p", Config { name: "n", changelog: log.clone() })).is_err() }
     for out in ["../site", "docs/out", "docs2", "/p2"] { assert (try folders("/p", Config { name: "n", out: out.clone() })).is_ok() }
 }
 
@@ -269,9 +270,10 @@ test "links to Markdown files go to their pages" {
     let hrefs = Map.new<str, str>()
     hrefs.insert("/01-index.md", "/index.html")
     hrefs.insert("/02-a/01-b c.md", "/a/b c.html")
+    hrefs.insert("/../CHANGES.md", "/changelog.html")
     let cases: Vec<(str, str)> = [
         ("01-b%20c.md", "/b/a/b%20c.html"), ("../01-index.md#x", "/b/index.html#x"), ("./../02-a/01-b%20c.md?y=1&amp;z#x", "/b/a/b%20c.html?y=1&amp;z#x"), ("/01-index.md", "/b/index.html"),
-        ("../../01-index.md", "../../01-index.md"), ("nope.md", "nope.md"), ("https://a.com/01-index.md", "https://a.com/01-index.md"), ("//a.com/01-index.md", "//a.com/01-index.md"), ("#01-index.md", "#01-index.md"), ("x.html", "x.html"),
+        ("../../CHANGES.md#1", "/b/changelog.html#1"), ("../../01-index.md", "../../01-index.md"), ("nope.md", "nope.md"), ("https://a.com/01-index.md", "https://a.com/01-index.md"), ("//a.com/01-index.md", "//a.com/01-index.md"), ("#01-index.md", "#01-index.md"), ("x.html", "x.html"),
     ]
     for c in cases {
         let page = Page { title: "", description: "", section: "", href: "/a/d.html", html: "<p><abbr href=\"/01-index.md\"><a title=\"t\" href=\"${c.0}\">x</a>", modified: std.time.utc(std.time.Timestamp { ns: 0 }), source: "/02-a/02-d.md" }
@@ -305,6 +307,35 @@ test "pages are published as Markdown" {
     let local = Site { name: "n", url: "", base: "", twitter: "" }
     p.markdown = "[x](01-b.md)"
     assert published_markdown(local, p, hrefs) == "# T\n\n[x](/a/b%20c.md)\n"
+}
+
+test "release headings are read" {
+    let cases: Vec<(str, str, str)> = [
+        ("[1.2.0] - 2026-01-31", "1.2.0", "2026-01-31"), ("1.2.0 (2026-01-31)", "1.2.0", "2026-01-31"), ("v1.2.0-rc.1", "v1.2.0-rc.1", ""), ("Version 2.0", "2.0", ""), ("[0.1.0] - 2026-02-30 [YANKED]", "0.1.0", ""),
+        ("2026-01-31", "2026-01-31", "2026-01-31"), ("[Unreleased]", "Unreleased", ""),
+    ]
+    for c in cases {
+        let r = read_release(c.0).get()?
+        assert r.name == c.1 && (if r.date is .Some(d) { std.time.format_date(d) } else { "" }) == c.2
+    }
+    for plain in ["", "Changelog", "Notes for 1.2.0", "1. Setup", "10 things", "v", "Version", "[]"] { assert read_release(plain).is_none() }
+}
+
+test "a changelog's headings have steady ids" {
+    let html = changelog_html("# Log\n\n[a](#120---2026-01-31) [b](#fixes-1) [c](#x)\n\n## [1.2.0] - 2026-01-31\n\n### Fixes\n\n### Fixes\n\n> ## 3.0.0\n\n## [v1.1.0](https://a.com)\n\n### `Fixes`\n\n## 1.1.0\n\n## Notes\n\n### More\n")
+    let ids: Vec<str> = []
+    for part in html.split(" id=\"") { if !part.starts_with("<") { ids.push(part[0..part.find("\"") ?? 0].clone()) } }
+    assert std.text.join(ids, " ") == "log 1-2-0 1-2-0-fixes 1-2-0-fixes-1 300 1-1-0 1-1-0-fixes 1-1-0-1 notes more"
+    assert html.contains("<a href=\"#1-2-0\">a</a> <a href=\"#1-2-0-fixes-1\">b</a> <a href=\"#x\">c</a>") && html.contains(">1.2.0 - 2026-01-31</h2>")
+    assert changelog_html("# 1.0.0\n\nx") == "<h1>Changelog</h1>\n<h2 id=\"1-0-0\">1.0.0</h2>\n<p>x</p>\n"
+}
+
+test "files outside the docs folder have an address" {
+    let cases: Vec<(str, str, str)> = [
+        ("https://a.com/edit/main/docs", "/../a b.md", "https://a.com/edit/main/a%20b.md"), ("https://a.com/edit/main/web/docs/", "/../../c/x.md", "https://a.com/edit/main/c/x.md"), ("https://a.com/edit/main/other", "/x.md", "https://a.com/edit/main/other/x.md"),
+        ("https://a.com/edit/main/other", "/../x.md", ""), ("https://a.com/edit/main/docs", "/../../x.md", ""), ("", "/x.md", ""), ("https://a.com/docs", "/..", ""),
+    ]
+    for c in cases { assert repository_address(c.0, "/p/web/docs", c.1) == c.2 }
 }
 
 test "links that go nowhere are found" {
