@@ -22,7 +22,8 @@ priv fn is_inline(tag: str) -> bool {
 }
 
 /// The text of some HTML, on one line.
-pub fn plain_text(html: str) -> str {
+pub fn plain_text(source: str) -> str {
+    let html = without_note_links(source)
     let out = ""
     let at: u64 = 0
     loop {
@@ -49,22 +50,28 @@ priv fn next_heading(html: str, from: u64) -> u64 {
 pub fn search_entries(site: Site, page: Page) -> Vec<Entry> {
     let href = ""
     std.enc.push_percent(mut href, "${site.base}${page.href}", .Path)
-    let at = next_heading(page.html, 0)
-    let out: Vec<Entry> = [Entry { page: page.title.clone(), section: page.section.clone(), heading: "", href: href.clone(), description: page.summary.clone(), text: plain_text(page.html[0..at].clone()) }]
-    while at < page.html.len() {
-        let next = next_heading(page.html, at + 1)
-        let id_end = page.html.find_from("\"", at + 8) ?? break
-        let end = page.html.find_from("</h", id_end) ?? break
+    // Footnotes are at the end, whatever heading they're from.
+    let notes = page.html.find("<section class=\"footnotes\">") ?? page.html.len()
+    let html: str = page.html[0..notes].clone()
+    let at = next_heading(html, 0)
+    let out: Vec<Entry> = [Entry { page: page.title.clone(), section: page.section.clone(), heading: "", href: href.clone(), description: page.summary.clone(), text: plain_text(html[0..at].clone()) }]
+    while at < html.len() {
+        let next = next_heading(html, at + 1)
+        let id_end = html.find_from("\"", at + 8) ?? break
+        let end = html.find_from("</h", id_end) ?? break
         if end > next { at = next; continue }
         out.push(Entry {
             page: page.title.clone(),
             section: page.section.clone(),
-            heading: plain_text(page.html[at..end].clone()),
-            href: "$href#${page.html[at + 8..id_end]}",
+            heading: plain_text(html[at..end].clone()),
+            href: "$href#${html[at + 8..id_end]}",
             description: "",
-            text: plain_text(page.html[end..next].clone()),
+            text: plain_text(html[end..next].clone()),
         })
         at = next
+    }
+    if notes < page.html.len() {
+        out.push(Entry { page: page.title.clone(), section: page.section.clone(), heading: "Footnotes", href: "$href#$NOTES_ID", description: "", text: plain_text(page.html[page.html.find_from("<ol>", notes) ?? notes..].clone()) })
     }
     out
 }

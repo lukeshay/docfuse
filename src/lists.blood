@@ -60,7 +60,7 @@ priv fn file_tree(html: str) -> str {
         let end = if full { inside } else { next }
         let (name, note) = split_name(list[at..end].trim())
         let comment = if note.is_empty() { "" } else { " <span class=\"tree-note\">$note</span>" }
-        let folder = full || name.ends_with("/") || name.contains("/</")
+        let folder = full || name.ends_with("/") || name.contains("/</") || name.contains("/<sup")
         let class = if name == "..." || name == "\u{2026}" { "tree-more" } else if folder { "tree-folder" } else { "tree-file" }
         let label = "<span class=\"$class\">$name</span>$comment"
         out.push(if full { "<li><details open><summary>$label</summary>\n" } else { "<li>$label" })

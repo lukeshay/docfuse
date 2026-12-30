@@ -1,0 +1,261 @@
+/// Footnotes, as on GitHub: `[^name]` is a link to the note that `[^name]: ...` gives.
+///
+/// The Markdown package doesn't have them, but it knows what's code and what a note holds. So
+/// `hide_notes` turns each one into something that it reads the right way, with a token in it for what
+/// was written, and `footnotes` changes the HTML that comes out.
+namespace docfuse
+
+/// A token is a number between these, with a character for each octal digit. Unicode sets them all aside
+/// for uses like this. They aren't in headings' ids, which only have letters and digits from ASCII.
+priv const OPEN: str = "\u{fde8}"
+priv const CLOSE: str = "\u{fde9}"
+priv const DIGITS: [str; 8] = ["\u{fde0}", "\u{fde1}", "\u{fde2}", "\u{fde3}", "\u{fde4}", "\u{fde5}", "\u{fde6}", "\u{fde7}"]
+/// Starts a list item that's indented by four spaces, as notes are.
+priv const ITEM: str = "+   "
+
+/// What a token stands for: `[^name]:`, or the `^name` between the brackets of a reference.
+pub struct NoteMark { pub name: str, pub note: bool }
+
+priv fn NoteMark.text(mark: NoteMark) -> str { if mark.note { "[^${mark.name}]:" } else { "^${mark.name}" } }
+
+priv fn token(number: u64) -> str {
+    let digits = ""
+    let left = number
+    loop {
+        digits = "${DIGITS[left % 8]}$digits"
+        left /= 8
+        if left == 0 { break }
+    }
+    "$OPEN$digits$CLOSE"
+}
+
+/// The number of the token at `start`, and where it ends.
+priv fn read_token(html: str, start: u64) -> (u64, u64) {
+    let end = html.find_from(CLOSE, start) ?? return (0, html.len())
+    let number: u64 = 0
+    let at = start + OPEN.len()
+    // The last byte of each character has its digit.
+    while at < end { number = number * 8 + (html.byte(at + 2) % 8).to_u64(); at += CLOSE.len() }
+    (number, end + CLOSE.len())
+}
+
+/// The name in the `[^name]` at `start`, or nothing.
+priv fn name_at(line: str, start: u64) -> str {
+    if !line[start..].starts_with("[^") { return "" }
+    let end = line.find_from("]", start) ?? return ""
+    let name: str = line[start + 2..end].clone()
+    for other in [" ", "\t", "[", "`"] { if name.contains(other) { return "" } }
+    name
+}
+
+/// Where the note that a line defines starts, or its length. Notes can be in lists and quotes.
+priv fn note_start(line: str) -> u64 {
+    let at: u64 = 0
+    while at < line.len() && line.byte(at) != '[' {
+        let c = line.byte(at)
+        if !(c == ' ' || c == '\t' || c == '>' || c == '-' || c == '*' || c == '+' || c == '.' || c == ')' || is_digit(c)) { return line.len() }
+        at += 1
+    }
+    let name = name_at(line, at)
+    if !name.is_empty() && line[at + name.len() + 3..].starts_with(":") { at } else { line.len() }
+}
+
+/// `source` with a list item for each note, and a token in it and in each reference to one.
+pub fn hide_notes(source: str) -> (str, Vec<NoteMark>) {
+    let marks: Vec<NoteMark> = []
+    let names = Set.new<str>()
+    if source.contains("]:") {
+        for line in source.split("\n") {
+            let start = note_start(line)
+            if start < line.len() { names.insert(name_at(line, start).lower()) }
+        }
+    }
+    if names.len() == 0 { return (source.clone(), marks) }
+    let out: Vec<str> = []
+    for line in source.split("\n") {
+        let text = ""
+        let at: u64 = 0
+        let start = note_start(line)
+        if start < line.len() {
+            let name = name_at(line, start)
+            at = start + name.len() + 4
+            text = "${line[0..start]}$ITEM${token(marks.len())}"
+            marks.push(NoteMark { name, note: true })
+        }
+        loop {
+            let open = line.find_from("[^", at) ?? break
+            let slashes = open
+            while slashes > 0 && line.byte(slashes - 1) == '\\' { slashes -= 1 }
+            let name = name_at(line, open)
+            if (open - slashes) % 2 == 1 || !names.contains(name.lower()) { text.push(line[at..open + 2]); at = open + 2; continue }
+            text.push("${line[at..open]}[${token(marks.len())}]")
+            at = open + name.len() + 3
+            marks.push(NoteMark { name, note: false })
+        }
+        text.push(line[at..])
+        out.push(text)
+    }
+    (std.text.join(out, "\n"), marks)
+}
+
+priv struct Notes {
+    marks: Vec<NoteMark>
+    /// The HTML of each note, by its name in lowercase.
+    bodies: Map<str, str>
+    /// The ones used so far, in order, and how often each is.
+    order: Vec<str>
+    uses: Vec<u64>
+}
+
+/// HTML made from what `hide_notes` gave, with links to the notes, and the notes at the end.
+pub fn footnotes(source: str, marks: Vec<NoteMark>) -> str {
+    if marks.is_empty() { return source.clone() }
+    let html = source.clone()
+    let notes = Notes { marks: marks.clone(), bodies: Map.new(), order: [], uses: [] }
+    // Backwards, so that a note in another is taken out before it, and the first with a name is kept.
+    let left = marks.len()
+    while left > 0 {
+        left -= 1
+        let hidden = token(left)
+        let encoded = ""
+        std.enc.push_percent(mut encoded, hidden, .Path)
+        if html.contains(encoded) { html = html.replace(encoded, hidden) }
+        if marks[left].note { html = take_note(html, hidden, marks[left].name.lower(), mut notes.bodies) }
+    }
+    let out = place(mut notes, html)
+    let items: Vec<str> = []
+    // Notes can use others, which adds to the list.
+    while items.len() < notes.order.len() {
+        let body = notes.bodies.lookup(notes.order[items.len()]) ?? ""
+        items.push(place(mut notes, body))
+    }
+    if items.is_empty() { return out }
+    // Its class comes first so that this isn't taken for one of the page's own headings.
+    out = "${out.trim()}\n<section class=\"footnotes\">\n<h2 class=\"visually-hidden\" id=\"$NOTES_ID\">Footnotes</h2>\n<ol>\n"
+    for i in 0..items.len() { out.push("<li id=\"fn:${i + 1}\">${with_links_back(items[i], i + 1, notes.uses[i])}</li>\n") }
+    "$out</ol>\n</section>\n"
+}
+
+/// Headings' ids have no colons, so none are the same as these.
+pub const NOTES_ID: str = "fn:notes"
+
+/// Takes the list item that starts with the token `hidden` out of `html`, and adds what's in it to `bodies`.
+priv fn take_note(html: str, hidden: str, name: str, mut bodies: Map<str, str>) -> str {
+    for open in ["<li>", "<li>\n<p>"] {
+        let start = html.find("$open$hidden") ?? continue
+        let end = start
+        let depth: u64 = 0
+        let at = start
+        loop {
+            let close = html.find_from("</li>", at) ?? return html.clone()
+            let next = html.find_from("<li", at) ?? html.len()
+            if next < close { depth += 1; at = next + 1; continue }
+            depth -= 1
+            at = close + 1
+            if depth == 0 { end = close; break }
+        }
+        let text: str = html[start + open.len() + hidden.len()..end].trim()
+        // Nothing on its first line.
+        if open != "<li>" { text = if text.starts_with("</p>") { text[4..].trim() } else { "<p>$text" } }
+        bodies.insert(name.clone(), text)
+        let before = html[0..start]
+        let after = html[end + "</li>".len()..]
+        if after.starts_with("\n") { after = after[1..] }
+        if before.ends_with("<ul>\n") && after.starts_with("</ul>\n") {
+            before = before[0..before.len() - "<ul>\n".len()]
+            after = after["</ul>\n".len()..]
+        }
+        return "$before$after"
+    }
+    html.clone()
+}
+
+/// Where what starts with the tag at `start` ends: the tag, or all of an element that keeps what was
+/// written. That's code, and links, which can't have others in them.
+priv fn kept_end(html: str, start: u64) -> u64 {
+    if html[start..].starts_with("<!--") { return (html.find_from("-->", start) ?? return html.len()) + 3 }
+    let end = tag_end(html, start)
+    if end == 0 { return html.len() }
+    if html[start..end].ends_with("/>") { return end }
+    for name in ["a", "code", "pre", "script", "style", "textarea"] {
+        if !html[start..].starts_with("<$name") { continue }
+        let c = html.byte(start + 1 + name.len())
+        if c == '>' || c == ' ' || c == '\n' { return (html.find_from("</$name>", end) ?? return end) + name.len() + 3 }
+    }
+    end
+}
+
+/// Changes each token in `html` to a link to its note, or back to what was written.
+priv fn place(mut notes: Notes, html: str) -> str {
+    let out = ""
+    let at: u64 = 0
+    while at < html.len() {
+        let tag = html.find_from("<", at) ?? html.len()
+        out.push(place_text(mut notes, html[at..tag].clone(), true))
+        if tag == html.len() { break }
+        at = kept_end(html, tag)
+        out.push(place_text(mut notes, html[tag..at].clone(), false))
+    }
+    out
+}
+
+priv fn place_text(mut notes: Notes, text: str, links: bool) -> str {
+    let out = ""
+    let at: u64 = 0
+    loop {
+        let start = text.find_from(OPEN, at) ?? break
+        let (number, end) = read_token(text, start)
+        if number >= notes.marks.len() { break }
+        let mark = notes.marks[number].clone()
+        let before = text[at..start]
+        at = end
+        // A line that looked like a note, but was part of something else.
+        if mark.note && before.ends_with(ITEM) { before = before[0..before.len() - ITEM.len()] }
+        let whole = mark.note || (before.ends_with("[") && text[end..].starts_with("]"))
+        if links && whole && notes.bodies.contains(mark.name.lower()) {
+            if !mark.note { before = before[0..before.len() - 1]; at += 1 }
+            out.push("$before${link_to(mut notes, mark.name.lower())}${if mark.note { ":" } else { "" }}")
+        } else {
+            out.push("$before${escape(mark.text())}")
+        }
+    }
+    out.push(text[at..])
+    out
+}
+
+priv fn link_to(mut notes: Notes, name: str) -> str {
+    let i: u64 = 0
+    while i < notes.order.len() && notes.order[i] != name { i += 1 }
+    if i == notes.order.len() { notes.order.push(name.clone()); notes.uses.push(0) }
+    notes.uses[i] += 1
+    "<sup class=\"footnote-ref\"><a href=\"#fn:${i + 1}\" id=\"${use_id(i + 1, notes.uses[i])}\" aria-label=\"Footnote ${i + 1}\">${i + 1}</a></sup>"
+}
+
+priv fn use_id(number: u64, use_number: u64) -> str { if use_number == 1 { "fnref:$number" } else { "fnref:$number:$use_number" } }
+
+/// A note with a link at the end to each place that uses it.
+priv fn with_links_back(body: str, number: u64, uses: u64) -> str {
+    let links: Vec<str> = []
+    for i in 1..uses + 1 {
+        let (label, count) = if i == 1 { ("$number", "") } else { ("$number-$i", "<sup>$i</sup>") }
+        // The last character keeps the arrow from being an emoji.
+        links.push("<a class=\"footnote-back\" href=\"#${use_id(number, i)}\" aria-label=\"Back to reference $label\">\u{21a9}\u{fe0e}$count</a>")
+    }
+    let back = std.text.join(links, " ")
+    if body.ends_with("</p>") { return "${body[0..body.len() - 4]} $back</p>" }
+    for end in ["</ul>", "</ol>", "</pre>", "</blockquote>", "</table>", "</div>", "</details>"] { if body.ends_with(end) { return "$body\n<p>$back</p>" } }
+    "$body $back".trim()
+}
+
+/// HTML without the numbers and arrows of footnotes, for reading as text.
+pub fn without_note_links(html: str) -> str {
+    let out = html.clone()
+    for part in [("<sup class=\"footnote-ref\">", "</sup>"), ("<a class=\"footnote-back\"", "</a>")] {
+        loop {
+            let start = out.find(part.0) ?? break
+            let end = out.find_from(part.1, start) ?? break
+            out = "${out[0..start]}${out[end + part.1.len()..]}"
+        }
+    }
+    out
+}

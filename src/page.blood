@@ -179,7 +179,7 @@ pub fn toc(html: str) -> str {
         let open = html.find_from(">", id_end) ?? break
         let end = html.find_from(if sub { "</h3>" } else { "</h2>" }, open) ?? break
         let mark = if sub { " class=\"toc-sub\"" } else { "" }
-        items.push("          <li$mark><a href=\"#${html[start + 8..id_end]}\">${without_tags(html[open + 1..end].clone()).trim()}</a></li>\n")
+        items.push("          <li$mark><a href=\"#${html[start + 8..id_end]}\">${without_tags(without_note_links(html[open + 1..end].clone())).trim()}</a></li>\n")
         at = end
     }
     if items.is_empty() { return "" }

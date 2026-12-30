@@ -25,7 +25,7 @@ pub struct Built {
     pub drafts: Vec<str> = []
 }
 
-priv fn is_digit(c: u8) -> bool { c >= '0' && c <= '9' }
+pub fn is_digit(c: u8) -> bool { c >= '0' && c <= '9' }
 
 /// Drops each `01-` that starts a file or folder name.
 pub fn drop_order(path: str) -> str {

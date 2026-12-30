@@ -258,6 +258,58 @@ test "quotes can be callouts" {
     for plain in ["> [!NOTE] a", "> [!NOPE]\n> a", "> a\n> [!NOTE]", "[!NOTE]", "```\n> [!NOTE]\n```"] { assert !markdown(plain).contains("callout") }
 }
 
+test "footnotes are numbered and listed at the end" {
+    let link = "<sup class=\"footnote-ref\"><a href=\"#fn:1\" id=\"fnref:1\" aria-label=\"Footnote 1\">1</a></sup>"
+    let back = "<a class=\"footnote-back\" href=\"#fnref:1\" aria-label=\"Back to reference 1\">\u{21a9}\u{fe0e}</a>"
+    let list = "<section class=\"footnotes\">\n<h2 class=\"visually-hidden\" id=\"fn:notes\">Footnotes</h2>\n<ol>\n"
+    assert markdown("a[^x]\n\n[^x]: _The_ note\nof b.\n\nc") == "<p>a$link</p>\n<p>c</p>\n$list<li id=\"fn:1\"><em>The</em> note\nof b. $back</li>\n</ol>\n</section>\n"
+    assert markdown("[^x]: a\n\n    b\n\n**c.**[^X]").contains("<p><strong>c.</strong>$link</p>\n$list<li id=\"fn:1\"><p>a</p>\n<p>b $back</p></li>\n</ol>")
+    assert markdown("a[^x]\n\n[^x]:\n\n    ```js\n    let a\n    ```").contains("<li id=\"fn:1\"><pre class=\"codeblock\"><code class=\"language-js\"><span class=\"hl-keyword\">let</span> a\n</code></pre>\n<p>$back</p></li>")
+    // By first use, with a link back for each, and in other notes.
+    assert numbers("a[^b][^a] c[^b]\n\n[^a]: A [^c]\n[^b]: B\n[^c]: C [^b]\n[^d]: D\n[^b]: E") == "fnref:1 fnref:2 fnref:1:2 fn:notes fn:1 fn:2 fnref:3 fn:3 fnref:1:3"
+    let twice = markdown("a[^1] b[^1]\n\n[^1]: c")
+    assert twice.contains("c $back <a class=\"footnote-back\" href=\"#fnref:1:2\" aria-label=\"Back to reference 1-2\">\u{21a9}\u{fe0e}<sup>2</sup></a></li>")
+    // In lists, quotes, tables and components, where notes can be too.
+    for source in ["- a[^x]\n\n  [^x]: N\n\n- b", "> [!NOTE]\n> a[^x]\n>\n> [^x]: N", "> [!TIP]- a[^x]\n> b\n\n[^x]: N", "| a |\n|---|\n| b[^x] |\n\n[^x]: N", "<Steps>\n\n1. a[^x]\n\n   [^x]: N\n\n</Steps>", "<Tabs>\n<TabItem label=\"A\">\n\na[^x]\n\n[^x]: N\n\n</TabItem>\n</Tabs>", "<Card title=\"T\">\n\na![^x]\n\n</Card>\n\n[^x]: N", "<FileTree>\n\n- a/[^x]\n- b\n\n</FileTree>\n\n[^x]: N"] {
+        let out = markdown(source)
+        assert numbers(source) == "fnref:1 fn:notes fn:1" && out.contains(link) && out.contains("\n$list<li id=\"fn:1\">N $back</li>") && !out.contains("[^") && !out.contains("<ul>\n</ul>")
+    }
+    assert markdown("+ a\n\n[^x]: N\n\n+ b[^x]").contains("<p>b$link</p>\n</li>\n</ul>\n$list<li id=\"fn:1\"><p>N $back</p></li>")
+    assert markdown("<FileTree>\n\n- a/[^x]\n\n</FileTree>\n\n[^x]: N").contains("tree-folder")
+}
+
+/// The ids for footnotes in what `source` makes, in order.
+priv fn numbers(source: str) -> str {
+    let found: Vec<str> = []
+    for part in markdown(source).split(" id=\"") { if part.starts_with("fn") { found.push(part[0..part.find("\"") ?? 0].clone()) } }
+    std.text.join(found, " ")
+}
+
+test "only footnotes are changed" {
+    let note = "\n\n[^x]: N"
+    // Without a note, and a note that isn't used.
+    for plain in ["a[^y] b", "a [^y]: b", "\\[^x]"] { assert markdown("$plain$note") == "<p>${plain.replace("\\", "")}</p>\n" }
+    assert markdown("a[^x]") == "<p>a[^x]</p>\n"
+    // Code, attributes and links.
+    assert markdown("`[^x]` `a\\[^x]`$note") == "<p><code>[^x]</code> <code>a\\[^x]</code></p>\n"
+    assert markdown("```text title=\"[^x]\" \"[^x]\"\n> [^x]: a[^x]\n```$note") == "<figure class=\"titled-code\"><figcaption>[^x]</figcaption><pre class=\"codeblock\"><code class=\"language-text\">&gt; <mark class=\"text-mark\">[^x]</mark>: a<mark class=\"text-mark\">[^x]</mark>\n</code></pre></figure>\n"
+    assert markdown("a\n\n    [^x]: b\n\n[^y]").contains("<code>[^x]: b\n</code></pre>\n<p>[^y]</p>")
+    assert markdown("```\n[^x]: b\n```\n\nc[^x]").contains("<p>c[^x]</p>")
+    assert markdown("[a[^x]](b.md) ![c[^x]](d.png) <i title=\"[^x]\">e</i> <!-- [^x] -->$note") == "<p><a href=\"b.md\">a[^x]</a> <img src=\"d.png\" alt=\"c[^x]\" /> <i title=\"[^x]\">e</i> <!-- [^x] --></p>\n"
+    assert markdown("https://a.com/[^x]$note").contains(">https://a.com/[^x]</a>") && !markdown("https://a.com/[^x]$note").contains("%EF")
+    // Part of a paragraph, so not a note.
+    assert markdown("a\n     [^x]: b$note").contains("aria-label=\"Footnote 1\">1</a></sup>: b</p>")
+    // Headings are named without them.
+    let html = markdown("## A b[^x]\n\nc[^x], d\n\n## Footnotes$note")
+    assert html.contains("<h2 id=\"a-b\">") && html.contains("<h2 id=\"footnotes\">")
+    assert toc(html).contains("<li><a href=\"#a-b\">A b</a></li>\n          <li><a href=\"#footnotes\">Footnotes</a></li>\n        </ul>")
+    let p = page("a", "")
+    p.html = html
+    let out = ""
+    for e in search_entries(Site { name: "n", url: "", base: "", twitter: "" }, p) { out.push("${e.heading}|${e.href}|${e.text}\n") }
+    assert out == "|/a.html|\nA b|/a.html#a-b|c, d\nFootnotes|/a.html#footnotes|\nFootnotes|/a.html#fn:notes|N\n"
+}
+
 test "full addresses need a url" {
     let site = Site { name: "n", url: "https://a.com/b/", base: "/b", twitter: "" }
     assert site.address("/c d.png") == "https://a.com/b/c%20d.png"
@@ -299,6 +351,7 @@ test "pages are published as Markdown" {
         ("[x](../02-a/01-b.md \"t\") `[x](01-b.md)` [e](https://e.com/01-b.md)", "# T\n\n[x](https://a.com/b/a/b%20c.md \"t\") `[x](01-b.md)` [e](https://e.com/01-b.md)\n"),
         ("# H\n````md\n```\n[x](01-b.md)\n````\n[r]: 01-b.md", "# H\n````md\n```\n[x](01-b.md)\n````\n[r]: https://a.com/b/a/b%20c.md\n"),
         ("<X href=\"01-b.md#y\" /> [x](01-b.md) `href=\"01-b.md\"`", "# T\n\n<X href=\"https://a.com/b/a/b%20c.md#y\" /> [x](https://a.com/b/a/b%20c.md) `href=\"01-b.md\"`\n"),
+        ("a[^1]\n\n[^1]: See [^2]: [x](01-b.md)", "# T\n\na[^1]\n\n[^1]: See [^2]: [x](https://a.com/b/a/b%20c.md)\n"),
         ("", "# T\n"), ("[x](01-b.md", "# T\n\n[x](https://a.com/b/a/b%20c.md\n"), ("](", "# T\n\n](\n"),
     ]
     for c in cases { p.markdown = c.0.clone(); assert published_markdown(site, p, hrefs) == c.1 }

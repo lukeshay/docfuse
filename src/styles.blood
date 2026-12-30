@@ -58,6 +58,8 @@ pub const STYLES: str = r#"@layer docfuse {
   .skip-link { position: absolute; left: -999px; }
   .skip-link:focus { left: 1rem; top: 1rem; z-index: 2; padding: 0.5rem 1rem; background: var(--background); }
 
+  .content .visually-hidden { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
   .banner { padding: 0.625rem 1.25rem; background: var(--accent); color: var(--background); font-size: 0.9375rem; line-height: 1.5; text-align: center; overflow-wrap: break-word; }
   .banner > * { margin: 0; }
   .banner a { color: inherit; font-weight: 600; }
@@ -333,6 +335,17 @@ pub const STYLES: str = r#"@layer docfuse {
   .hl-removed { color: light-dark(#b3261e, #ff9a92); }
   /* Links in code keep the link color. */
   a [class^="hl-"] { color: inherit; }
+
+  .footnote-ref { font-size: 0.75em; line-height: 0; }
+  .footnote-ref a { padding: 0 0.2em; border-radius: 2px; font-weight: 600; text-decoration: none; }
+  .footnote-ref a:hover { text-decoration: underline; }
+  .footnotes { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line); font-size: 0.875rem; }
+  .footnotes li { border-radius: 2px; }
+  .footnote-back { padding-inline: 0.125rem; font-family: var(--font); text-decoration: none; }
+  .footnote-back sup { font-size: 0.75em; line-height: 0; }
+  /* The note, or the place that uses it, that a link just went to. */
+  :is(.footnotes li, .footnote-ref a):target { --target: color-mix(in srgb, var(--accent) 14%, transparent); background: var(--target); box-shadow: 0 0 0 0.25rem var(--target); }
+  @media print { .footnote-back { display: none; } }
 
   .content table { display: block; width: max-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: 0.9375rem; }
   .content :is(th, td) { padding: 0.5rem 1.5rem 0.5rem 0; border-bottom: 1px solid var(--line); vertical-align: top; }

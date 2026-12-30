@@ -180,6 +180,30 @@ To let readers open and close one, add a `-` after the kind, or a `+` for it to 
 
 This is how Obsidian writes them. GitHub shows these as ordinary quotes.
 
+To add a footnote, put its name in the text, and write the note on a line of its own:
+
+```markdown
+Docfuse builds plain files,[^files] so any web host will do.[^hosts]
+
+[^files]: HTML, CSS and one small script.
+
+[^hosts]: Such as [GitHub Pages](../02-recipes/02-github-pages.md).
+
+    Indent anything else in the note by four spaces.
+```
+
+Docfuse builds plain files,[^files] so any web host will do.[^hosts]
+
+[^files]: HTML, CSS and one small script.
+
+[^hosts]: Such as [GitHub Pages](../02-recipes/02-github-pages.md).
+
+    Indent anything else in the note by four spaces.
+
+The name can be a number or a word without spaces. Readers see numbers, in the order that the notes are first used. The notes are listed at the end of the page, wherever you write them, and each one has a link back to its place in the text.
+
+If you use a name without writing its note, it's shown as you typed it. A note that isn't used isn't shown.
+
 ## Tabs
 
 To show one of several versions at a time, such as the command for each package manager, use tabs:

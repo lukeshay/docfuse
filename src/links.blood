@@ -103,8 +103,9 @@ pub fn published_markdown(site: Site, page: Page, hrefs: Map<str, str>) -> str {
             continue
         }
         let at: u64 = 0
-        // A link's address is after `](`, or `]: ` if it's defined on a line of its own.
-        let opener = if bare.starts_with("[") && bare.contains("]: ") { "]: " } else { "](" }
+        // A link's address is after `](`, or `]: ` if it's defined on a line of its own. A
+        // footnote is too, but that has text.
+        let opener = if bare.starts_with("[") && !bare.starts_with("[^") && bare.contains("]: ") { "]: " } else { "](" }
         loop {
             // HTML can have links too.
             let html = line.find_from("href=\"", at) ?? line.len()
