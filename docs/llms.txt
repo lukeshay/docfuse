@@ -9,6 +9,7 @@
 - To set the order without numbers, list names in `order`, such as `order = ["setup", "first-steps"]`: in `docfuse.toml` for the top of the docs folder, and in a folder's `section.toml` for what's in it.
 - Link between pages by file, such as `[Setup](02-guides/01-setup.md)`. A link that goes nowhere stops the build.
 - Pages are GitHub's Markdown, with footnotes and callouts, and HTML. `<Tabs>`, `<Steps>`, `<FileTree>`, `<CardGrid>`, `<LinkCard>` and `<Card>` are built in, but pages aren't MDX: there are no imports or other components.
+- Formulas are LaTeX, as on GitHub: `$x^2$` in a sentence, or between `$$` on lines of their own. Write `\$` for a dollar sign that would start one.
 
 The links below go to the Markdown of each page. Its HTML is at the same address with `.html` in place of `.md`.
 

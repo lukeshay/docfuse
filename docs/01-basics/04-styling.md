@@ -97,6 +97,7 @@ These classes are on every page:
 | `.tabs`         | Group of tabs, each with a `.tab`   |
 | `.zoomed`       | Window that shows a picture larger  |
 | `.diagram`      | Diagram                             |
+| `.formula`      | Formula, also `.formula-block` for one on its own |
 | `.copy-button`   | Copy button on a code block         |
 | `.page-links`    | Previous and next links             |
 | `.page-footer`   | Everything below the content        |
