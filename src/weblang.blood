@@ -1,11 +1,12 @@
-/// Colors for CSS, HTML and Markdown, which the `syntax` package doesn't have.
+/// Colors for languages that the `syntax` package doesn't have, or knows less about: here, CSS, HTML and
+/// Markdown.
 namespace docfuse
 
 /// The parts of some code that have a color, in order, each within one line. The rest is between them.
-priv struct Paint { spans: Vec<syntax.Span>, code: str }
+pub struct Paint { pub spans: Vec<syntax.Span>, pub code: str }
 
 /// Colors `start..end`, a line at a time.
-priv fn Paint.add(mut p: Paint, start: u64, end: u64, tone: syntax.Tone) {
+pub fn Paint.add(mut p: Paint, start: u64, end: u64, tone: syntax.Tone) {
     let at = start
     while at < end {
         let stop = std.num.min(p.code.find_from("\n", at) ?? end, end)
@@ -15,42 +16,58 @@ priv fn Paint.add(mut p: Paint, start: u64, end: u64, tone: syntax.Tone) {
 }
 
 /// The name of a language here, or nothing if it isn't one.
-pub fn web_language(name: str) -> str {
+pub fn own_language(name: str) -> str {
     match name {
         "css" | "scss" | "less" => name.clone(),
         "html" | "htm" | "xhtml" | "xml" | "svg" | "vue" | "svelte" => "html",
         "markdown" | "md" | "mdx" => "markdown",
+        "json" | "jsonc" | "json5" | "jsonl" | "ndjson" => "json",
+        "bash" | "sh" | "shell" | "zsh" | "ksh" => "bash",
+        "console" | "shell-session" | "shellsession" => "console",
+        "powershell" | "pwsh" | "ps1" | "psm1" => "powershell",
         _ => "",
     }
 }
 
-/// The colored parts of `code` in a language that `web_language` knows.
-pub fn web_spans(code: str, lang: str) -> Vec<syntax.Span> {
+/// The colored parts of `code` in a language that `own_language` knows.
+pub fn own_spans(code: str, lang: str) -> Vec<syntax.Span> {
     let p = Paint { spans: [], code: code.clone() }
-    match lang {
-        "html" => paint_html(mut p, 0, code.len()),
-        "markdown" => paint_markdown(mut p),
-        _ => paint_css(mut p, 0, code.len(), lang != "css"),
-    }
+    if lang == "markdown" { paint_markdown(mut p) } else { paint_part(mut p, 0, code.len(), lang) }
     p.spans
 }
 
-priv fn is_word(c: u8) -> bool { (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c >= 128 }
-priv fn is_number(c: u8) -> bool { c >= '0' && c <= '9' }
-priv fn is_blank(c: u8) -> bool { c == ' ' || c == '\t' || c == '\n' || c == '\r' }
+/// Colors `start..end` in any language but Markdown.
+priv fn paint_part(mut p: Paint, start: u64, end: u64, lang: str) {
+    match lang {
+        "html" => paint_html(mut p, start, end),
+        "json" => paint_json(mut p, start, end),
+        "bash" => paint_shell(mut p, start, end),
+        "console" => paint_console(mut p, start, end),
+        "powershell" => paint_powershell(mut p, start, end),
+        "css" | "scss" | "less" => paint_css(mut p, start, end, lang != "css"),
+        _ => paint_known(mut p, start, end, lang),
+    }
+}
+
+pub fn is_word(c: u8) -> bool { (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c >= 128 }
+pub fn is_number(c: u8) -> bool { c >= '0' && c <= '9' }
+pub fn is_blank(c: u8) -> bool { c == ' ' || c == '\t' || c == '\n' || c == '\r' }
+
+/// Whether `word` is one of the words in `words`, which have spaces between them.
+pub fn one_of(words: str, word: str) -> bool { !word.is_empty() && " $words ".contains(" $word ") }
 
 /// Whether `text` is at `at`, which can be in the middle of a character.
-priv fn at_text(code: str, at: u64, text: str) -> bool {
+pub fn at_text(code: str, at: u64, text: str) -> bool {
     if at + text.len() > code.len() { return false }
     for i in 0..text.len() { if code.byte(at + i) != text.byte(i) { return false } }
     true
 }
 
 /// Where `text` is from `at`, or `end` if it isn't before that.
-priv fn seek(code: str, text: str, at: u64, end: u64) -> u64 { std.num.min(code.find_from(text, at) ?? end, end) }
+pub fn seek(code: str, text: str, at: u64, end: u64) -> u64 { std.num.min(code.find_from(text, at) ?? end, end) }
 
 /// Past the end of the string that starts at `at`. One without an end stops with its line.
-priv fn string_end(code: str, at: u64, end: u64) -> u64 {
+pub fn string_end(code: str, at: u64, end: u64) -> u64 {
     let quote = code.byte(at)
     let i = at + 1
     while i < end && code.byte(i) != quote && code.byte(i) != '\n' { i += if code.byte(i) == '\\' { 2 } else { 1 } }
@@ -251,9 +268,7 @@ priv fn paint_markdown(mut p: Paint) {
             close = std.num.min(close, end)
             let word: str = line[ticks..].trim().split(" ")[0].clone()
             let lang = lexer_name(word)
-            if web_language(lang) == "html" { paint_html(mut p, inside, close) }
-            else if web_language(lang) == "css" { paint_css(mut p, inside, close, false) }
-            else if web_language(lang).is_empty() && !lang.is_empty() { paint_known(mut p, inside, close, lang) }
+            if !lang.is_empty() && lang != "markdown" { paint_part(mut p, inside, close, lang) }
             p.add(close, after, .Comment)
             at = after + 1
             continue

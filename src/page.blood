@@ -21,6 +21,14 @@ pub const MERMAID: str = "/mermaid.min.js"
 const MERMAID_URL: str = "https://cdn.jsdelivr.net/npm/mermaid@13.0.0/dist/mermaid.min.js"
 const MERMAID_HASH: str = "sha384-TxQHtmX41zT7+Usuq2Lc2q3Scx8O5jnvSSzQp9Gc4i6ikEsihcZ8gi3eLehP3b5F"
 
+/// Draws formulas, as `MERMAID` does diagrams. A site's own copy also needs KaTeX's `fonts` folder beside
+/// these, as its styles look for it there.
+pub const KATEX: str = "/katex/katex.min.js"
+pub const KATEX_CSS: str = "/katex/katex.min.css"
+const KATEX_URL: str = "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min"
+const KATEX_HASH: str = "sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE"
+const KATEX_CSS_HASH: str = "sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG"
+
 pub struct Page {
     pub title: str
     pub description: str
@@ -208,12 +216,29 @@ pub fn mermaid_script(site: Site, page: Page) -> str {
     "    <script defer src=\"$MERMAID_URL\" integrity=\"$MERMAID_HASH\" crossorigin=\"anonymous\"></script>\n"
 }
 
-/// A heading can hold links, which can't go inside another link.
+/// What draws the page's formulas, if it has any. Its styles are for `print`, which it isn't, so that the
+/// page doesn't wait for them. The script turns them on.
+pub fn math_tags(site: Site, page: Page) -> str {
+    let html = "${site.banner}${page.html}"
+    if !html.contains(FORMULA) && !html.contains(FORMULA_BLOCK) && !html.contains("<code class=\"language-math\">") { return "" }
+    let own = site.files.contains(KATEX) && site.files.contains(KATEX_CSS)
+    let css = if own { "\"${site.link(KATEX_CSS)}\"" } else { "\"$KATEX_URL.css\" integrity=\"$KATEX_CSS_HASH\" crossorigin=\"anonymous\"" }
+    let js = if own { "\"${site.link(KATEX)}\"" } else { "\"$KATEX_URL.js\" integrity=\"$KATEX_HASH\" crossorigin=\"anonymous\"" }
+    "    <link rel=\"stylesheet\" class=\"formula-styles\" media=\"print\" href=$css />\n    <script defer src=$js></script>\n"
+}
+
+/// A heading can hold links, which can't go inside another link. Its formulas stay, to be drawn.
 priv fn without_tags(html: str) -> str {
     let out = ""
     let at: u64 = 0
     loop {
         let start = html.find_from("<", at) ?? break
+        if html[start..].starts_with(FORMULA) {
+            let close = html.find_from("</span>", start) ?? break
+            out.push(html[at..close + "</span>".len()])
+            at = close + "</span>".len()
+            continue
+        }
         let end = html.find_from(">", start) ?? break
         out.push(html[at..start])
         at = end + 1
@@ -320,6 +345,7 @@ pub fn render(site: Site, pages: Vec<Page>, page: Page) -> str {
     let card = card(site, page)
     let custom = if site.custom_css { "    <link rel=\"stylesheet\" href=\"${site.link(CUSTOM_CSS)}\" />\n" } else { "" }
     let mermaid = mermaid_script(site, page)
+    let math = math_tags(site, page)
     let icons = ""
     for icon in ICONS { if site.files.contains(icon.0) { icons.push("    <link rel=\"icon\" href=\"${site.link(icon.0)}\" ${icon.1} />\n") } }
     let modified = std.time.format_civil(page.modified, "%e %B %Y").trim()
@@ -340,7 +366,7 @@ $card
     <script>$COLOR_MODE_SCRIPT</script>
 $icons    <link rel="stylesheet" href="${site.link(DEFAULT_CSS)}" />
 $custom${feed_tag(site)}    <script defer src="${site.link(DEFAULT_JS)}"></script>
-$mermaid$head  </head>
+$mermaid$math$head  </head>
   <body>
     <a class="skip-link" href="#content">Skip to content</a>
 $banner    <div class="layout">

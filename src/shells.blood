@@ -1,0 +1,428 @@
+/// Colors for shell scripts and PowerShell: commands, options and variables, besides the usual.
+namespace docfuse
+
+priv fn is_letter(c: u8) -> bool { (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_' }
+
+/// Whether a word in a shell script stops at `c`.
+priv fn ends_word(c: u8) -> bool { is_blank(c) || c == ';' || c == '&' || c == '|' || c == '<' || c == '>' || c == '(' || c == ')' }
+
+priv fn all_digits(text: str) -> bool {
+    for i in 0..text.len() { if !is_number(text.byte(i)) { return false } }
+    !text.is_empty()
+}
+
+/// Commands and what they print, as in a terminal. Only lines with a `$` before them are commands, if any have one.
+pub fn paint_console(mut p: Paint, start: u64, end: u64) {
+    let code = p.code.clone()
+    if !code[start..end].starts_with("$$ ") && !code[start..end].contains("\n$$ ") { paint_shell(mut p, start, end); return }
+    let at = start
+    while at < end {
+        let stop = seek(code, "\n", at, end)
+        // A command can go on over more lines.
+        while stop < end && stop > at && code.byte(stop - 1) == '\\' { stop = seek(code, "\n", stop + 1, end) }
+        if at_text(code, at, "$$ ") { paint_shell(mut p, at, stop) }
+        at = stop + 1
+    }
+}
+
+pub fn paint_shell(mut p: Paint, start: u64, end: u64) { let _ = shell_part(mut p, start, end, ' ', true) }
+
+/// Text that starts at the line after the one with its `<<`.
+priv struct Heredoc { name: str, plain: bool, tabs: bool }
+
+/// Colors commands up to the `close` that ends them, and gives where that is. A space means that nothing
+/// does. Without `commands`, they're only values, as in `a=(b c)`.
+priv fn shell_part(mut p: Paint, start: u64, end: u64, close: u8, commands: bool) -> u64 {
+    let code = p.code.clone()
+    let at = start
+    // Whether the next word is a command.
+    let fresh = commands
+    // Within `[[ ]]`, and before the `)` of a `case`.
+    let checks = false
+    let pattern = false
+    // The keyword that the words after it belong to: `for`, `case` or `function`.
+    let after = ""
+    let heredocs: Vec<Heredoc> = []
+    while at < end {
+        let c = code.byte(at)
+        if c == '\n' {
+            at += 1
+            fresh = commands && !checks
+            for doc in heredocs { at = heredoc_end(mut p, at, end, doc.name.clone(), doc.plain, doc.tabs) }
+            heredocs = []
+            continue
+        }
+        if is_blank(c) { at += 1; continue }
+        if c == '\\' && at + 1 < end && code.byte(at + 1) == '\n' { at += 2; continue }
+        if c == '#' {
+            let stop = seek(code, "\n", at, end)
+            p.add(at, stop, .Comment)
+            at = stop
+            continue
+        }
+        if c == close && !pattern { return at }
+        if c == '$' && fresh && at_text(code, at, "$$ ") { p.add(at, at + 1, .Comment); at += 1; continue }
+        if at_text(code, at, "<<") && !at_text(code, at, "<<<") {
+            at += 2
+            let tabs = at < end && code.byte(at) == '-'
+            if tabs { at += 1 }
+            while at < end && code.byte(at) == ' ' { at += 1 }
+            let from = at
+            while at < end && !ends_word(code.byte(at)) { at += 1 }
+            let name: str = code[from..at].clone()
+            let bare = name.replace("'", "").replace("\"", "").replace("\\", "")
+            p.add(from, at, .StringLit)
+            if !bare.is_empty() { heredocs.push(Heredoc { name: bare.clone(), plain: bare != name, tabs }) }
+            continue
+        }
+        if c == '<' || c == '>' {
+            while at < end && (code.byte(at) == '<' || code.byte(at) == '>' || code.byte(at) == '&' || code.byte(at) == '|') { at += 1 }
+            if at < end && code.byte(at) == '(' { at = shell_part(mut p, at + 1, end, ')', true) + 1; continue }
+            // A file, which leaves the next word as it was.
+            while at < end && code.byte(at) == ' ' { at += 1 }
+            let from = at
+            at = shell_word(mut p, at, end, close)
+            if all_digits(code[from..at]) { p.add(from, at, .Number) }
+            continue
+        }
+        if c == ';' || c == '&' || c == '|' {
+            if at_text(code, at, ";;") { pattern = true; after = "" }
+            fresh = commands && !checks
+            at += 1
+            continue
+        }
+        if c == '(' {
+            if fresh && at_text(code, at, "((") { at = arithmetic(mut p, at + 2, end); fresh = false; continue }
+            fresh = commands && !checks && !pattern
+            at += 1
+            continue
+        }
+        if c == ')' { fresh = commands && !checks; pattern = false; at += 1; continue }
+
+        // The start of a word, up to a string or a variable in it.
+        let stop = at
+        while stop < end && !ends_word(code.byte(stop)) && code.byte(stop) != '"' && code.byte(stop) != '\'' && code.byte(stop) != '$' && code.byte(stop) != '`' && code.byte(stop) != '\\' { stop += 1 }
+        let word: str = code[at..stop].clone()
+        let whole = stop == end || ends_word(code.byte(stop))
+        if whole && word == "]]" { p.add(at, stop, .Keyword); checks = false; at = stop; continue }
+        if whole && word == "esac" { p.add(at, stop, .Keyword); pattern = false; fresh = false; at = stop; continue }
+        if whole && word == "in" && (after == "for" || after == "case") {
+            p.add(at, stop, .Keyword)
+            pattern = after == "case"
+            after = ""
+            at = stop
+            continue
+        }
+        if whole && after == "function" { p.add(at, stop, .Function); after = ""; fresh = true; at = stop; continue }
+        if checks || pattern || !after.is_empty() {
+            if word.starts_with("-") && checks { p.add(at, stop, .Constant) } else if all_digits(word) && whole { p.add(at, stop, .Number) }
+            at = shell_word(mut p, stop, end, close)
+            if at == stop && word.is_empty() { at += 1 }
+            continue
+        }
+        let equals = assigned(word)
+        if equals > 0 {
+            p.add(at, at + equals, .Property)
+            at += (word.find("=") ?? 0) + 1
+            if at == stop && at < end && code.byte(at) == '(' { at = shell_part(mut p, at + 1, end, ')', false) + 1 } else {
+                if whole && all_digits(code[at..stop]) { p.add(at, stop, .Number) }
+                at = shell_word(mut p, at, end, close)
+            }
+            continue
+        }
+        if word.starts_with("-") && word.len() > 1 {
+            p.add(at, at + (word.find("=") ?? word.len()), .Constant)
+            at = shell_word(mut p, stop, end, close)
+            continue
+        }
+        if whole && all_digits(word) {
+            // Before `>`, it's which output goes there.
+            if stop == end || (code.byte(stop) != '>' && code.byte(stop) != '<') { fresh = false }
+            p.add(at, stop, .Number)
+            at = stop
+            continue
+        }
+        if !fresh { at = shell_word(mut p, stop, end, close); if at == stop && word.is_empty() { at += 1 }; continue }
+        fresh = false
+        if whole && one_of("if then else elif while until do time ! {", word) {
+            if word != "!" && word != "{" { p.add(at, stop, .Keyword) }
+            fresh = true
+        } else if whole && one_of("for select case function", word) {
+            p.add(at, stop, .Keyword)
+            after = if word == "select" { "for" } else { word.clone() }
+        } else if whole && word == "[[" {
+            p.add(at, stop, .Keyword)
+            checks = true
+        } else if whole && one_of("fi done export local declare typeset readonly unset return exit break continue shift set source eval trap", word) {
+            p.add(at, stop, .Keyword)
+        } else if word != "}" && word != "[" {
+            p.add(at, stop, .Function)
+            // These are followed by another command.
+            if whole && one_of("sudo env exec command nohup", word) { fresh = true }
+            if at_text(code, stop, "()") { stop += 2; fresh = true }
+        }
+        let next = shell_word(mut p, stop, end, close)
+        at = if next == at { at + 1 } else { next }
+    }
+    end
+}
+
+/// How long the name is in a word such as `a=1`, `a+=1` or `a[0]=1`, or 0.
+priv fn assigned(word: str) -> u64 {
+    let end: u64 = 0
+    while end < word.len() && (is_letter(word.byte(end)) || (end > 0 && is_number(word.byte(end)))) { end += 1 }
+    if end == 0 { return 0 }
+    let at = end
+    if word[at..].starts_with("[") { at = (word.find("]") ?? return 0) + 1 }
+    if word[at..].starts_with("=") || word[at..].starts_with("+=") { end } else { 0 }
+}
+
+/// Colors the strings and variables in the rest of a word, and gives where it ends.
+priv fn shell_word(mut p: Paint, start: u64, end: u64, close: u8) -> u64 {
+    let code = p.code.clone()
+    let at = start
+    while at < end && !ends_word(code.byte(at)) && !(close == '`' && code.byte(at) == '`') {
+        let c = code.byte(at)
+        if c == '\\' { at += 2 }
+        else if c == '\'' || at_text(code, at, "$$'") {
+            let open = if c == '$' { at + 1 } else { at }
+            let stop = open + 1
+            while stop < end && code.byte(stop) != '\'' { stop += if c == '$' && code.byte(stop) == '\\' { 2 } else { 1 } }
+            // Without an end, it stops with its line.
+            stop = if stop < end { stop + 1 } else { seek(code, "\n", at, end) }
+            p.add(at, stop, .StringLit)
+            at = stop
+        }
+        else if c == '"' { at = shell_text(mut p, at, if has_quote(code, at + 1, end) { end } else { seek(code, "\n", at, end) }, true) }
+        else if c == '`' { at = shell_part(mut p, at + 1, end, '`', true) + 1 }
+        else if is_variable(code, at, end) { at = variable(mut p, at, end) }
+        else { at += 1 }
+    }
+    std.num.min(at, end)
+}
+
+/// Whether a string that has started has an end.
+priv fn has_quote(code: str, start: u64, end: u64) -> bool {
+    let at = start
+    while at < end { if code.byte(at) == '"' { return true }; at += if code.byte(at) == '\\' { 2 } else { 1 } }
+    false
+}
+
+/// Colors text with variables in it. If it's `quoted`, it starts with a `"` and stops at the next.
+priv fn shell_text(mut p: Paint, start: u64, end: u64, quoted: bool) -> u64 {
+    let code = p.code.clone()
+    let from = start
+    let at = if quoted { start + 1 } else { start }
+    while at < end {
+        let c = code.byte(at)
+        if c == '\\' { at += 2; continue }
+        if quoted && c == '"' { p.add(from, at + 1, .StringLit); return at + 1 }
+        if !is_variable(code, at, end) { at += 1; continue }
+        p.add(from, at, .StringLit)
+        at = variable(mut p, at, end)
+        from = at
+    }
+    p.add(from, end, .StringLit)
+    end
+}
+
+priv fn heredoc_end(mut p: Paint, start: u64, end: u64, name: str, plain: bool, tabs: bool) -> u64 {
+    let code = p.code.clone()
+    let at = start
+    while at < end {
+        let stop = seek(code, "\n", at, end)
+        let line: str = code[at..stop].clone()
+        while tabs && line.starts_with("\t") { line = line[1..].clone() }
+        if line == name {
+            if plain { p.add(start, at, .StringLit) } else { shell_text(mut p, start, at, false) }
+            p.add(at, stop, .StringLit)
+            return stop
+        }
+        at = stop + 1
+    }
+    if plain { p.add(start, end, .StringLit) } else { shell_text(mut p, start, end, false) }
+    end
+}
+
+priv fn is_variable(code: str, at: u64, end: u64) -> bool {
+    if code.byte(at) != '$' || at + 1 >= end { return false }
+    let c = code.byte(at + 1)
+    is_letter(c) || is_number(c) || "{(@*#?$$!-".contains(if c < 128 { code[at + 1..at + 2].clone() } else { "~" })
+}
+
+/// Colors a variable, or the commands in `$(...)`.
+priv fn variable(mut p: Paint, start: u64, end: u64) -> u64 {
+    let code = p.code.clone()
+    let c = code.byte(start + 1)
+    if at_text(code, start, "$$((") { return arithmetic(mut p, start + 3, end) }
+    if c == '(' { return std.num.min(shell_part(mut p, start + 2, end, ')', true) + 1, end) }
+    let stop = start + 2
+    if c == '{' {
+        let depth: u64 = 1
+        while stop < end && depth > 0 {
+            if code.byte(stop) == '{' { depth += 1 } else if code.byte(stop) == '}' { depth -= 1 }
+            stop += 1
+        }
+        if depth > 0 { stop = seek(code, "\n", start, end) }
+    } else if is_letter(c) { while stop < end && (is_letter(code.byte(stop)) || is_number(code.byte(stop))) { stop += 1 } }
+    p.add(start, stop, .Property)
+    stop
+}
+
+/// Colors a sum, and gives where it is past its `))`.
+priv fn arithmetic(mut p: Paint, start: u64, end: u64) -> u64 {
+    let code = p.code.clone()
+    let at = start
+    let depth: u64 = 0
+    while at < end {
+        let c = code.byte(at)
+        if c == ')' && depth == 0 { return std.num.min(at + 2, end) }
+        if c == '(' { depth += 1 } else if c == ')' { depth -= 1 }
+        if is_variable(code, at, end) { at = variable(mut p, at, end); continue }
+        let stop = at + 1
+        if is_letter(c) || is_number(c) {
+            while stop < end && (is_letter(code.byte(stop)) || is_number(code.byte(stop))) { stop += 1 }
+            if is_number(c) { p.add(at, stop, .Number) }
+        }
+        at = stop
+    }
+    end
+}
+
+pub fn paint_powershell(mut p: Paint, start: u64, end: u64) { let _ = powershell_part(mut p, start, end, false) }
+
+/// Whether `c` can be in a command's name, or in a value without quotes.
+priv fn in_word(c: u8) -> bool { is_word(c) || c == '.' || c == '\\' || c == '/' || c == ':' || c == '*' || c == '?' || c == '%' || c == '~' }
+
+/// Colors commands. If they're `inside` a `$(`, it gives where their `)` is.
+priv fn powershell_part(mut p: Paint, start: u64, end: u64, inside: bool) -> u64 {
+    let code = p.code.clone()
+    let at = start
+    let depth: u64 = 0
+    // Whether the next word is a command.
+    let fresh = true
+    // The keyword that the next word belongs to.
+    let after = ""
+    while at < end {
+        let c = code.byte(at)
+        let before = if at > start { code.byte(at - 1) } else { '\n' }
+        // Whether this is the start of a word, and not the rest of one such as `.Name`.
+        let begins = !(in_word(before) || before == ')' || before == ']' || before == '}' || before == '"' || before == '\'')
+        if before == '\n' && at_text(code, at, "PS") {
+            let line = seek(code, "\n", at, end)
+            let prompt = seek(code, ">", at, line)
+            if prompt < line && (code.byte(at + 2) == ' ' || code.byte(at + 2) == '>') { p.add(at, prompt + 1, .Comment); at = prompt + 1; fresh = true; continue }
+        }
+        if at_text(code, at, "<#") {
+            let stop = std.num.min(seek(code, "#>", at + 2, end) + 2, end)
+            p.add(at, stop, .Comment)
+            at = stop
+            continue
+        }
+        if c == '#' && begins {
+            let stop = seek(code, "\n", at, end)
+            p.add(at, stop, .Comment)
+            at = stop
+            continue
+        }
+        if c == '`' { at += 2; continue }
+        if c == '"' || c == '\'' || at_text(code, at, "@\"\n") || at_text(code, at, "@'\n") { at = powershell_text(mut p, at, end); fresh = false; continue }
+        if c == '$' { at = powershell_variable(mut p, at, end); fresh = false; continue }
+        if c == ')' && depth == 0 && inside { return at }
+        if c == '(' { depth += 1 } else if c == ')' && depth > 0 { depth -= 1 }
+        if c == '\n' || c == ';' || c == '|' || c == '&' || c == '{' || c == '}' || c == '(' || c == '=' { fresh = true; if c != '(' { after = "" }; at += 1; continue }
+        if c == '[' && begins {
+            let stop = at + 1
+            while stop < end && (is_word(code.byte(stop)) || code.byte(stop) == '.') { stop += 1 }
+            if stop > at + 1 && !is_number(code.byte(at + 1)) { p.add(at + 1, stop, .Type) }
+            at = stop
+            continue
+        }
+        let stop = at + 1
+        if c == '@' && stop < end && is_letter(code.byte(stop)) {
+            while stop < end && is_word(code.byte(stop)) { stop += 1 }
+            p.add(at, stop, .Property)
+            at = stop
+            continue
+        }
+        if !in_word(c) { at = stop; continue }
+        while stop < end && in_word(code.byte(stop)) { stop += 1 }
+        if !begins { at = stop; continue }
+        let word: str = code[at..stop].lower()
+        let next = stop
+        while next < end && code.byte(next) == ' ' { next += 1 }
+        let key = next < end && code.byte(next) == '=' && !at_text(code, next, "==")
+        if c == '-' && word.len() > 1 && !is_number(word.byte(1)) && word.byte(1) != '.' {
+            // `-Name:value` is also an option.
+            stop = at + (word.find(":") ?? word.len())
+            let name = word[1..].clone()
+            let bare: str = if name.len() > 3 && (name.starts_with("c") || name.starts_with("i")) { name[1..].clone() } else { name.clone() }
+            let operators = "eq ne gt ge lt le like notlike match notmatch replace contains notcontains in notin split join is isnot as and or xor not f band bor bxor bnot shl shr"
+            p.add(at, stop, if one_of(operators, name) || one_of(operators, bare) { .Keyword } else { .Constant })
+            // A command can be after `-and`, but only in brackets.
+            fresh = false
+        } else if is_number(c) || (c == '-' && word.len() > 1) || (c == '.' && word.len() > 1 && is_number(word.byte(1))) {
+            // Such as `10`, `1.5` and `4kb`, but not `7-zip`.
+            if !word[1..].contains("-") && !word.contains("/") && !word.contains(":") { p.add(at, stop, .Number) }
+            fresh = false
+        } else if word == "in" && after == "foreach" {
+            p.add(at, stop, .Keyword)
+            after = ""
+        } else if after == "function" || after == "class" {
+            p.add(at, stop, if after == "class" { .Type } else { .Function })
+            after = ""
+            fresh = false
+        } else if fresh && key {
+            p.add(at, stop, .Property)
+        } else if fresh && one_of("if elseif else switch foreach for while do until break continue return function filter param begin process end try catch finally throw trap class enum using exit", word) {
+            p.add(at, stop, .Keyword)
+            fresh = word == "return" || word == "throw"
+            after = if word == "filter" { "function" } else if word == "enum" { "class" } else if one_of("function class foreach", word) { word.clone() } else { "" }
+        } else if fresh && is_word(code.byte(stop - 1)) || fresh && (c == '?' || c == '%') {
+            p.add(at, stop, .Function)
+            fresh = false
+        }
+        at = stop
+    }
+    end
+}
+
+/// Colors a string, which can have variables in it if it's in `"`.
+priv fn powershell_text(mut p: Paint, start: u64, end: u64) -> u64 {
+    let code = p.code.clone()
+    let long = code.byte(start) == '@'
+    let quote = code.byte(if long { start + 1 } else { start })
+    let from = start
+    let at = if long { start + 2 } else { start + 1 }
+    while at < end {
+        let c = code.byte(at)
+        if long && c == '\n' && at + 2 < end && code.byte(at + 1) == quote && code.byte(at + 2) == '@' { p.add(from, at + 3, .StringLit); return at + 3 }
+        if !long && c == quote {
+            // Two of them are one in the text.
+            if at + 1 < end && code.byte(at + 1) == quote { at += 2; continue }
+            p.add(from, at + 1, .StringLit)
+            return at + 1
+        }
+        if quote == '\'' { at += 1; continue }
+        if c == '`' { at += 2; continue }
+        let next = if at + 1 < end { code.byte(at + 1) } else { ' ' }
+        if c != '$' || !(is_letter(next) || next == '{' || next == '(') { at += 1; continue }
+        p.add(from, at, .StringLit)
+        at = powershell_variable(mut p, at, end)
+        from = at
+    }
+    p.add(from, end, .StringLit)
+    end
+}
+
+priv fn powershell_variable(mut p: Paint, start: u64, end: u64) -> u64 {
+    let code = p.code.clone()
+    let next = if start + 1 < end { code.byte(start + 1) } else { ' ' }
+    if next == '(' { return std.num.min(powershell_part(mut p, start + 2, end, true) + 1, end) }
+    let stop = start + 1
+    if next == '{' { stop = std.num.min(seek(code, "}", start, end) + 1, end) } else if next == '?' || next == '$' || next == '^' { stop += 1 } else {
+        while stop < end && (is_letter(code.byte(stop)) || is_number(code.byte(stop)) || (code.byte(stop) == ':' && stop + 1 < end && is_letter(code.byte(stop + 1)))) { stop += 1 }
+    }
+    if stop > start + 1 { p.add(start, stop, if one_of("$$true $$false $$null", code[start..stop].lower()) { .Constant } else { .Property }) }
+    stop
+}
