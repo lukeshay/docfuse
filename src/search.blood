@@ -50,9 +50,10 @@ priv fn next_heading(html: str, from: u64) -> u64 {
 pub fn search_entries(site: Site, page: Page) -> Vec<Entry> {
     let href = ""
     std.enc.push_percent(mut href, "${site.base}${page.href}", .Path)
+    let all = outline(page)
     // Footnotes are at the end, whatever heading they're from.
-    let notes = page.html.find("<section class=\"footnotes\">") ?? page.html.len()
-    let html: str = page.html[0..notes].clone()
+    let notes = all.find("<section class=\"footnotes\">") ?? all.len()
+    let html: str = all[0..notes].clone()
     let at = next_heading(html, 0)
     let out: Vec<Entry> = [Entry { page: page.title.clone(), section: page.section.clone(), heading: "", href: href.clone(), description: page.summary.clone(), text: plain_text(html[0..at].clone()) }]
     while at < html.len() {
@@ -63,15 +64,15 @@ pub fn search_entries(site: Site, page: Page) -> Vec<Entry> {
         out.push(Entry {
             page: page.title.clone(),
             section: page.section.clone(),
-            heading: plain_text(html[at..end].clone()),
+            heading: plain_text(without_badges(html[at..end].clone())),
             href: "$href#${html[at + 8..id_end]}",
             description: "",
             text: plain_text(html[end..next].clone()),
         })
         at = next
     }
-    if notes < page.html.len() {
-        out.push(Entry { page: page.title.clone(), section: page.section.clone(), heading: "Footnotes", href: "$href#$NOTES_ID", description: "", text: plain_text(page.html[page.html.find_from("<ol>", notes) ?? notes..].clone()) })
+    if notes < all.len() {
+        out.push(Entry { page: page.title.clone(), section: page.section.clone(), heading: "Footnotes", href: "$href#$NOTES_ID", description: "", text: plain_text(all[all.find_from("<ol>", notes) ?? notes..].clone()) })
     }
     out
 }

@@ -222,6 +222,26 @@ pub const STYLES: str = r#"@layer docfuse {
   .nav-links .external::after { content: "\2197" / ""; margin-left: 0.375rem; font-size: 0.8125em; }
   .draft { margin-left: 0.25rem; padding: 0 0.375rem; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); font-size: 0.75rem; font-weight: 400; }
 
+  .badge {
+    --tone: var(--accent);
+    display: inline-block;
+    max-width: 100%;
+    padding: 0 0.4375rem;
+    background: color-mix(in srgb, var(--tone) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--tone) 40%, transparent);
+    border-radius: 4px;
+    color: var(--tone);
+    font: 600 max(0.75rem, 0.55em)/1.5 var(--font);
+    letter-spacing: normal;
+    overflow-wrap: anywhere;
+    vertical-align: middle;
+  }
+  .badge-note { --tone: light-dark(#1d5a9e, #8cc2ff); }
+  .badge-tip { --tone: light-dark(#1b6b3a, #8fd6a4); }
+  .badge-caution { --tone: light-dark(#8a4b00, #f0b37e); }
+  .badge-danger { --tone: light-dark(#b3261e, #ff9a92); }
+  .badge-success { --tone: light-dark(#0b625c, #7ad3cc); }
+
   .site-nav [aria-current] { color: var(--accent); font-weight: 600; }
 
   .color-mode { display: flex; align-items: center; gap: 0.75rem; margin-top: 1.75rem; padding-left: 1.25rem; color: var(--muted); font-size: 0.875rem; }
@@ -261,6 +281,9 @@ pub const STYLES: str = r#"@layer docfuse {
   .content h3 { font-size: 1.1875rem; }
   .content :is(h4, h5, h6) { font-size: 1rem; }
   .content :is(h2, h3, h4) + :is(h3, h4, h5) { margin-top: 1.25rem; }
+
+  .feed-link { font-size: 0.875rem; }
+  @media print { .feed-link { display: none; } }
 
   .copy-page { float: right; margin: 0.5rem 0 0.5rem 1rem; padding: 0.25rem 0.75rem; background: none; border: 1px solid var(--line); border-radius: var(--radius); color: var(--muted); font: 0.8125rem/1.5 var(--font); cursor: pointer; }
   .copy-page:hover { color: var(--text); }

@@ -92,6 +92,7 @@ These classes are on every page:
 | `.titled-code`  | Code block with a title              |
 | `.card`         | Card, also `.link-card`             |
 | `.card-grid`    | Cards side by side                  |
+| `.badge`        | Badge, also `.badge-tip` and so on  |
 | `.footnotes`    | Notes at the end of the page        |
 | `.footnote-ref` | Number that links to a note         |
 | `.tabs`         | Group of tabs, each with a `.tab`   |

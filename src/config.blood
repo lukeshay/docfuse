@@ -25,6 +25,8 @@ pub struct Config {
     pub head: str = ""
     /// Where the docs folder can be edited, such as `https://github.com/me/x/edit/main/docs`.
     pub edit_url: str = ""
+    /// A file with what changed in each release, from the project's folder, or nothing.
+    pub changelog: str = ""
     /// The account to credit in link previews, such as `@docfuse`.
     pub twitter: str = ""
     pub social: Vec<Social> = []
@@ -130,6 +132,7 @@ pub fn Config.parse(source: str) -> Config fails { Error } {
         banner: text(root, "banner", "")?,
         head: text(root, "head", "")?,
         edit_url: text(root, "edit_url", "")?.trim(),
+        changelog: text(root, "changelog", "")?.trim(),
         twitter: twitter_name(text(social, "twitter", "")?),
         social: social_links(social)?,
         links: sidebar_links(table(root, "links")?)?,
@@ -160,6 +163,9 @@ pub fn Config.base_path(conf: Config) -> str {
     url[start..end].clone()
 }
 
+/// Whether there's an RSS feed of the changelog. Its links have to be full addresses.
+pub fn Config.has_feed(conf: Config) -> bool { !conf.changelog.is_empty() && conf.url.contains("://") }
+
 priv fn starter(name: str) -> str {
     // A JSON string is also a TOML one.
     let quoted = std.json.Value.Str { value: name.clone() }.encode()
@@ -173,6 +179,7 @@ logo_dark = ''
 banner = ''
 head = ''
 edit_url = ''
+changelog = ''
 order = []
 
 [links]

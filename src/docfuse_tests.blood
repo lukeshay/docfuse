@@ -25,6 +25,7 @@ test "a build can't empty the project" {
     let ok = folders("/p", Config { name: "n" })?
     assert ok.src == "/p/docs" && ok.out == "/p/dist"
     for out in [".", "..", "/", "docs", "./docs/", "docs/..", "/p"] { assert (try folders("/p", Config { name: "n", out: out.clone() })).is_err() }
+    for log in ["dist/a.md", "dist"] { assert (try folders("/p", Config { name: "n", changelog: log.clone() })).is_err() }
     for out in ["../site", "docs/out", "docs2", "/p2"] { assert (try folders("/p", Config { name: "n", out: out.clone() })).is_ok() }
 }
 
@@ -69,8 +70,12 @@ test "front matter formats" {
         let m = parse_doc(source)?.matter
         assert m.toc && m.search && !m.draft
     }
+    for source in ["---\ntitle: T\nbadge: New\nbadge_variant: tip\n---", "+++\ntitle = 'T'\nbadge = 'New'\nbadge_variant = 'tip'\n+++"] {
+        let m = parse_doc(source)?.matter
+        assert m.badge == "New" && m.badge_variant == "tip"
+    }
     assert parse_doc("---\ntitle: 2024\n---")?.matter.title == "2024"
-    for bad in ["", "# Hi", "---\ntitle: T", "---\nsection: S\n---\n", "---\n---\n", "---\ntitle: [a]\n---\n", "---\ntitle: \"a\n---\n", "---\ntitle: a\ntoc: maybe\n---\n", "+++\ntitle = 'a'\nsearch = 1\n+++\n"] { assert (try parse_doc(bad)).is_err() }
+    for bad in ["", "# Hi", "---\ntitle: T", "---\nsection: S\n---\n", "---\n---\n", "---\ntitle: [a]\n---\n", "---\ntitle: \"a\n---\n", "---\ntitle: a\ntoc: maybe\n---\n", "---\ntitle: a\nbadge: [b]\n---\n", "---\ntitle: a\nbadge: b\nbadge_variant: nope\n---\n", "+++\ntitle = 'a'\nsearch = 1\n+++\n"] { assert (try parse_doc(bad)).is_err() }
 }
 
 test "code is escaped, and can link names" {
@@ -340,6 +345,47 @@ test "math can be with footnotes" {
     assert html.contains("Where ${FORMULA}$$b[^a]_1$$</span> is $$1.") && html.contains("${FORMULA_BLOCK}$$$$\ny_1*z_1*\n$$$$</span>")
 }
 
+test "badges and footnotes can be together" {
+    let html = markdown("## Set up <Badge text=\"New\" />[^a]\n\nb\n\n[^a]: c <Badge text=\"d[^a]\" variant=\"tip\" />")
+    assert html.contains("<h2 id=\"set-up\">Set up <span class=\"badge badge-default\">New</span><sup class=\"footnote-ref\">")
+    assert html.contains("c <span class=\"badge badge-tip\">d[^a]</span> <a class=\"footnote-back\"") && toc(html).contains("<a href=\"#set-up\">Set up</a>")
+}
+
+test "badges can be anywhere in text" {
+    let new = "<span class=\"badge badge-tip\">New</span>"
+    let tag = "<Badge text=\"New\" variant=\"tip\" />"
+    assert markdown("a $tag *b*\n\n- $tag\n\n| $tag |\n| - |") == "<p>a $new <em>b</em></p>\n<ul>\n<li>$new</li>\n</ul>\n<table>\n<thead>\n<tr>\n<th>$new</th>\n</tr>\n</thead>\n</table>\n"
+    // On a line of its own, and over several.
+    assert markdown("$tag\n*b*") == "<p>$new\n<em>b</em></p>\n"
+    assert markdown("<Badge\n  text='New'\n  variant='tip'\n/>") == "<p>$new</p>\n"
+    assert markdown("<Badge text=\"a > <b> &amp; c\" variant=\"x y\" />").contains("<span class=\"badge badge-default\">a &gt; &lt;b&gt; &amp; c</span>")
+    assert markdown("a<Badge variant=\"tip\" />") == "<p>a</p>\n"
+    assert markdown("**a.md** $tag").contains("</strong> $new")
+    for plain in ["`$tag`", "```html\n$tag\n```", "    $tag", "\\$tag", "<Badge text=\"a", "<Badges />"] { assert !markdown(plain).contains("class=\"badge") && !markdown(plain).contains("\u{fdd2}") }
+}
+
+test "math can be with badges" {
+    let html = markdown("## The $$x_1$$ rule <Badge text=\"New\" />\n\n$$a_i*b_i$$ costs $$5 <Badge text=\"$$c$$\" />")
+    assert html.contains("<h2 id=\"the-x1-rule\">The ${FORMULA}$$x_1$$</span> rule <span class=\"badge badge-default\">New</span></h2>")
+    assert html.contains("${FORMULA}$$a_i*b_i$$</span> costs $$5 <span class=\"badge badge-default\">$$c$$</span>")
+}
+
+test "badges aren't part of a heading's name" {
+    let tag = "<Badge text=\"New\" />"
+    let html = markdown("# T $tag\n\n## Set up $tag\n\n## $tag Set up\n\n## Set up\n\n## `$tag` $tag\n\n### $tag\n\n$tag\n")
+    let ids: Vec<str> = []
+    let at: u64 = 0
+    loop { at = (html.find_from(" id=\"", at) ?? break) + 5; ids.push(html[at..html.find_from("\"", at) ?? break].clone()) }
+    assert std.text.join(ids, " ") == "t set-up set-up-1 set-up-2 badge-textnew"
+    assert html.contains("<h2 id=\"set-up\">Set up <span class=\"badge badge-default\">New</span></h2>") && html.contains("<h3><span")
+    let list = toc(html)
+    assert list.contains("<a href=\"#set-up\">Set up</a>") && list.contains("<a href=\"#set-up-1\">Set up</a>") && !list.contains(">New")
+    let p = page("a", "")
+    p.html = html
+    let site = Site { name: "n", url: "", base: "", twitter: "" }
+    assert search_entries(site, p)[1].heading == "Set up" && search_entries(site, p)[0].text == "T New"
+}
+
 test "links have the base path and are escaped" {
     let site = Site { name: "n", url: "", base: "/b", twitter: "" }
     assert site.link("/a b/c&d.html") == "/b/a%20b/c&amp;d.html"
@@ -420,9 +466,10 @@ test "links to Markdown files go to their pages" {
     let hrefs = Map.new<str, str>()
     hrefs.insert("/01-index.md", "/index.html")
     hrefs.insert("/02-a/01-b c.md", "/a/b c.html")
+    hrefs.insert("/../CHANGES.md", "/changelog.html")
     let cases: Vec<(str, str)> = [
         ("01-b%20c.md", "/b/a/b%20c.html"), ("../01-index.md#x", "/b/index.html#x"), ("./../02-a/01-b%20c.md?y=1&amp;z#x", "/b/a/b%20c.html?y=1&amp;z#x"), ("/01-index.md", "/b/index.html"),
-        ("../../01-index.md", "../../01-index.md"), ("nope.md", "nope.md"), ("https://a.com/01-index.md", "https://a.com/01-index.md"), ("//a.com/01-index.md", "//a.com/01-index.md"), ("#01-index.md", "#01-index.md"), ("x.html", "x.html"),
+        ("../../CHANGES.md#1", "/b/changelog.html#1"), ("../../01-index.md", "../../01-index.md"), ("nope.md", "nope.md"), ("https://a.com/01-index.md", "https://a.com/01-index.md"), ("//a.com/01-index.md", "//a.com/01-index.md"), ("#01-index.md", "#01-index.md"), ("x.html", "x.html"),
     ]
     for c in cases {
         let page = Page { title: "", description: "", section: "", href: "/a/d.html", html: "<p><abbr href=\"/01-index.md\"><a title=\"t\" href=\"${c.0}\">x</a>", modified: std.time.utc(std.time.Timestamp { ns: 0 }), source: "/02-a/02-d.md" }
@@ -457,6 +504,35 @@ test "pages are published as Markdown" {
     let local = Site { name: "n", url: "", base: "", twitter: "" }
     p.markdown = "[x](01-b.md)"
     assert published_markdown(local, p, hrefs) == "# T\n\n[x](/a/b%20c.md)\n"
+}
+
+test "release headings are read" {
+    let cases: Vec<(str, str, str)> = [
+        ("[1.2.0] - 2026-01-31", "1.2.0", "2026-01-31"), ("1.2.0 (2026-01-31)", "1.2.0", "2026-01-31"), ("v1.2.0-rc.1", "v1.2.0-rc.1", ""), ("Version 2.0", "2.0", ""), ("[0.1.0] - 2026-02-30 [YANKED]", "0.1.0", ""),
+        ("2026-01-31", "2026-01-31", "2026-01-31"), ("[Unreleased]", "Unreleased", ""),
+    ]
+    for c in cases {
+        let r = read_release(c.0).get()?
+        assert r.name == c.1 && (if r.date is .Some(d) { std.time.format_date(d) } else { "" }) == c.2
+    }
+    for plain in ["", "Changelog", "Notes for 1.2.0", "1. Setup", "10 things", "v", "Version", "[]"] { assert read_release(plain).is_none() }
+}
+
+test "a changelog's headings have steady ids" {
+    let html = changelog_html("# Log\n\n[a](#120---2026-01-31) [b](#fixes-1) [c](#x)\n\n## [1.2.0] - 2026-01-31\n\n### Fixes\n\n### Fixes\n\n> ## 3.0.0\n\n## [v1.1.0](https://a.com)\n\n### `Fixes`\n\n## 1.1.0\n\n## Notes\n\n### More\n")
+    let ids: Vec<str> = []
+    for part in html.split(" id=\"") { if !part.starts_with("<") { ids.push(part[0..part.find("\"") ?? 0].clone()) } }
+    assert std.text.join(ids, " ") == "log 1-2-0 1-2-0-fixes 1-2-0-fixes-1 300 1-1-0 1-1-0-fixes 1-1-0-1 notes more"
+    assert html.contains("<a href=\"#1-2-0\">a</a> <a href=\"#1-2-0-fixes-1\">b</a> <a href=\"#x\">c</a>") && html.contains(">1.2.0 - 2026-01-31</h2>")
+    assert changelog_html("# 1.0.0\n\nx") == "<h1>Changelog</h1>\n<h2 id=\"1-0-0\">1.0.0</h2>\n<p>x</p>\n"
+}
+
+test "files outside the docs folder have an address" {
+    let cases: Vec<(str, str, str)> = [
+        ("https://a.com/edit/main/docs", "/../a b.md", "https://a.com/edit/main/a%20b.md"), ("https://a.com/edit/main/web/docs/", "/../../c/x.md", "https://a.com/edit/main/c/x.md"), ("https://a.com/edit/main/other", "/x.md", "https://a.com/edit/main/other/x.md"),
+        ("https://a.com/edit/main/other", "/../x.md", ""), ("https://a.com/edit/main/docs", "/../../x.md", ""), ("", "/x.md", ""), ("https://a.com/docs", "/..", ""),
+    ]
+    for c in cases { assert repository_address(c.0, "/p/web/docs", c.1) == c.2 }
 }
 
 test "links that go nowhere are found" {

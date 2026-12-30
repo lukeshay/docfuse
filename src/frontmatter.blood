@@ -9,6 +9,9 @@ pub struct Matter {
     pub image: str = ""
     /// Addresses that go to this page, such as ones it used to have.
     pub redirect_from: Vec<str> = []
+    /// A label after its name in the sidebar, and which of `badge_kinds` it is.
+    pub badge: str = ""
+    pub badge_variant: str = ""
     /// Only shown by `docfuse dev`.
     pub draft: bool = false
     /// Whether it has a table of contents, and whether search finds it.
@@ -45,6 +48,7 @@ pub fn parse_doc(source: str) -> Doc fails { Error } {
             let body: str = if end < text.len() { text[end + 1..].clone() } else { "" }
             let matter = if open == "+++" || open == "---toml" { from_toml(head)? } else { from_yaml(head)? }
             if matter.title.is_empty() { fail err("the front matter needs a title") }
+            if !matter.badge_variant.is_empty() && !badge_kinds().contains(matter.badge_variant) { fail err("front matter: badge_variant must be one of ${std.text.join(badge_kinds(), ", ")}") }
             return Doc { matter, body }
         }
         at = end + 1
@@ -60,7 +64,7 @@ priv fn from_toml(head: str) -> Matter fails { Error } {
             _ => old.push(text(v, "redirect_from", "")?),
         }
     }
-    Matter { redirect_from: old, draft: toml_flag(v, "draft", false)?, toc: toml_flag(v, "toc", true)?, search: toml_flag(v, "search", true)?, title: text(v, "title", "")?, description: text(v, "description", "")?, path: text(v, "path", "")?, section: text(v, "section", "")?, image: text(v, "image", "")? }
+    Matter { redirect_from: old, draft: toml_flag(v, "draft", false)?, toc: toml_flag(v, "toc", true)?, search: toml_flag(v, "search", true)?, title: text(v, "title", "")?, description: text(v, "description", "")?, path: text(v, "path", "")?, section: text(v, "section", "")?, image: text(v, "image", "")?, badge: text(v, "badge", "")?, badge_variant: text(v, "badge_variant", "")? }
 }
 
 priv fn toml_flag(v: toml.Value, key: str, missing: bool) -> bool fails { Error } {
@@ -71,7 +75,7 @@ priv fn toml_flag(v: toml.Value, key: str, missing: bool) -> bool fails { Error 
 /// JSON is also YAML.
 priv fn from_yaml(head: str) -> Matter fails { Error } {
     let doc = try { yaml.parse(head)? } catch { yaml.Error { line, msg, .. } => fail err("front matter line $line: $msg") }
-    Matter { redirect_from: texts(doc, "redirect_from")?, draft: flag(doc, "draft", false)?, toc: flag(doc, "toc", true)?, search: flag(doc, "search", true)?, title: field(doc, "title")?, description: field(doc, "description")?, path: field(doc, "path")?, section: field(doc, "section")?, image: field(doc, "image")? }
+    Matter { redirect_from: texts(doc, "redirect_from")?, draft: flag(doc, "draft", false)?, toc: flag(doc, "toc", true)?, search: flag(doc, "search", true)?, title: field(doc, "title")?, description: field(doc, "description")?, path: field(doc, "path")?, section: field(doc, "section")?, image: field(doc, "image")?, badge: field(doc, "badge")?, badge_variant: field(doc, "badge_variant")? }
 }
 
 /// Text, or a list of it.

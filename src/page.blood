@@ -48,9 +48,15 @@ pub struct Page {
     /// Other addresses that go to it, like `href`.
     pub redirects: Vec<str> = []
     pub draft: bool = false
+    /// The HTML of its badge in the sidebar, or nothing.
+    pub badge: str = ""
     /// Whether it has a table of contents, and whether search finds it.
     pub toc: bool = true
     pub search: bool = true
+    /// Whether it's the changelog. Its `source` is from the folder it's in, as that's normally not in `src`.
+    pub changelog: bool = false
+    /// Where the changelog can be edited, or nothing. Other pages use the site's.
+    pub edit_url: str = ""
 }
 
 pub struct Site {
@@ -76,6 +82,8 @@ pub struct Site {
     pub files: Vec<str> = []
     /// Where the docs folder can be edited, or nothing.
     pub edit_url: str = ""
+    /// Whether the changelog has a feed.
+    pub feed: bool = false
 }
 
 pub fn escape(s: str) -> str {
@@ -140,8 +148,17 @@ pub fn nav_links(links: Vec<(str, str)>) -> str {
     out
 }
 
-priv fn nav(site: Site, pages: Vec<Page>, current: str) -> str {
+priv fn nav(site: Site, all: Vec<Page>, current: str) -> str {
     let out = ""
+    let pages: Vec<Page> = []
+    // The changelog comes after the sections, with the links.
+    let links = ""
+    for p in all {
+        if !p.changelog { pages.push(p.clone()); continue }
+        let mark = if p.href == current { " aria-current=\"page\"" } else { "" }
+        links.push("              <li><a href=\"${site.link(p.href)}\"$mark>${escape(p.title)}</a></li>\n")
+    }
+    links.push(site.links)
     for section in sections(pages) {
         out.push("          <section>\n")
         if !section.is_empty() {
@@ -153,12 +170,13 @@ priv fn nav(site: Site, pages: Vec<Page>, current: str) -> str {
         for p in pages {
             if p.section != section { continue }
             let draft = if p.draft { " <span class=\"draft\">Draft</span>" } else { "" }
+            let badge = if p.badge.is_empty() { "" } else { " ${p.badge}" }
             let mark = if p.href == current { " aria-current=\"page\"" } else { "" }
-            out.push("              <li><a href=\"${site.link(p.href)}\"$mark>${escape(p.title)}$draft</a></li>\n")
+            out.push("              <li><a href=\"${site.link(p.href)}\"$mark>${escape(p.title)}$badge$draft</a></li>\n")
         }
         out.push(if section.is_empty() { "            </ul>\n          </section>\n" } else { "            </ul>\n            </details>\n          </section>\n" })
     }
-    if !site.links.is_empty() { out.push("          <section class=\"nav-links\">\n            <ul>\n${site.links}            </ul>\n          </section>\n") }
+    if !links.is_empty() { out.push("          <section class=\"nav-links\">\n            <ul>\n$links            </ul>\n          </section>\n") }
     out
 }
 
@@ -187,7 +205,7 @@ pub fn toc(html: str) -> str {
         let open = html.find_from(">", id_end) ?? break
         let end = html.find_from(if sub { "</h3>" } else { "</h2>" }, open) ?? break
         let mark = if sub { " class=\"toc-sub\"" } else { "" }
-        items.push("          <li$mark><a href=\"#${html[start + 8..id_end]}\">${without_tags(without_note_links(html[open + 1..end].clone())).trim()}</a></li>\n")
+        items.push("          <li$mark><a href=\"#${html[start + 8..id_end]}\">${without_tags(without_note_links(without_badges(html[open + 1..end].clone()))).trim()}</a></li>\n")
         at = end
     }
     if items.is_empty() { return "" }
@@ -264,11 +282,13 @@ priv fn logo(site: Site) -> str {
 }
 
 priv fn edit_link(site: Site, page: Page) -> str {
-    if site.edit_url.is_empty() || page.href == NOT_FOUND { return "" }
+    if site.edit_url.is_empty() || page.href == NOT_FOUND || page.changelog { return if page.edit_url.is_empty() { "" } else { edit_tag(page.edit_url) } }
     let url: str = if site.edit_url.ends_with("/") { site.edit_url[0..site.edit_url.len() - 1].clone() } else { site.edit_url.clone() }
     std.enc.push_percent(mut url, page.source, .Path)
-    "              <a class=\"edit-link\" href=\"${escape(url)}\">Edit this page</a>\n"
+    edit_tag(url)
 }
+
+priv fn edit_tag(url: str) -> str { "              <a class=\"edit-link\" href=\"${escape(url)}\">Edit this page</a>\n" }
 
 /// A link to the page's Markdown. The script adds a button that copies it.
 priv fn markdown_link(site: Site, page: Page) -> str {
@@ -309,14 +329,15 @@ $canonical  </head>
 pub fn render(site: Site, pages: Vec<Page>, page: Page) -> str {
     let nav = nav(site, pages, page.href)
     let social = social(site.social)
-    let toc = if page.toc { toc(page.html) } else { "" }
-    let content = link_headings(page.html)
+    let toc = if page.toc { toc(outline(page)) } else { "" }
+    let content = with_feed_link(site, page, link_headings(page.html))
     let prev = ""
     let next = ""
     for i in 0..pages.len() {
-        if pages[i].href != page.href { continue }
+        // The changelog isn't one of the pages to read in order.
+        if pages[i].href != page.href || page.changelog { continue }
         if i > 0 { prev = page_link(site, pages, i - 1, "prev", "Previous") }
-        if i + 1 < pages.len() { next = page_link(site, pages, i + 1, "next", "Next") }
+        if i + 1 < pages.len() && !pages[i + 1].changelog { next = page_link(site, pages, i + 1, "next", "Next") }
     }
     let home = if site.base.is_empty() { "/" } else { escape(site.base) }
     let name = escape(site.name)
@@ -347,7 +368,7 @@ pub fn render(site: Site, pages: Vec<Page>, page: Page) -> str {
 $card
     <script>$COLOR_MODE_SCRIPT</script>
 $icons    <link rel="stylesheet" href="${site.link(DEFAULT_CSS)}" />
-$custom    <script defer src="${site.link(DEFAULT_JS)}"></script>
+$custom${feed_tag(site)}    <script defer src="${site.link(DEFAULT_JS)}"></script>
 $mermaid$math$head  </head>
   <body>
     <a class="skip-link" href="#content">Skip to content</a>
