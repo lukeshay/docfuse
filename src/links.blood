@@ -43,19 +43,25 @@ pub fn split_link(link: str) -> (str, str) {
 
 /// The path that a link in the file `from` goes to, or `.None` if it's above the root.
 pub fn resolve(from: str, path: str) -> Option<str> {
+    let file = resolve_file(from, path)
+    if file == "/.." || file.starts_with("/../") { .None } else { .Some(file) }
+}
+
+/// The same, but one above the root starts with `/../`. The changelog can be there.
+pub fn resolve_file(from: str, path: str) -> str {
     let plain = ""
     std.enc.push_percent_decode_lossy(mut plain, path)
-    if plain.is_empty() { return .Some(from.clone()) }
+    if plain.is_empty() { return from.clone() }
     let parts: Vec<str> = []
     if !plain.starts_with("/") {
         for part in from.split("/") { if !part.is_empty() { parts.push(part.clone()) } }
         parts.pop() ?? ""
     }
     for part in plain.split("/") {
-        if part == ".." { parts.pop() ?? return .None } else if !part.is_empty() && part != "." { parts.push(part.clone()) }
+        if part == ".." && !parts.is_empty() && parts[parts.len() - 1] != ".." { parts.pop() ?? "" } else if !part.is_empty() && part != "." { parts.push(part.clone()) }
     }
     let slash = if !parts.is_empty() && (plain.ends_with("/") || plain.ends_with("/.") || plain.ends_with("/..") || plain == "." || plain == "..") { "/" } else { "" }
-    .Some("/${std.text.join(parts, "/")}$slash")
+    "/${std.text.join(parts, "/")}$slash"
 }
 
 /// `page`'s HTML, with its links to Markdown files changed to the pages made from them. `hrefs` has
@@ -68,7 +74,7 @@ pub fn link_pages(site: Site, page: Page, hrefs: Map<str, str>) -> str {
         out.push(page.html[at..attr.start])
         at = attr.start
         let (path, rest) = split_link(link)
-        if !is_external(link) && path.ends_with(".md") && resolve(page.source, path) is .Some(file) && hrefs.lookup(file) is .Some(href) {
+        if !is_external(link) && path.ends_with(".md") && hrefs.lookup(resolve_file(page.source, path)) is .Some(href) {
             out.push("${site.link(href)}${escape(rest)}")
             at = attr.end
         }
@@ -119,7 +125,7 @@ pub fn published_markdown(site: Site, page: Page, hrefs: Map<str, str>) -> str {
             for i in 0..start { if line.byte(i) == '`' { ticks += 1 } }
             if ticks % 2 == 1 { continue }
             let (path, rest) = split_link(line[start..end].clone())
-            if !is_external(path) && path.ends_with(".md") && resolve(page.source, path) is .Some(file) && hrefs.lookup(file) is .Some(href) {
+            if !is_external(path) && path.ends_with(".md") && hrefs.lookup(resolve_file(page.source, path)) is .Some(href) {
                 let to = markdown_address(href)
                 let full = site.address(to)
                 out.push("${if full.is_empty() { unescape(site.link(to)) } else { full }}$rest")
@@ -147,7 +153,8 @@ pub fn link_from_root(site: Site, source: str, hrefs: Map<str, str>) -> str {
             at = attr.start
             let (path, rest) = split_link(link)
             if is_external(link) || path.is_empty() || path.starts_with("/") { continue }
-            if resolve("/", path) is .Some(file) {
+            let file = resolve_file("/", path)
+            if hrefs.contains(file) || resolve("/", path).is_some() {
                 out.push("${site.link(hrefs.lookup(file) ?? file.clone())}${escape(rest)}")
                 at = attr.end
             }
@@ -195,7 +202,8 @@ priv fn problem(site: Site, pages: Vec<Page>, at: Map<str, u64>, files: Set<str>
     "there's no such page or file"
 }
 
-/// A line for each link or image that goes nowhere in the site. Other sites aren't checked.
+/// A line for each link or image that goes nowhere in the site. Other sites aren't checked, and nor is the
+/// changelog, as what it has about old releases was right at the time.
 pub fn broken_links(site: Site, pages: Vec<Page>, files: Vec<str>) -> Vec<str> {
     let at = Map.new<str, u64>()
     for i in 0..pages.len() { at.insert(pages[i].href.clone(), i) }
@@ -205,6 +213,7 @@ pub fn broken_links(site: Site, pages: Vec<Page>, files: Vec<str>) -> Vec<str> {
     let out: Vec<str> = []
     let kinds: Vec<(str, str)> = [("a", "href"), ("img", "src")]
     for page in pages {
+        if page.changelog { continue }
         for kind in kinds {
             let from: u64 = 0
             while next_attr(page.html, kind.0, kind.1, from) is .Some(attr) {

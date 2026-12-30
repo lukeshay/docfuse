@@ -66,6 +66,14 @@ pub const CONFIG_SCHEMA: str = r#"{
         "https://github.com/<user>/<repository>/edit/main/docs"
       ]
     },
+    "changelog": {
+      "type": "string",
+      "description": "Changelog to publish as a page with an RSS feed: a path from the folder that docfuse.toml is in.",
+      "default": "",
+      "examples": [
+        "CHANGELOG.md"
+      ]
+    },
     "order": {
       "type": "array",
       "description": "Names of the folders and pages at the top of the docs folder, in the order to list them. The rest come after, by file name.",

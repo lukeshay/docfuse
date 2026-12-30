@@ -45,6 +45,7 @@ Only `name` is required.
 | `banner`           |          | Announcement at the top of every page. See [Announcements](#announcements)  |
 | `head`             |          | HTML for the `<head>` of every page. See [Analytics and other tags](#analytics-and-other-tags) |
 | `edit_url`         |          | Where your docs folder can be edited. See [Edit links](#edit-links)         |
+| `changelog`        |          | File to make a changelog page and RSS feed from. See [Changelog](#changelog) |
 | `order`            |          | Names of your main folders and pages, in the order to list them. See [Ordering](../02-recipes/01-ordering.md#without-numbers) |
 | `links`            |          | More links for the sidebar. See [Sidebar links](#sidebar-links)            |
 | `build.src`        | `"docs"` | Folder your pages are in                                                   |
@@ -174,8 +175,40 @@ edit_url = "https://github.com/<user>/<repository>/edit/main/docs"
 
 Docfuse adds the page's file name to the end. For GitLab, use `https://gitlab.com/<user>/<repository>/-/edit/main/docs`.
 
+## Changelog
+
+If your project has a changelog, such as a `CHANGELOG.md`, Docfuse can publish it with your docs. Set `changelog` to its path from the folder `docfuse.toml` is in:
+
+```toml title="docfuse.toml"
+changelog = "CHANGELOG.md"
+```
+
+It becomes a page at `/changelog`, listed below your sections in the sidebar. The file needs no front matter. This site has [one](../../CHANGELOG.md) too.
+
+Start each release with a heading that has its version, and its date as year-month-day:
+
+```md title="CHANGELOG.md"
+# Changelog
+
+## [Unreleased]
+
+## [1.2.0] - 2026-01-31
+
+### Added
+
+- Dark mode
+
+## 1.1.0 (2026-01-10)
+```
+
+This is how [Keep a Changelog](https://keepachangelog.com) and release-please write them. The table of contents has one entry for each release. To link to one from a page, link to the file and use the version with dashes, such as `[1.2.0](../CHANGELOG.md#1-2-0)`.
+
+The page also has an RSS feed at `/changelog.xml`, so people can follow your releases. It leaves out "Unreleased". The feed needs full addresses, so there's only one if you set [`url`](#the-sites-address).
+
+Links in the changelog can go to any file in your repository. The ones to your docs go to their pages. The rest go to the file on GitHub or GitLab if you've set [`edit_url`](#edit-links), or else become plain text. They don't stop the build, as old releases often mention files that are gone.
+
 ## The site's address
 
-Set `url` to the full address of your site before you publish it. Docfuse uses it for links, link cards and `sitemap.xml`.
+Set `url` to the full address of your site before you publish it. Docfuse uses it for links, link cards, `sitemap.xml` and the changelog's feed.
 
 If the address has a path, such as `/my-docs`, the site only works under that path. `docfuse dev` uses it too, so you'd open `localhost:7153/my-docs/`.

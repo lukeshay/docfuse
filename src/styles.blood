@@ -280,6 +280,9 @@ pub const STYLES: str = r#"@layer docfuse {
   .content :is(h4, h5, h6) { font-size: 1rem; }
   .content :is(h2, h3, h4) + :is(h3, h4, h5) { margin-top: 1.25rem; }
 
+  .feed-link { font-size: 0.875rem; }
+  @media print { .feed-link { display: none; } }
+
   .copy-page { float: right; margin: 0.5rem 0 0.5rem 1rem; padding: 0.25rem 0.75rem; background: none; border: 1px solid var(--line); border-radius: var(--radius); color: var(--muted); font: 0.8125rem/1.5 var(--font); cursor: pointer; }
   .copy-page:hover { color: var(--text); }
   .content > .copy-page + * { margin-top: 0; }
