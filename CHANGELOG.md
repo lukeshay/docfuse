@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.0 (2026-12-30)
+
+### Features
+
+- add footnotes (#66) ([880d9a9](https://github.com/lukeshay/docfuse/commit/880d9a993d4ff36702b008796b3debf7b23274c9))
+- add badges (#65) ([0ceb17d](https://github.com/lukeshay/docfuse/commit/0ceb17dd3194ba35c01a8169513aa6d53f7e4607))
+- publish the changelog as a page (#68) ([582ca09](https://github.com/lukeshay/docfuse/commit/582ca093f92241d239e540b583c3ed49f9387222))
+- improve colors for shells, PowerShell and JSON (#69) ([b02f74e](https://github.com/lukeshay/docfuse/commit/b02f74e1a001264dc625f3f1fe00d4f814264654))
+- draw math formulas (#67) ([6a518d4](https://github.com/lukeshay/docfuse/commit/6a518d4dac630fc839d9611da1adfbab1b3e1311))
+
+### Other changes
+
+- upgrade Blood to 0.0.27 (#63) ([b019276](https://github.com/lukeshay/docfuse/commit/b019276de4b16e651ef9cb466b06ab4e873911f2))
+
+[All changes](https://github.com/lukeshay/docfuse/compare/v0.4.0...v0.5.0)
+
 ## 0.4.0 (2026-12-28)
 
 ### Features
