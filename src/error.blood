@@ -10,7 +10,7 @@ pub fn err(msg: str) -> Error { Error { msg: msg.clone() } }
 pub fn why(kind: std.sys.IoKind) -> str {
     match kind {
         .NotFound => "it doesn't exist",
-        .Denied => "permission denied",
+        .Denied | .NotPermitted => "permission denied",
         _ => "$kind",
     }
 }

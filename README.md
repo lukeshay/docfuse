@@ -57,7 +57,7 @@ Raw HTML in a page is published as it is, so only build docs you trust.
 
 ## Development
 
-You need [Blood](https://blood-lang.org) 0.0.23 and Clang 16 or newer.
+You need [Blood](https://blood-lang.org) 0.0.27 and Clang 16 or newer.
 
 ```sh
 blood pkg fetch

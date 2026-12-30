@@ -2,7 +2,7 @@ Package {
     name: "docfuse"
     version: "0.4.0"
     entry: "docfuse.main"
-    toolchain: "0.0.23"
+    toolchain: "0.0.27"
     src: "src"
     // For the file watcher.
     ffi: Ffi {}
@@ -16,9 +16,9 @@ Package {
         Dep { name: "yaml", source: .Blood }
     ]
     grants: [
-        Grant { via: ["http", "schedule"], caps: [.Clock] }
-        Grant { via: ["http", "tls"], caps: [.Fs] }
-        Grant { via: ["http", "tls.io"], caps: [.Fs, .Net] }
-        Grant { via: ["watch", "walk"], caps: [.Env, .Fs], allow_ffi: true }
+        Grant { via: ["http", "schedule"], source: .Blood, caps: [.Clock] }
+        Grant { via: ["http", "tls"], source: .Blood, caps: [.Fs] }
+        Grant { via: ["http", "tls.io"], source: .Blood, caps: [.Fs, .Net] }
+        Grant { via: ["watch", "walk"], source: .Blood, caps: [.Env, .Fs], allow_ffi: true }
     ]
 }
