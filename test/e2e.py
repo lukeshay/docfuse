@@ -208,6 +208,14 @@ def test_build(tmp):
     run(root, "build")
     check("a page can hide its contents and stay out of search", 'class="toc"' in page and 'class="toc"' not in read(root, "site/guide/start.html") and "start.html" not in read(root, "site/search.json") and "start.html" in read(root, "site/index.html") and "start.html" in read(root, "site/sitemap.xml"))
     write(root, "docs/02-guide/01-start.md", start)
+    write(root, "docs/02-guide/01-start.md", start.replace("title:", "badge: <New> & co\nbadge_variant: tip\ntitle:"))
+    run(root, "build")
+    shown = [read(root, f"site/{p}") for p in ["index.html", "guide/start.html"]]
+    check("a page can have a badge, only in the sidebar", all(p.count("&lt;New&gt;") == 1 and 'Start &lt;here&gt; <span class="badge badge-tip">&lt;New&gt; &amp; co</span></a></li>' in p for p in shown) and "New" not in read(root, "site/search.json") + read(root, "site/guide/start.md"), shown[0])
+    write(root, "docs/02-guide/01-start.md", start.replace("title:", "badge: New\nbadge_variant: nope\ntitle:"))
+    code, _, err = run(root, "build")
+    check("an unknown kind of badge is an error", code == 1 and "01-start.md" in err and "badge_variant" in err, err)
+    write(root, "docs/02-guide/01-start.md", start)
     check("no edit_url, no edit link", "edit-link" not in page)
     for slash in ["", "/"]:
         write(root, "docfuse.toml", f"edit_url = 'https://git.example.com/a&b/edit/docs{slash}'\n" + conf)

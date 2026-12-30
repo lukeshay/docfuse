@@ -109,6 +109,7 @@ priv fn read_page(conf: Config, src: str, path: str, rel: str, times: Map<str, i
         source: rel.clone(),
         redirects,
         draft: doc.matter.draft,
+        badge: badge(doc.matter.badge, doc.matter.badge_variant),
         toc: doc.matter.toc,
         search: doc.matter.search,
     }

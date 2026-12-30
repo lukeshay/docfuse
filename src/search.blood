@@ -59,7 +59,7 @@ pub fn search_entries(site: Site, page: Page) -> Vec<Entry> {
         out.push(Entry {
             page: page.title.clone(),
             section: page.section.clone(),
-            heading: plain_text(page.html[at..end].clone()),
+            heading: plain_text(without_badges(page.html[at..end].clone())),
             href: "$href#${page.html[at + 8..id_end]}",
             description: "",
             text: plain_text(page.html[end..next].clone()),

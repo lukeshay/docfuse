@@ -40,6 +40,8 @@ pub struct Page {
     /// Other addresses that go to it, like `href`.
     pub redirects: Vec<str> = []
     pub draft: bool = false
+    /// The HTML of its badge in the sidebar, or nothing.
+    pub badge: str = ""
     /// Whether it has a table of contents, and whether search finds it.
     pub toc: bool = true
     pub search: bool = true
@@ -145,8 +147,9 @@ priv fn nav(site: Site, pages: Vec<Page>, current: str) -> str {
         for p in pages {
             if p.section != section { continue }
             let draft = if p.draft { " <span class=\"draft\">Draft</span>" } else { "" }
+            let badge = if p.badge.is_empty() { "" } else { " ${p.badge}" }
             let mark = if p.href == current { " aria-current=\"page\"" } else { "" }
-            out.push("              <li><a href=\"${site.link(p.href)}\"$mark>${escape(p.title)}$draft</a></li>\n")
+            out.push("              <li><a href=\"${site.link(p.href)}\"$mark>${escape(p.title)}$badge$draft</a></li>\n")
         }
         out.push(if section.is_empty() { "            </ul>\n          </section>\n" } else { "            </ul>\n            </details>\n          </section>\n" })
     }
@@ -179,7 +182,7 @@ pub fn toc(html: str) -> str {
         let open = html.find_from(">", id_end) ?? break
         let end = html.find_from(if sub { "</h3>" } else { "</h2>" }, open) ?? break
         let mark = if sub { " class=\"toc-sub\"" } else { "" }
-        items.push("          <li$mark><a href=\"#${html[start + 8..id_end]}\">${without_tags(html[open + 1..end].clone()).trim()}</a></li>\n")
+        items.push("          <li$mark><a href=\"#${html[start + 8..id_end]}\">${without_tags(without_badges(html[open + 1..end].clone())).trim()}</a></li>\n")
         at = end
     }
     if items.is_empty() { return "" }

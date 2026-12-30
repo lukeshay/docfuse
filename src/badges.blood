@@ -1,0 +1,107 @@
+/// Badges, small labels written as in Astro Starlight: `<Badge text="New" variant="tip" />`. Pages can
+/// also have one in the sidebar.
+namespace docfuse
+
+/// The kinds of badge, which are also in their classes.
+pub fn badge_kinds() -> Vec<str> { ["default", "note", "tip", "caution", "danger", "success"] }
+
+/// Stands for a badge while Markdown is read. Unicode sets it aside for uses like this.
+priv const SPOT: str = "\u{fdd2}"
+
+/// The HTML of a badge, or nothing if it has no text. A variant that isn't known is the default one.
+pub fn badge(text: str, variant: str) -> str {
+    if text.trim().is_empty() { return "" }
+    let kind = if badge_kinds().contains(variant) { variant.clone() } else { "default" }
+    "<span class=\"badge badge-$kind\">${escape(text.trim())}</span>"
+}
+
+pub fn badges(html: str) -> str {
+    let out = ""
+    let at: u64 = 0
+    loop {
+        let start = (next_tag(html, "Badge", at) ?? break).0
+        let end = tag_end(html, start)
+        if end == 0 { break }
+        let tag = html[start..end].clone()
+        out.push(html[at..start])
+        out.push(badge(unescape(tag_value(tag, "text")), tag_value(tag, "variant")))
+        at = end
+    }
+    out.push(html[at..])
+    out
+}
+
+/// Markdown's HTML for `source`, as `render` makes it. On its own, it would take a line that only has a
+/// badge as a block of HTML, and put the badge in the heading's id.
+pub fn with_badges(source: str, render: fn(str) -> str) -> str {
+    if !source.contains("<Badge") { return render(source) }
+    let marked = source.replace("<Badge ", "$SPOT<Badge ").replace("<Badge\n", "$SPOT<Badge\n").replace("\\$SPOT", "\\")
+    let html = render(marked).replace(SPOT, "")
+    if html.contains("<Badge") { copy_headings(html, render(hide_badges(source))) } else { html }
+}
+
+/// `source` with a `SPOT` for each badge that isn't in code.
+priv fn hide_badges(source: str) -> str {
+    let out = ""
+    let at: u64 = 0
+    loop {
+        let start = (next_tag(source, "Badge", at) ?? break).0
+        let end = tag_end(source, start)
+        if end == 0 { break }
+        // An odd number of backticks before it on the line means that it's in code.
+        let ticks: u64 = 0
+        let i = start
+        while i > 0 && source.byte(i - 1) != '\n' { i -= 1; if source.byte(i) == '`' { ticks += 1 } }
+        let is_text = ticks % 2 == 1 || (start > 0 && source.byte(start - 1) == '\\')
+        out.push(source[at..start])
+        out.push(if is_text { source[start..end].clone() } else { SPOT.clone() })
+        at = end
+    }
+    out.push(source[at..])
+    out
+}
+
+/// Where each heading's opening tag is.
+priv fn heading_tags(html: str) -> Vec<Attr> {
+    let out: Vec<Attr> = []
+    let at: u64 = 0
+    loop {
+        let start = html.find_from("<h", at) ?? break
+        at = start + 2
+        if at + 1 >= html.len() || html.byte(at) < '1' || html.byte(at) > '6' || !(html.byte(at + 1) == '>' || html.byte(at + 1) == ' ') { continue }
+        let end = html.find_from(">", at) ?? break
+        out.push(Attr { start, end: end + 1 })
+        at = end
+    }
+    out
+}
+
+/// `html` with the opening tags, and so the ids, of the headings in `from`.
+priv fn copy_headings(html: str, from: str) -> str {
+    let old = heading_tags(html)
+    let new = heading_tags(from)
+    if old.len() != new.len() { return html.clone() }
+    let out = ""
+    let at: u64 = 0
+    for i in 0..old.len() {
+        out.push(html[at..old[i].start])
+        out.push(from[new[i].start..new[i].end])
+        at = old[i].end
+    }
+    out.push(html[at..])
+    out
+}
+
+/// A heading's HTML without its badges, for lists of headings.
+pub fn without_badges(html: str) -> str {
+    let out = ""
+    let at: u64 = 0
+    loop {
+        let start = html.find_from("<span class=\"badge badge-", at) ?? break
+        let end = html.find_from("</span>", start) ?? break
+        out.push(html[at..start])
+        at = end + "</span>".len()
+    }
+    out.push(html[at..])
+    out
+}

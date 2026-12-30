@@ -35,6 +35,8 @@ description: Get everything ready.
 | `image`       | Picture for the page's link card. See [Link cards](#link-cards)                     |
 | `path`        | Address to use instead of the one from the file name, such as `help/faq.html`      |
 | `redirect_from` | Old addresses that go to this page. See [Moving a page](#moving-a-page)           |
+| `badge`       | Label after the page's name in the sidebar, such as `New`. See [Badges](#badges)     |
+| `badge_variant` | Color of that label, such as `tip`                                                |
 | `draft`       | `true` leaves the page out of your site. See [Drafts](#drafts)                      |
 | `toc`         | `false` hides the page's [table of contents](#table-of-contents)                     |
 | `search`      | `false` leaves the page out of your site's [search](#search)                         |
@@ -317,6 +319,32 @@ Install docfuse with **Homebrew** or the install script.
 Install docfuse with **Homebrew** or the install script.
 
 </Card>
+
+## Badges
+
+To label something as new or in beta, use a badge. It can go in a sentence, a heading, a list or a table:
+
+```markdown
+Offline search <Badge text="New" variant="tip" /> works on every page.
+```
+
+Offline search <Badge text="New" variant="tip" /> works on every page.
+
+Choose a color with `variant`. Without one, it's your site's accent color, `default`:
+
+<Badge text="default" /> <Badge text="note" variant="note" /> <Badge text="tip" variant="tip" /> <Badge text="caution" variant="caution" /> <Badge text="danger" variant="danger" /> <Badge text="success" variant="success" />
+
+A badge in a heading isn't part of the heading's link, and isn't shown in the table of contents.
+
+To put one after a page's name in the sidebar, add it to the front matter:
+
+```markdown title="docs/02-guides/01-setup.md" {3-4}
+---
+title: Setup
+badge: New
+badge_variant: tip
+---
+```
 
 ## HTML
 

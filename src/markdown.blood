@@ -3,7 +3,7 @@ namespace docfuse
 /// GitHub-flavored Markdown as HTML. Raw HTML passes through, as the docs folder is trusted: anything
 /// else in it is published as it is.
 pub fn markdown(source: str) -> str {
-    let html = callouts(md.to_html_with(gap_fences(source), md.Options { flavor: .Gfm, unsafe_html: true, heading_ids: true }))
+    let html = callouts(with_badges(source, plain_markdown))
     let out = ""
     let at: u64 = 0
     loop {
@@ -34,8 +34,10 @@ pub fn markdown(source: str) -> str {
         if !marks.title.is_empty() { at += "</code></pre>".len(); out.push("</code></pre></figure>") }
     }
     out.push(html[at..])
-    special_lists(tabs(cards(ungap(out))))
+    badges(special_lists(tabs(cards(ungap(out)))))
 }
+
+priv fn plain_markdown(source: str) -> str { md.to_html_with(gap_fences(source), md.Options { flavor: .Gfm, unsafe_html: true, heading_ids: true }) }
 
 /// The inside of a code block, whose tag is `tag`.
 ///
