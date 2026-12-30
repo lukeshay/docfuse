@@ -342,6 +342,32 @@ Diagrams follow the reader's light or dark setting. If there's a mistake in one,
 
 Mermaid is a big script, so only pages with a diagram load it. It comes from a public server, jsDelivr. To use your own copy, put [`mermaid.min.js`](https://cdn.jsdelivr.net/npm/mermaid@13.0.0/dist/mermaid.min.js) at the top of your docs folder.
 
+## Math
+
+To write a formula in a sentence, put its [LaTeX](https://katex.org/docs/supported.html) between `$` signs. For one on its own, use `$$`:
+
+```markdown
+A circle with the radius $r$ has an area of $\pi r^2$.
+
+$$
+x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
+$$
+```
+
+A circle with the radius $r$ has an area of $\pi r^2$.
+
+$$
+x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
+$$
+
+Put `$$` at the start and end of a line, with no blank lines in between. You can also use a `math` code block. This is how GitHub writes formulas too.
+
+Prices such as $5 and $10 and names such as $HOME stay as they are, because a formula has no space just inside its `$` signs, and no letter or number just outside them. If something else is drawn as a formula, put a `\` before its `$`, or put it between backticks. In a table, write `\|` for a `|` in a formula.
+
+If there's a mistake in a formula, its LaTeX is shown instead, and the browser's console says what's wrong.
+
+Formulas are drawn by [KaTeX](https://katex.org), and only pages with one load it. Like Mermaid, it comes from jsDelivr. To use your own copy, add a folder called `katex` to the top of your docs folder. Put `katex.min.js`, `katex.min.css` and the `fonts` folder from [KaTeX's download](https://github.com/KaTeX/KaTeX/releases) in it. Leave out its `README.md`, which would become a page.
+
 ## Links
 
 Link to another page's Markdown file. Start from the file you're in:

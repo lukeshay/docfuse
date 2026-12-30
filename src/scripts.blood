@@ -216,6 +216,58 @@ pub const SCRIPT: str = r#"(() => {
     new MutationObserver(draw).observe(document.documentElement, { attributeFilter: ["data-color-mode"] });
   }
 
+  // Formulas. Without this, or if there's a mistake in one, its LaTeX is shown.
+  const formulas = [...document.querySelectorAll(".formula, code.language-math")];
+  const formulaStyles = document.querySelector(".formula-styles");
+  if (formulas.length && formulaStyles) {
+    // Those in sentences, and the paragraph or other box that each is in.
+    const inline = new Map();
+    // One in a sentence can go onto the next line, but only between its parts. If one of those is too
+    // wide, it scrolls.
+    const fit = () => {
+      for (const [formula, box] of inline) {
+        const widest = Math.max(...[...formula.querySelectorAll(".katex-html > *")].map((part) => part.offsetWidth));
+        formula.classList.toggle("formula-wide", widest > box.clientWidth);
+      }
+    };
+    const draw = () => {
+      if (!window.katex) return;
+      formulaStyles.media = "all";
+      for (const formula of formulas) {
+        const code = formula.matches("code");
+        const block = code || formula.matches(".formula-block");
+        // Something else on the page has drawn it.
+        if (!code && formula.childElementCount) continue;
+        const text = code ? formula.textContent : formula.textContent.slice(block ? 2 : 1, block ? -2 : -1);
+        try {
+          const html = katex.renderToString(text, { displayMode: block });
+          let box = formula;
+          if (code) {
+            box = document.createElement("div");
+            box.className = "formula formula-block";
+            formula.parentElement.after(box);
+          }
+          box.innerHTML = html;
+          if (block) continue;
+          let outer = box.parentElement;
+          while (getComputedStyle(outer).display === "inline") outer = outer.parentElement;
+          inline.set(box, outer);
+        } catch (error) {
+          console.error("docfuse: a formula has a mistake.", error);
+        }
+      }
+      // Their sizes also change when a tab or a callout that they're in opens.
+      const resized = new ResizeObserver(() => requestAnimationFrame(fit));
+      for (const box of inline.values()) resized.observe(box);
+    };
+    // Without its styles, a formula would be a jumble. If they didn't load, asking for their rules fails.
+    const start = () => {
+      try { if (formulaStyles.sheet.cssRules.length) return draw(); } catch {}
+      formulaStyles.addEventListener("load", draw);
+    };
+    if (document.readyState === "complete") start(); else addEventListener("DOMContentLoaded", start);
+  }
+
   // Search. The index is only loaded once it's needed.
   const make = (tag, className, text) => {
     const element = document.createElement(tag);
