@@ -80,7 +80,7 @@ let answer = 42;
 ```
 ````
 
-These languages have full support: Blood, C and C++, CSS, Diff, HTML, JavaScript and TypeScript, JSON, Kotlin, Markdown, Objective-C, Python, Rust, shell, SQL, Swift, TOML and YAML. Others such as C#, Go, Java, PHP and Ruby have basic colors. The rest are shown plain.
+These languages have full support: Blood, C and C++, CSS, Diff, HTML, JavaScript and TypeScript, JSON (also JSONC and JSON5), Kotlin, Markdown, Objective-C, PowerShell, Python, Rust, shell (such as Bash), SQL, Swift, TOML and YAML. Others such as C#, Go, Java, PHP and Ruby have basic colors. The rest are shown plain.
 
 To highlight lines, put their numbers in braces after the language. Use `ins` and `del` for lines that are added and removed:
 

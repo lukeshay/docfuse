@@ -198,6 +198,40 @@ test "unfinished code is still highlighted" {
     }
 }
 
+test "shell scripts are highlighted" {
+    assert painted("if ! curl -fsSL \"https://a.b/$$V\" >/dev/null 2>&1; then exit 1; fi # no", "bash") == "[keyword:if] ! [function:curl] [number:-fsSL] [string:\"https://a.b/][property:$$V][string:\"] >/dev/null [number:2]>&[number:1]; [keyword:then] [keyword:exit] [number:1]; [keyword:fi] [comment:# no]"
+    assert painted("A=1 B=\"$$(ls -a \"$$C\")\" npm run x --port=3 \\\n  y", "sh") == "[property:A]=[number:1] [property:B]=[string:\"]$$([function:ls] [number:-a] [string:\"][property:$$C][string:\"])[string:\"] [function:npm] run x [number:--port]=3 \\\n  y"
+    assert painted("case $$1 in\n  a|b) ls ;;\n  *) f() { echo $$((1 + n)); } ;;\nesac", "bash") == "[keyword:case] [property:$$1] [keyword:in]\n  a|b) [function:ls] ;;\n  *) [function:f]() { [function:echo] $$(([number:1] + n)); } ;;\n[keyword:esac]"
+    assert painted("cat <<EOF >a\nb $$C 'd\nEOF\nls\ncat <<'E'\n$$x\nE", "bash") == "[function:cat] <<[string:EOF] >a\n[string:b ][property:$$C][string: 'd]\n[string:EOF]\n[function:ls]\n[function:cat] <<[string:'E']\n[string:$$x]\n[string:E]"
+    assert painted("$$ ls -a\ndon't ls\n$$ cd b", "console") == "[comment:$$] [function:ls] [number:-a]\ndon't ls\n[comment:$$] [function:cd] b"
+}
+
+test "PowerShell is highlighted" {
+    assert painted("if (-not (Get-Command a -ErrorAction Stop)) { irm \"b/$$C$$($$d.E)\" | iex }", "powershell") == "[keyword:if] ([keyword:-not] ([function:Get-Command] a [number:-ErrorAction] Stop)) { [function:irm] [string:\"b/][property:$$C]$$([property:$$d].E)[string:\"] | [function:iex] }"
+    assert painted("<# a\nb #>\nparam([string]$$A = 'b''c')\n$$env:PATH += 10MB\n$$h = @{ K = $$true }", "ps1") == "[comment:<# a]\n[comment:b #>]\n[keyword:param]([[type:string]][property:$$A] = [string:'b''c'])\n[property:$$env:PATH] += [number:10MB]\n[property:$$h] = @{ [property:K] = [number:$$true] }"
+    assert painted("PS C:\\> .\\a.ps1 -B 1\nforeach ($$a in $$b) { }\n@\"\n\"$$c\"\n\"@", "powershell") == "[comment:PS C:\\>] [function:.\\a.ps1] [number:-B] [number:1]\n[keyword:foreach] ([property:$$a] [keyword:in] [property:$$b]) { }\n[string:@\"]\n[string:\"][property:$$c][string:\"]\n[string:\"@]"
+}
+
+test "JSON is highlighted" {
+    assert painted("{ \"a\": \"b\", \"c\" : [-1.5e-3, true, null] }", "json") == "{ [property:\"a\"]: [string:\"b\"], [property:\"c\"] : [[number:-1.5e-3], [number:true], [number:null]] }"
+    assert painted("// a\n{ \"b\": 1, /* c\nd */ }", "jsonc") == "[comment:// a]\n{ [property:\"b\"]: [number:1], [comment:/* c]\n[comment:d */] }"
+    assert painted("{ $$a: 'b\\'c', 'd': +.5, true: 0xF, e: -Infinity }", "json5") == "{ [property:$$a]: [string:'b\\'c'], [property:'d']: [number:+.5], [property:true]: [number:0xF], [property:e]: [number:-Infinity] }"
+}
+
+test "code cut anywhere is still highlighted" {
+    let samples: Vec<(str, str)> = [("if [[ -f \"$$a\" ]]; then x=(a 'é' $$'b\\n') \\é `ls $${b:-$${c}}` >&2 <(d) <<-E\n	$$(e $$((1+(2))))\n	E\ncase é in *) f() { :; };; esac", "bash"), ("$$ if [[ -f \"$$a\" ]]; then x=(a 'é' $$'b\\n') \\é `ls $${b:-$${c}}` >&2 <(d) <<-E\n	$$(e $$((1+(2))))\n	E\ncase é in *) f() { :; };; esac", "console"), ("PS> a `é -B:c $$($$d.E(1)) $${f g} @h [i.j]$$k[0] @{ l = \"`\"$$m\"\"\" } <# n #>\n@'\né\n'@ -eq 1.5 | % { 'o''p' } # é", "powershell"), ("{ a: '\\é', é: -.5e+1, /* b */ \"c\\\"\": [+Infinity, true] } // é", "json5")]
+    for sample in samples {
+        let code: str = sample.0.clone()
+        for i in 0..code.len() + 1 {
+            if !code.is_char_boundary(i) { continue }
+            let before: str = code[0..i].clone()
+            let after: str = code[i..].clone()
+            assert plain_code(highlight(before, sample.1, []) ?? "none") == before
+            assert plain_code(highlight(after, sample.1, []) ?? "none") == after
+        }
+    }
+}
+
 /// The code in some highlighted HTML.
 priv fn plain_code(html: str) -> str {
     let out = ""

@@ -1,0 +1,38 @@
+/// Colors for JSON, with the comments of JSONC and the shorter forms of JSON5.
+namespace docfuse
+
+priv fn is_name(c: u8) -> bool { (is_word(c) && c != '-') || c == '$' || c == '\\' }
+
+pub fn paint_json(mut p: Paint, start: u64, end: u64) {
+    let code = p.code.clone()
+    let at = start
+    while at < end {
+        let c = code.byte(at)
+        let stop = at + 1
+        if at_text(code, at, "//") {
+            stop = seek(code, "\n", at, end)
+            p.add(at, stop, .Comment)
+        } else if at_text(code, at, "/*") {
+            stop = std.num.min(seek(code, "*/", at + 2, end) + 2, end)
+            p.add(at, stop, .Comment)
+        } else if c == '"' || c == '\'' {
+            stop = string_end(code, at, end)
+            p.add(at, stop, if is_key(code, stop, end) { .Property } else { .StringLit })
+        } else if is_name(c) || c == '+' || c == '-' || c == '.' {
+            while stop < end && (is_name(code.byte(stop)) || code.byte(stop) == '.' || ((code.byte(stop) == '-' || code.byte(stop) == '+') && (code.byte(stop - 1) == 'e' || code.byte(stop - 1) == 'E'))) { stop += 1 }
+            let word: str = code[at..stop].clone()
+            let bare: str = if c == '+' || c == '-' || c == '.' { word[1..].clone() } else { word.clone() }
+            let digit = if bare.starts_with(".") { bare[1..].clone() } else { bare.clone() }
+            if is_key(code, stop, end) { p.add(at, stop, .Property) }
+            else if (!digit.is_empty() && is_number(digit.byte(0))) || one_of("true false null Infinity NaN", bare) { p.add(at, stop, .Number) }
+        }
+        at = stop
+    }
+}
+
+/// Whether what ends at `from` is the name of a value.
+priv fn is_key(code: str, from: u64, end: u64) -> bool {
+    let at = from
+    while at < end && is_blank(code.byte(at)) { at += 1 }
+    at < end && code.byte(at) == ':'
+}
